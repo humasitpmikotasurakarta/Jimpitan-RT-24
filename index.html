@@ -749,6 +749,10 @@
                     <div class="section-title">Riwayat Input Saya</div>
                     <button class="see-all-link" onclick="loadRiwayatPetugas()">↻ Muat Ulang</button>
                 </div>
+                <div class="form-group" style="margin-bottom: 14px;">
+                    <label>Filter Tanggal</label>
+                    <input type="date" id="filterTglRiwayat" class="form-control" onchange="renderRiwayatPetugas()">
+                </div>
                 <div class="table-wrapper">
                     <table class="report-table">
                         <thead>
@@ -1795,6 +1799,8 @@
             });
         }
 
+        let memoriRiwayatPetugas = [];
+
         function loadRiwayatPetugas() {
             const tbody = document.getElementById('tblRiwayatPetugas');
             tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Memuat riwayat...</td></tr>';
@@ -1807,27 +1813,42 @@
                     tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#DC2626;">' + msg + '</td></tr>';
                     return;
                 }
-                if (rows.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Belum ada data yang diinput.</td></tr>';
-                    return;
+                memoriRiwayatPetugas = rows;
+                const tglInput = document.getElementById('filterTglRiwayat');
+                if (tglInput && !tglInput.value && rows.length > 0) {
+                    tglInput.value = rows[0].tanggal;
                 }
-                let html = '';
-                rows.forEach(function (r) {
-                    const rumah = 'Blok ' + r.blok + ' No. ' + r.noRumah;
-                    const safeStatus = (r.status || '').replace(/'/g, "\\'");
-                    const safeRumah = rumah.replace(/'/g, "\\'");
-                    html += '<tr>' +
-                        '<td>' + r.tanggal + '</td>' +
-                        '<td>' + rumah + '</td>' +
-                        '<td>' + r.status + '</td>' +
-                        '<td>Rp ' + Number(r.nominal).toLocaleString('id-ID') + '</td>' +
-                        '<td><button class="btn-table-detail" onclick="bukaEditTrx(' + r.rowIndex + ', \'' + safeRumah + '\', \'' + r.tanggal + '\', \'' + safeStatus + '\', ' + r.nominal + ')">Edit</button></td>' +
-                        '</tr>';
-                });
-                tbody.innerHTML = html;
+                renderRiwayatPetugas();
             }, function () {
                 tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#DC2626;">Gagal memuat riwayat.</td></tr>';
             });
+        }
+
+        function renderRiwayatPetugas() {
+            const tbody = document.getElementById('tblRiwayatPetugas');
+            const filterTgl = document.getElementById('filterTglRiwayat').value;
+            const filtered = filterTgl
+                ? memoriRiwayatPetugas.filter(function (r) { return r.tanggal === filterTgl; })
+                : memoriRiwayatPetugas;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Tidak ada data pada tanggal ini.</td></tr>';
+                return;
+            }
+            let html = '';
+            filtered.forEach(function (r) {
+                const rumah = 'Blok ' + r.blok + ' No. ' + r.noRumah;
+                const safeStatus = (r.status || '').replace(/'/g, "\\'");
+                const safeRumah = rumah.replace(/'/g, "\\'");
+                html += '<tr>' +
+                    '<td>' + r.tanggal + '</td>' +
+                    '<td>' + rumah + '</td>' +
+                    '<td>' + r.status + '</td>' +
+                    '<td>Rp ' + Number(r.nominal).toLocaleString('id-ID') + '</td>' +
+                    '<td><button class="btn-table-detail" onclick="bukaEditTrx(' + r.rowIndex + ', \'' + safeRumah + '\', \'' + r.tanggal + '\', \'' + safeStatus + '\', ' + r.nominal + ')">Edit</button></td>' +
+                    '</tr>';
+            });
+            tbody.innerHTML = html;
         }
 
         function onEditStatusChange() {
