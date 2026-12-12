@@ -446,10 +446,16 @@ function lunasiTagihan(data) {
   const settings = getPengaturanData(ss);
   const houseConfig = settings.houseConfig || DEFAULT_HOUSE_CONFIG;
 
+  const pinInput = (data && data.adminPin !== undefined && data.adminPin !== null) ? data.adminPin.toString().trim().toLowerCase() : "";
+  const roleOk = data && (data.role === "admin" || data.petugas === "Admin");
+  if (!roleOk || !pinInput || pinInput !== settings.adminPin.toLowerCase()) {
+    return { status: "error", message: "Akses ditolak: Penagihan dan pelunasan tunggakan hanya dapat dilakukan oleh Admin." };
+  }
+
   const blok = (data && data.blok ? data.blok : "").toString().trim().toUpperCase();
   const noRumah = normalizeNoRumah(data && data.noRumah !== undefined ? data.noRumah : "", blok, houseConfig);
   const jumlahBayar = parseInt(data && data.jumlahBayar, 10) || 0;
-  const petugas = (data && data.petugas ? data.petugas : "Admin").toString().trim();
+  const petugas = "Admin";
 
   if (!blok || !noRumah || jumlahBayar < 500) {
     return { status: "error", message: "Nominal pelunasan minimal Rp 500." };
