@@ -895,7 +895,7 @@
             <input type="hidden" id="editRowIndex">
             <div class="form-group" style="margin:0 0 14px;">
                 <label>Status</label>
-                <select id="editTrxStatus" class="form-control">
+                <select id="editTrxStatus" class="form-control" onchange="onEditStatusChange()">
                     <option value="Bayar">Bayar</option>
                     <option value="Kosong">Kosong</option>
                     <option value="Lunas">Lunas</option>
@@ -1828,6 +1828,16 @@
             }, function () {
                 tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#DC2626;">Gagal memuat riwayat.</td></tr>';
             });
+        }
+
+        function onEditStatusChange() {
+            const status = document.getElementById('editTrxStatus').value;
+            const nominalEl = document.getElementById('editTrxNominal');
+            if (status === 'Bayar') {
+                nominalEl.value = 500;
+            } else if (status === 'Kosong') {
+                nominalEl.value = 0;
+            }
         }
 
         function bukaEditTrx(rowIndex, rumah, tanggal, status, nominal) {
