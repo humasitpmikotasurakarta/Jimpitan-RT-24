@@ -1557,10 +1557,6 @@
                     <button type="button" class="btn-action" onclick="switchTab('InputView'); setInputMode('Riwayat');">
                         <span aria-hidden="true">🕒</span>Riwayat
                     </button>
-                    <button type="button" class="btn-action"
-                        onclick="switchTab('LaporanView'); setLaporanMode('Tagihan');">
-                        <span aria-hidden="true">⚠️</span>Tunggakan
-                    </button>
                     <button type="button" class="btn-action" onclick="kirimWaHariIniPetugas()">
                         <span aria-hidden="true">💬</span>Rekap WA
                     </button>
@@ -1872,7 +1868,13 @@
 
             <div id="lapTagihan">
                 <div class="section-title-padded">Daftar Tunggakan Rumah</div>
-                <p style="margin:-6px 24px 12px; font-size:11px; color:var(--text-muted);">Diurutkan dari yang paling lama menunggak berturut-turut.</p>
+                <p style="margin:-6px 24px 10px; font-size:11px; color:var(--text-muted);">Diurutkan dari yang paling lama menunggak berturut-turut (Khusus Admin).</p>
+                <div style="margin:0 24px 12px;">
+                    <button type="button" id="btnKirimTunggakanGrup" onclick="bukaModalRekapTunggakanGrup()"
+                        style="width:100%; padding:12px 14px; background:#25D366; color:#FFFFFF; border:none; border-radius:14px; font-weight:700; font-size:13px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
+                        <span aria-hidden="true">📢</span> Kirim Rekap Tunggakan ke Grup RT (WhatsApp)
+                    </button>
+                </div>
                 <div class="table-wrapper" tabindex="0" role="region" aria-label="Daftar tunggakan per rumah">
                     <table class="report-table">
                         <thead>
@@ -2252,8 +2254,8 @@
         </div>
         <p id="reminderWaRecipient" style="font-size:12px; font-weight:600; color:var(--text-muted); margin-bottom:10px;"></p>
         <div class="form-group" style="margin:0 0 12px;">
-            <label for="reminderWaNoInput">Nomor WhatsApp Tujuan (Opsional, format 628...)</label>
-            <input type="tel" id="reminderWaNoInput" class="form-control" placeholder="Kosongkan untuk pilih kontak di WA">
+            <label for="reminderWaNoInput">Nomor WhatsApp Tujuan (Opsional)</label>
+            <input type="tel" id="reminderWaNoInput" class="form-control" placeholder="Kosongkan untuk pilih Grup RT di WhatsApp">
         </div>
         <div class="form-group" style="margin:0 0 14px;">
             <label for="reminderWaText">Pesan Pengingat (Dapat Diedit)</label>
@@ -3998,6 +4000,11 @@
         }
 
         function switchTab(tabId, btn) {
+            if (tabId === 'LaporanView' && sessionStorage.getItem('jimpitan_role') !== 'admin') {
+                alert('Halaman Laporan & Penagihan Tunggakan hanya dapat diakses oleh Admin.');
+                tabId = 'DashboardView';
+                btn = document.getElementById('navBeranda');
+            }
             document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
             const viewEl = document.getElementById(tabId);
             if (viewEl) viewEl.classList.add('active');
@@ -4165,6 +4172,10 @@
         }
 
         function bukaModalLunasi(blok, noRumah, totalTagihan) {
+            if (sessionStorage.getItem('jimpitan_role') !== 'admin') {
+                alert('Pelunasan tunggakan hanya dapat dilakukan oleh Admin.');
+                return;
+            }
             document.getElementById('lunasiBlok').value = blok;
             document.getElementById('lunasiNoRumah').value = noRumah;
             document.getElementById('lunasiNominal').value = totalTagihan;
@@ -4178,17 +4189,22 @@
 
         function submitPelunasanTagihan(e) {
             if (e) e.preventDefault();
+            if (sessionStorage.getItem('jimpitan_role') !== 'admin') {
+                alert('Pelunasan tunggakan hanya dapat dilakukan oleh Admin.');
+                return;
+            }
             const btn = document.getElementById('btnSubmitLunasi');
             btn.innerText = 'Memproses...';
             btn.disabled = true;
 
-            const role = sessionStorage.getItem('jimpitan_role');
-            const petugasName = role === 'petugas' ? (sessionStorage.getItem('jimpitan_petugas') || 'Petugas') : 'Admin';
+            const adminPin = sessionStorage.getItem('jimpitan_admin_pin') || '';
             const payload = {
+                role: 'admin',
+                adminPin: adminPin,
                 blok: document.getElementById('lunasiBlok').value,
                 noRumah: document.getElementById('lunasiNoRumah').value,
                 jumlahBayar: document.getElementById('lunasiNominal').value,
-                petugas: petugasName
+                petugas: 'Admin'
             };
 
             callGAS('lunasiTagihan', payload, function (res) {
@@ -5090,17 +5106,58 @@
             });
         }
 
-        // ===== PENGINGAT HALUS WA (#13), QRIS (#21), TRANSPARANSI KAS (#22) =====
+        // ===== PENGINGAT HALUS WA (#13), GRUP RT, QRIS (#21), TRANSPARANSI KAS (#22) =====
         function bukaModalReminderWa(blok, noRumah, total, consecDays, namaWarga, noWa) {
+            if (sessionStorage.getItem('jimpitan_role') !== 'admin') {
+                alert('Penagihan tunggakan hanya dapat dilakukan oleh Admin.');
+                return;
+            }
             const sapaan = namaWarga ? ('Bapak/Ibu ' + namaWarga) : ('Warga Blok ' + blok + ' No. ' + noRumah);
-            document.getElementById('reminderWaRecipient').innerText = 'Tujuan: Blok ' + blok + ' No. ' + noRumah + (namaWarga ? (' (' + namaWarga + ')') : '');
+            document.getElementById('reminderWaRecipient').innerText = 'Tujuan: Blok ' + blok + ' No. ' + noRumah + (namaWarga ? (' (' + namaWarga + ')') : '') + ' (kosongkan nomor jika kirim ke Grup RT)';
             document.getElementById('reminderWaNoInput').value = noWa || '';
             const pesan = 'Assalamualaikum / Selamat malam ' + sapaan + ',\n\n' +
                 'Kami dari pengurus Jimpitan RT 24 (Perum BSB 2) menginformasikan catatan jimpitan harian untuk rumah Blok ' + blok + ' No. ' + noRumah +
                 ' tercatat kosong selama ' + consecDays + ' hari dengan total Rp ' + Number(total || 0).toLocaleString('id-ID') + '.\n\n' +
-                'Apabila berkenan melunasi atau membayar bulanan (Rp 15.000/bulan), dapat dititipkan saat keliling malam atau konfirmasi ke bendahara.\n' +
+                'Apabila berkenan melunasi atau membayar bulanan (Rp 15.000/bulan), dapat dititipkan saat keliling malam atau konfirmasi ke bendahara/admin.\n' +
                 'Terima kasih banyak atas perhatian dan partisipasinya 🙏';
             document.getElementById('reminderWaText').value = pesan;
+            openAppDialog('modalReminderWa');
+        }
+
+        function bukaModalRekapTunggakanGrup() {
+            if (sessionStorage.getItem('jimpitan_role') !== 'admin') {
+                alert('Penagihan tunggakan ke Grup RT hanya dapat dilakukan oleh Admin.');
+                return;
+            }
+            const list = Array.isArray(memoriTunggakanList) ? memoriTunggakanList : [];
+            if (list.length === 0) {
+                alert('Tidak ada rumah dengan tunggakan saat ini.');
+                return;
+            }
+            let totalSemua = 0;
+            const lines = list.map(function (t, idx) {
+                const nom = Number(t.total || 0);
+                totalSemua += nom;
+                const label = t.label || ('Blok ' + (t.blok || '-') + ' No. ' + (t.noRumah || '-'));
+                const meta = getHouseMetaEntry(t.blok, t.noRumah);
+                const namaWarga = t.nama || (meta && meta.nama) || '';
+                const namaSuffix = namaWarga ? (' (' + namaWarga + ')') : '';
+                const hariTxt = (t.consecutiveDays || t.count || 1) + ' hr';
+                return (idx + 1) + '. ' + label + namaSuffix + ' — ' + hariTxt + ' (Rp ' + nom.toLocaleString('id-ID') + ')';
+            });
+            const pesanGrup = '📢 *REKAP TUNGGAKAN JIMPITAN RT 24*\n' +
+                '🏘️ *PERUM BSB 2 • GAUM*\n' +
+                '🗓️ Per tanggal: ' + formatTanggalID(getLocalDateStr()) + '\n\n' +
+                'Assalamualaikum Wr. Wb. Bapak/Ibu warga RT 24,\n' +
+                'Berikut daftar rumah yang tercatat belum terisi jimpitan harian:\n\n' +
+                lines.join('\n') + '\n\n' +
+                '💰 *Total Piutang RT:* Rp ' + totalSemua.toLocaleString('id-ID') + ' (' + list.length + ' rumah)\n\n' +
+                'Bagi warga yang tercantum, mohon kesediaannya untuk melunasi saat petugas keliling malam, transfer via QRIS RT 24, atau konfirmasi ke Admin/Bendahara.\n' +
+                '🙏 Terima kasih atas kerja sama dan partisipasinya.';
+
+            document.getElementById('reminderWaRecipient').innerText = 'Tujuan: Grup WhatsApp RT 24 (pilih Grup RT saat WhatsApp terbuka atau Salin Teks)';
+            document.getElementById('reminderWaNoInput').value = '';
+            document.getElementById('reminderWaText').value = pesanGrup;
             openAppDialog('modalReminderWa');
         }
 
