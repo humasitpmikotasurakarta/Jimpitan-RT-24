@@ -3156,8 +3156,9 @@
         function isiSepertiKelilingTerakhir() {
             const blok = document.getElementById('inptBlokHarian').value;
             if (!blok || !houseConfig[blok]) return;
-            const lastMap = memoriLastRoundPerBlok[blok];
-            if (!lastMap || Object.keys(lastMap).length === 0) {
+            const rawRound = memoriLastRoundPerBlok[blok];
+            const lastStatuses = (rawRound && rawRound.statuses) ? rawRound.statuses : rawRound;
+            if (!lastStatuses || Object.keys(lastStatuses).length === 0) {
                 alert('Belum ada data keliling sebelumnya untuk Blok ' + blok + '.');
                 return;
             }
@@ -3170,11 +3171,11 @@
                 const gab = (cfg.gabung || []).find(function (g) { return g.ids.includes(i); });
                 const noKey = gab ? gab.label : String(i);
                 if (!isKosong && !cekLunasBulanan(blok, noKey)) {
-                    const prevStatus = lastMap[noKey];
-                    if (prevStatus === 'Bayar') {
+                    const prevStatus = String(lastStatuses[noKey] || '').toLowerCase();
+                    if (prevStatus === 'bayar') {
                         houseStatus[blok][noKey] = 'bayar';
                         applied++;
-                    } else if (prevStatus === 'Kosong') {
+                    } else if (prevStatus === 'kosong') {
                         houseStatus[blok][noKey] = 'kosong';
                         applied++;
                     }
@@ -3983,15 +3984,16 @@
 
         function switchTab(tabId, btn) {
             document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
-            document.getElementById(tabId).classList.add('active');
+            const viewEl = document.getElementById(tabId);
+            if (viewEl) viewEl.classList.add('active');
 
             document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
             if (btn) {
                 btn.classList.add('active');
             } else {
-                if (tabId === 'DashboardView') document.querySelectorAll('.nav-item')[0].classList.add('active');
-                if (tabId === 'InputView') document.querySelectorAll('.nav-item')[1].classList.add('active');
-                if (tabId === 'LaporanView') document.querySelectorAll('.nav-item')[2].classList.add('active');
+                const navMap = { DashboardView: 'navBeranda', InputView: 'navInput', LaporanView: 'navLaporan' };
+                const navEl = navMap[tabId] ? document.getElementById(navMap[tabId]) : null;
+                if (navEl) navEl.classList.add('active');
             }
 
             if (tabId === 'LaporanView') {
@@ -4078,8 +4080,9 @@
                               '</div>'
                             : '-';
 
+                        const displayLabel = t.label || t.key || ('Blok ' + (t.blok || '-') + ' No. ' + (t.noRumah || '-'));
                         htmlTagihan += '<tr>' +
-                            '<td style="white-space:normal;"><strong>' + escapeHtml(t.key) + '</strong>' + subNama + badgeHtml + '</td>' +
+                            '<td style="white-space:normal;"><strong>' + escapeHtml(displayLabel) + '</strong>' + subNama + badgeHtml + '</td>' +
                             '<td style="color:#EF4444; font-weight:bold;">Rp ' + Number(t.total || 0).toLocaleString('id-ID') + '</td>' +
                             '<td>' + actionHtml + '</td>' +
                             '</tr>';
@@ -4618,27 +4621,30 @@
                 return;
             }
             card.style.display = 'flex';
-            const listStr = tonightDuty.petugasBertugas.map(function (p) { return p.nama; }).join(', ');
+            const dutyNames = tonightDuty.petugasBertugas.map(function (p) { return typeof p === 'string' ? p : (p && p.nama) || ''; }).filter(Boolean);
+            const listStr = dutyNames.join(', ');
             titleEl.innerText = 'Petugas malam ini (' + (tonightDuty.hariIni || '-') + '): ' + listStr;
 
+            const belumArr = Array.isArray(tonightDuty.belumInput) ? tonightDuty.belumInput : (tonightDuty.belumInput ? dutyNames : []);
+            const hasBelum = belumArr.length > 0;
             const now = new Date();
             const hhmm = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
             const pastDeadline = (hhmm >= (appJamBatasInput || '21:00'));
 
-            if (tonightDuty.belumInput && pastDeadline) {
-                subEl.innerText = '⏰ Sudah lewat ' + appJamBatasInput + ' — belum ada input keliling hari ini.';
-            } else if (tonightDuty.belumInput) {
-                subEl.innerText = 'Pengingat otomatis aktif setelah pukul ' + (appJamBatasInput || '21:00') + ' bila belum input.';
+            if (hasBelum && pastDeadline) {
+                subEl.innerText = '⏰ Sudah lewat ' + appJamBatasInput + ' — belum ada input dari: ' + belumArr.join(', ');
+            } else if (hasBelum) {
+                subEl.innerText = 'Pengingat aktif setelah pukul ' + (appJamBatasInput || '21:00') + ' bila belum input.';
             } else {
                 subEl.innerText = '✅ Keliling malam ini sudah tercatat.';
             }
 
             if (remindBtn) {
-                remindBtn.style.display = (role === 'admin' && tonightDuty.belumInput) ? 'inline-block' : 'none';
+                remindBtn.style.display = (role === 'admin' && hasBelum) ? 'inline-block' : 'none';
             }
 
             if (role === 'petugas' && petugasName) {
-                const isMyDuty = tonightDuty.petugasBertugas.some(function (p) { return p.nama === petugasName; });
+                const isMyDuty = dutyNames.indexOf(petugasName) !== -1;
                 const banner = document.getElementById('petugasTodayBanner');
                 const bannerTitle = document.getElementById('petugasTodayTitle');
                 if (banner && bannerTitle && banner.classList.contains('is-pending')) {
@@ -4655,7 +4661,9 @@
         function kirimPengingatPiketWa() {
             const duty = memoriTonightDuty;
             if (!duty || !duty.petugasBertugas || duty.petugasBertugas.length === 0) return;
-            const namaList = duty.petugasBertugas.map(function (p) { return p.nama; }).join(' / ');
+            const dutyNames = (Array.isArray(duty.belumInput) && duty.belumInput.length > 0 ? duty.belumInput : duty.petugasBertugas)
+                .map(function (p) { return typeof p === 'string' ? p : (p && p.nama) || ''; }).filter(Boolean);
+            const namaList = dutyNames.join(' / ');
             const text = 'Assalamualaikum ' + namaList + ', sekadar mengingatkan jadwal keliling Jimpitan RT 24 malam ini (' + (duty.hariIni || '') + '). Terima kasih 🙏';
             window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(text), '_blank');
         }
