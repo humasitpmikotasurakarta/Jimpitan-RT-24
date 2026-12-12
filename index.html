@@ -1651,8 +1651,10 @@
         // Ganti URL di bawah ini dengan URL Web App Google Apps Script Anda (Deploy -> New deployment -> Web app)
         const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxI2ReV2ApdxvsGzIyniBhBIcriyh_W1PqHuYAg4evmYMc37-KRp8Go-jCwYag7f1Y/exec";
 
+        const IS_GAS_ENV = (typeof google !== 'undefined' && google.script && google.script.run);
+
         function callGAS(action, payload, onSuccess, onFailure) {
-            if (typeof google !== 'undefined' && google.script && google.script.run) {
+            if (IS_GAS_ENV) {
                 let runner = google.script.run.withSuccessHandler(onSuccess);
                 if (onFailure) runner = runner.withFailureHandler(onFailure);
                 if (payload !== null && payload !== undefined) {
