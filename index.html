@@ -4,27 +4,114 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
     <meta name="theme-color" content="#0E6E4E">
     <title>Jimpitan RT 24</title>
     <link rel="manifest" href="/manifest.json">
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/icon.svg">
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('jimpitan_theme');
+                if (saved === 'dark' || saved === 'light') {
+                    document.documentElement.setAttribute('data-theme', saved);
+                }
+            } catch (e) {}
+        })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
     <style>
         :root {
+            color-scheme: light dark;
+            --outer-bg: #EBF0EE;
             --bg-color: #F6F8F7;
             --card-bg: #FFFFFF;
+            --surface-subtle: #F9FAFB;
+            --pill-bg: #E9EFECE0;
+            --row-divider: #F1F5F3;
             --primary: #0E6E4E;
             --primary-light: #E8F3EE;
+            --primary-border: #D1E7DD;
             --primary-gradient: linear-gradient(135deg, #137F5A 0%, #0B593E 55%, #073D2B 100%);
             --text-main: #111827;
             --text-muted: #6B7280;
             --border-color: #E8EEEC;
+            --danger-bg: #FEF2F2;
+            --danger-border: #FECACA;
+            --danger-text: #DC2626;
+            --warn-bg: #FFFBEB;
+            --warn-border: #FDE68A;
+            --warn-text: #92400E;
+            --done-bg: #ECFDF5;
+            --done-border: #A7F3D0;
+            --lunas-bg: #E5E7EB;
+            --lunas-border: #D1D5DB;
+            --lunas-text: #6B7280;
             --border-radius: 20px;
             --target-size: 24px;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) {
+                --outer-bg: #07110D;
+                --bg-color: #0B1914;
+                --card-bg: #12261F;
+                --surface-subtle: #173128;
+                --pill-bg: #183229;
+                --row-divider: #1D3A30;
+                --primary: #22A97B;
+                --primary-light: #163A2D;
+                --primary-border: #255846;
+                --text-main: #ECFDF5;
+                --text-muted: #9CA3AF;
+                --border-color: #214135;
+                --danger-bg: #3B181A;
+                --danger-border: #7F1D1D;
+                --danger-text: #FCA5A5;
+                --warn-bg: #352710;
+                --warn-border: #78350F;
+                --warn-text: #FDE68A;
+                --done-bg: #123628;
+                --done-border: #1B5E43;
+                --lunas-bg: #1E322B;
+                --lunas-border: #2E4A40;
+                --lunas-text: #9CA3AF;
+            }
+        }
+
+        :root[data-theme="dark"] {
+            color-scheme: dark;
+            --outer-bg: #07110D;
+            --bg-color: #0B1914;
+            --card-bg: #12261F;
+            --surface-subtle: #173128;
+            --pill-bg: #183229;
+            --row-divider: #1D3A30;
+            --primary: #22A97B;
+            --primary-light: #163A2D;
+            --primary-border: #255846;
+            --text-main: #ECFDF5;
+            --text-muted: #9CA3AF;
+            --border-color: #214135;
+            --danger-bg: #3B181A;
+            --danger-border: #7F1D1D;
+            --danger-text: #FCA5A5;
+            --warn-bg: #352710;
+            --warn-border: #78350F;
+            --warn-text: #FDE68A;
+            --done-bg: #123628;
+            --done-border: #1B5E43;
+            --lunas-bg: #1E322B;
+            --lunas-border: #2E4A40;
+            --lunas-text: #9CA3AF;
+        }
+
+        :root[data-theme="light"] {
+            color-scheme: light;
         }
 
         @media (pointer: coarse) {
@@ -60,7 +147,7 @@
         }
 
         body {
-            background-color: #EBF0EE;
+            background-color: var(--outer-bg);
             color: var(--text-main);
             display: flex;
             justify-content: center;
@@ -108,7 +195,7 @@
             font-size: 12px;
             font-weight: 700;
             color: var(--primary);
-            border: 1px solid #D1E7DD;
+            border: 1px solid var(--primary-border);
         }
 
         /* Balance Card (Finora Emerald Card) */
@@ -168,7 +255,7 @@
             background: var(--card-bg);
             padding: 14px 18px;
             border-radius: 18px;
-            border: 1px solid #FDE2E2;
+            border: 1px solid var(--danger-border);
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -177,13 +264,13 @@
 
         .piutang-card p {
             font-size: 12px;
-            color: #DC2626;
+            color: var(--danger-text);
             font-weight: 600;
             margin-bottom: 2px;
         }
 
         .piutang-card h3 {
-            color: #991B1B;
+            color: var(--danger-text);
             font-size: 20px;
             font-weight: 800;
         }
@@ -192,7 +279,7 @@
             width: 40px;
             height: 40px;
             border-radius: 12px;
-            background: #FEF2F2;
+            background: var(--danger-bg);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -243,11 +330,12 @@
         /* Segmented Pill Tabs (Finora style) */
         .pill-tabs {
             display: flex;
-            background: #E9EFECE0;
+            background: var(--pill-bg);
             padding: 4px;
             border-radius: 999px;
             margin: 0 24px 20px;
             gap: 4px;
+            flex-wrap: wrap;
         }
 
         .pill-tab {
@@ -314,7 +402,7 @@
             justify-content: space-between;
             align-items: center;
             padding: 12px 0;
-            border-bottom: 1px solid #F1F5F3;
+            border-bottom: 1px solid var(--row-divider);
         }
 
         .transaction-item:last-child {
@@ -401,13 +489,13 @@
         }
 
         .today-banner.is-done {
-            border-color: #A7F3D0;
-            background: #ECFDF5;
+            border-color: var(--done-border);
+            background: var(--done-bg);
         }
 
         .today-banner.is-pending {
-            border-color: #FDE68A;
-            background: #FFFBEB;
+            border-color: var(--warn-border);
+            background: var(--warn-bg);
         }
 
         .today-banner-info {
@@ -580,7 +668,7 @@
         .blok-progress-track {
             width: 100%;
             height: 7px;
-            background: #E8EEEC;
+            background: var(--border-color);
             border-radius: 999px;
             overflow: hidden;
         }
@@ -699,10 +787,11 @@
         }
 
         .house-card {
-            background: #FFFFFF;
+            background: var(--card-bg);
             border: 1.5px solid var(--border-color);
             border-radius: 12px;
-            padding: 14px 0;
+            padding: 10px 4px;
+            min-height: 52px;
             text-align: center;
             font-size: 15px;
             font-weight: 700;
@@ -712,8 +801,40 @@
             user-select: none;
             -webkit-tap-highlight-color: transparent;
             display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
+            gap: 2px;
+            position: relative;
+        }
+
+        .house-kk {
+            font-size: 9px;
+            font-weight: 600;
+            opacity: 0.85;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            line-height: 1.1;
+        }
+
+        .house-card.is-search-match {
+            outline: 2.5px solid #F59E0B;
+            outline-offset: 1px;
+        }
+
+        .house-card.is-search-dim {
+            opacity: 0.32;
+        }
+
+        .house-card.has-note::before {
+            content: "📝";
+            position: absolute;
+            top: 2px;
+            left: 3px;
+            font-size: 9px;
+            line-height: 1;
         }
 
         .house-card.bayar {
@@ -747,10 +868,10 @@
         }
 
         .house-card.lunas-bulanan {
-            background: #E5E7EB;
-            border-color: #D1D5DB;
-            color: #9CA3AF;
-            opacity: 0.8;
+            background: var(--lunas-bg);
+            border-color: var(--lunas-border);
+            color: var(--lunas-text);
+            opacity: 0.85;
             cursor: not-allowed;
         }
 
@@ -779,7 +900,7 @@
         .report-table {
             width: 100%;
             border-collapse: collapse;
-            background: white;
+            background: var(--card-bg);
             font-size: 13px;
         }
 
@@ -797,7 +918,7 @@
 
         .report-table td {
             padding: 12px;
-            border-bottom: 1px solid #F1F5F3;
+            border-bottom: 1px solid var(--row-divider);
             color: var(--text-main);
             white-space: nowrap;
         }
@@ -828,7 +949,7 @@
             max-height: 400px;
             overflow-x: auto;
             overflow-y: auto;
-            background: white;
+            background: var(--card-bg);
             border-radius: 18px;
             box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
             border: 1px solid var(--border-color);
@@ -996,7 +1117,7 @@
             width: min(calc(100% - 32px), 440px);
             max-height: 88dvh;
             overflow-y: auto;
-            background: #FFFFFF;
+            background: var(--card-bg);
             color: var(--text-main);
             box-shadow: 0 24px 48px rgba(0, 0, 0, 0.25);
         }
@@ -1021,9 +1142,9 @@
         }
 
         .dialog-close-btn {
-            background: #F3F4F6;
-            color: #4B5563;
-            border: none;
+            background: var(--surface-subtle);
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
             border-radius: 999px;
             padding: 6px 12px;
             font-size: 12px;
@@ -1032,7 +1153,7 @@
         }
 
         .settings-card {
-            background: #F9FAFB;
+            background: var(--surface-subtle);
             border: 1px solid var(--border-color);
             border-radius: 14px;
             padding: 12px;
@@ -1046,11 +1167,161 @@
         }
 
         .warga-stat-box {
-            background: #F9FAFB;
+            background: var(--surface-subtle);
             border: 1px solid var(--border-color);
             border-radius: 16px;
             padding: 14px;
             margin-bottom: 12px;
+        }
+
+        /* Fase 2-4 UI Helpers */
+        .theme-btn {
+            background: var(--surface-subtle);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 7px 11px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .bulk-actions-bar {
+            display: none;
+            gap: 8px;
+            margin: 0 24px 12px;
+            flex-wrap: wrap;
+        }
+
+        .bulk-btn {
+            flex: 1 1 auto;
+            border: 1px solid var(--primary-border);
+            background: var(--primary-light);
+            color: var(--primary);
+            border-radius: 12px;
+            padding: 9px 10px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .bulk-btn.is-secondary {
+            background: var(--surface-subtle);
+            color: var(--text-muted);
+            border-color: var(--border-color);
+        }
+
+        .undo-banner {
+            display: none;
+            margin: 0 24px 14px;
+            padding: 12px 14px;
+            border-radius: 16px;
+            background: var(--done-bg);
+            border: 1px solid var(--done-border);
+            color: var(--text-main);
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .undo-banner.is-visible {
+            display: flex;
+        }
+
+        .analytics-card {
+            margin: 14px 24px 0;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            padding: 16px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+        }
+
+        .analytics-card-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .secondary-actions-row {
+            display: flex;
+            gap: 10px;
+            margin: -8px 24px 18px;
+        }
+
+        .secondary-action-pill {
+            flex: 1;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 10px 12px;
+            border-radius: 14px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .lunas-chips-box {
+            margin: 0 24px 16px;
+            padding: 12px 14px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+        }
+
+        .lunas-chips-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .lunas-chip {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .remember-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+
+        .remember-row input {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--primary);
+        }
+
+        .pwa-install-box {
+            margin-top: 10px;
+            display: flex;
+            gap: 8px;
+        }
+
+        .modal-surface {
+            background: var(--card-bg) !important;
+            color: var(--text-main) !important;
         }
     </style>
 </head>
@@ -1069,7 +1340,11 @@
         <!-- LOGIN SCREEN -->
         <div id="loginScreen"
             style="display:flex; flex-direction:column; justify-content:center; min-height:100vh; min-height:100dvh; padding:24px; background:var(--bg-color);">
-            <div style="text-align:center; margin-bottom:28px;">
+            <div style="display:flex; justify-content:flex-end; margin-bottom:10px;">
+                <button type="button" id="btnLoginThemeToggle" class="theme-btn" onclick="toggleTheme()"
+                    aria-label="Ubah tema gelap atau terang">🌙 Mode Gelap</button>
+            </div>
+            <div style="text-align:center; margin-bottom:24px;">
                 <div
                     style="width:60px; height:60px; margin:0 auto 14px; border-radius:18px; background:var(--primary-gradient); color:white; display:flex; align-items:center; justify-content:center; font-size:28px; box-shadow:0 10px 20px rgba(14,110,78,0.2);"
                     aria-hidden="true">🌿</div>
@@ -1087,7 +1362,7 @@
                         onclick="selectLoginRole('admin')">Admin</button>
                 </div>
 
-                <div class="form-group" style="margin:0 0 16px;">
+                <div class="form-group" style="margin:0 0 12px;">
                     <label for="loginPin">PIN / Kata Sandi</label>
                     <div class="pin-input-wrap">
                         <input type="password" id="loginPin" class="form-control" placeholder="Masukkan PIN..."
@@ -1097,6 +1372,10 @@
                             aria-label="Tampilkan PIN" onclick="toggleLoginPinVisibility()">Lihat</button>
                     </div>
                 </div>
+                <label class="remember-row" for="loginRememberMe">
+                    <input type="checkbox" id="loginRememberMe" checked>
+                    <span>Ingat saya di perangkat ini</span>
+                </label>
                 <p id="loginError" role="alert"
                     style="display:none; color:#DC2626; font-size:12px; font-weight:600; margin-bottom:14px; text-align:center;">
                 </p>
@@ -1106,9 +1385,15 @@
             </div>
 
             <div class="warga-lookup-card">
-                <button type="button" class="btn-outline-pill" onclick="bukaModalCekWarga()">
-                    🔍 Cek Status Rumah &amp; Kas RT (Warga)
+                <button type="button" class="btn-outline-pill" onclick="bukaModalTransparansiKas()">
+                    📊 Transparansi Kas RT 24 (Untuk Warga)
                 </button>
+                <div class="pwa-install-box" id="pwaInstallBox">
+                    <button type="button" id="btnInstallPwa" class="btn-outline-pill" style="display:none;"
+                        onclick="installPwaPrompt()">📲 Pasang Aplikasi</button>
+                    <button type="button" id="btnPwaGuide" class="btn-outline-pill"
+                        onclick="bukaModalPwaGuide()">📱 Cara Pasang di HP</button>
+                </div>
             </div>
         </div>
 
@@ -1119,14 +1404,35 @@
                     <div class="user-greeting-sub" id="dashGreetingSub">Selamat Datang,</div>
                     <div class="user-greeting" id="dashGreetingName">Petugas RT 24 👋</div>
                 </div>
-                <div style="display:flex; align-items:center; gap:8px;">
+                <div style="display:flex; align-items:center; gap:6px;">
+                    <button type="button" id="btnThemeToggle" class="theme-btn" onclick="toggleTheme()"
+                        aria-label="Ubah tema gelap atau terang">🌙</button>
                     <button type="button" id="btnAdminSettings" onclick="bukaModalPengaturan()"
-                        style="display:none; background:var(--primary-light); color:var(--primary); border:1px solid #D1E7DD; padding:7px 12px; border-radius:999px; font-size:12px; font-weight:700; cursor:pointer;"
+                        style="display:none; background:var(--primary-light); color:var(--primary); border:1px solid var(--primary-border); padding:7px 11px; border-radius:999px; font-size:12px; font-weight:700; cursor:pointer;"
                         aria-label="Pengaturan Sistem">⚙️</button>
                     <div class="rt-badge" id="dashRoleBadge">RT 24</div>
                     <button type="button" onclick="handleLogout()"
-                        style="background:#FEF2F2; color:#DC2626; border:1px solid #FECACA; padding:7px 12px; border-radius:999px; font-size:12px; font-weight:700; cursor:pointer;">Keluar</button>
+                        style="background:#FEF2F2; color:#DC2626; border:1px solid #FECACA; padding:7px 11px; border-radius:999px; font-size:12px; font-weight:700; cursor:pointer;">Keluar</button>
                 </div>
+            </div>
+
+            <!-- BANNER UNDO SIMPAN TERAKHIR (#20) -->
+            <div id="undoBanner" class="undo-banner" role="status">
+                <span id="undoBannerText">Simpan terakhir siap dibatalkan</span>
+                <button type="button" id="btnUndoSimpan" onclick="batalkanSimpanTerakhir()"
+                    style="background:var(--primary); color:#FFF; border:none; border-radius:999px; padding:7px 12px; font-size:11px; font-weight:700; cursor:pointer; flex-shrink:0;">↩️
+                    Batalkan</button>
+            </div>
+
+            <!-- PETUGAS MALAM INI & PENGINGAT (#17) -->
+            <div id="dashTonightCard" class="jadwal-card" style="display:none; margin-top:0; margin-bottom:14px;">
+                <div class="today-banner-info">
+                    <div class="today-banner-title" id="dashTonightTitle">Petugas malam ini: -</div>
+                    <div class="today-banner-sub" id="dashTonightSub">-</div>
+                </div>
+                <button type="button" id="btnAdminRemindPetugas" onclick="kirimPengingatPiketWa()"
+                    style="display:none; background:#25D366; color:#FFF; border:none; border-radius:999px; padding:7px 12px; font-size:11px; font-weight:700; cursor:pointer; flex-shrink:0;">💬
+                    Ingatkan</button>
             </div>
 
             <!-- ADMIN DASHBOARD CONTENT -->
@@ -1249,6 +1555,16 @@
                         <span aria-hidden="true">💬</span>Rekap WA
                     </button>
                 </div>
+                <div class="secondary-actions-row">
+                    <button type="button" class="secondary-action-pill"
+                        onclick="switchTab('LaporanView'); setLaporanMode('Tagihan');">
+                        <span aria-hidden="true">⚠️</span> Tunggakan
+                    </button>
+                    <button type="button" class="secondary-action-pill"
+                        onclick="switchTab('InputView'); setInputMode('IuranLain');">
+                        <span aria-hidden="true">📦</span> Iuran Lain
+                    </button>
+                </div>
 
                 <div class="section-header">
                     <div class="section-title">Rekap Blok Bulan Ini</div>
@@ -1273,6 +1589,35 @@
                     </div>
                 </div>
             </div>
+
+            <!-- ANALITIK KAS: TARGET, TREN 6 BULAN & JENIS IURAN (#18 & #24) -->
+            <div id="sharedKasAnalytics" style="display:none; margin-bottom:24px;">
+                <div class="analytics-card" id="targetKasCard">
+                    <div class="analytics-card-title">
+                        <span id="targetKasTitle">🎯 Target Kas RT 24</span>
+                        <span id="targetKasPercent" style="color:var(--primary);">0%</span>
+                    </div>
+                    <div style="height:10px; background:var(--surface-subtle); border-radius:999px; overflow:hidden; border:1px solid var(--border-color);">
+                        <div id="targetKasBar" style="height:100%; width:0%; background:var(--primary-gradient); border-radius:999px; transition:width 0.35s ease;"></div>
+                    </div>
+                    <div id="targetKasDesc" style="font-size:11px; color:var(--text-muted); margin-top:8px;">Memuat progres target kas...</div>
+                </div>
+
+                <div class="analytics-card" id="trendChartCard">
+                    <div class="analytics-card-title">
+                        <span>📈 Tren Kas 6 Bulan Terakhir</span>
+                        <span style="font-size:10px; color:var(--text-muted);">Masuk vs Keluar</span>
+                    </div>
+                    <div id="trendChartWrap" style="width:100%; overflow:hidden;"></div>
+                </div>
+
+                <div class="analytics-card" id="iuranBreakdownCard">
+                    <div class="analytics-card-title">
+                        <span>📦 Ringkasan Jenis Iuran</span>
+                    </div>
+                    <div id="iuranBreakdownList" style="display:flex; flex-direction:column; gap:6px; font-size:12px;"></div>
+                </div>
+            </div>
         </div>
 
         <!-- INPUT VIEW -->
@@ -1285,6 +1630,7 @@
             <div class="pill-tabs">
                 <button id="btnHarian" class="pill-tab active" onclick="setInputMode('Harian')">Harian</button>
                 <button id="btnBulanan" class="pill-tab" onclick="setInputMode('Bulanan')">Bulanan</button>
+                <button id="btnIuranLain" class="pill-tab" onclick="setInputMode('IuranLain')">Iuran Lain</button>
                 <button id="btnRiwayat" class="pill-tab" onclick="setInputMode('Riwayat')">Riwayat</button>
             </div>
 
@@ -1335,7 +1681,22 @@
                     </div>
                 </div>
                 <div id="sudahInputNotice" class="sudah-input-notice" role="status"></div>
+                <search id="searchHarianWrap" style="display:none; margin:0 24px 10px;">
+                    <label for="searchHouseHarian" style="position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0);">Cari nomor rumah atau nama KK</label>
+                    <input type="search" id="searchHouseHarian" class="form-control"
+                        placeholder="🔍 Cari nomor rumah atau nama KK..." oninput="filterRumahHarian()">
+                </search>
+                <div id="harianBulkActions" class="bulk-actions-bar">
+                    <button type="button" class="bulk-btn" onclick="tandaiSemuaBayar()">✅ Semua Bayar</button>
+                    <button type="button" class="bulk-btn" onclick="isiSepertiKelilingTerakhir()">📋 Keliling Terakhir</button>
+                    <button type="button" class="bulk-btn is-secondary" onclick="resetHarianPilihan()">↺ Reset</button>
+                </div>
                 <div class="house-grid" id="houseGrid"></div>
+                <div id="catatanKelilingWrap" class="form-group" style="display:none; margin-top:6px;">
+                    <label for="inptCatatanKeliling">Catatan Keliling / Rumah (Opsional)</label>
+                    <input type="text" id="inptCatatanKeliling" class="form-control"
+                        placeholder="Contoh: rumah kos titip tetangga (tekan lama kotak rumah utk catatan khusus)">
+                </div>
                 <button class="btn-submit" onclick="submitHarian()" id="btnSaveHarian">Simpan (<span
                         id="countHarian">0</span> Rumah)</button>
             </div>
@@ -1343,8 +1704,8 @@
             <!-- FORM BULANAN -->
             <div id="formBulanan" style="display: none;">
                 <div class="form-group">
-                    <label>Blok Rumah</label>
-                    <select id="inptBlokBulanan" class="form-control">
+                    <label for="inptBlokBulanan">Blok Rumah</label>
+                    <select id="inptBlokBulanan" class="form-control" onchange="onBulananFilterChange()">
                         <option value="">-- Pilih Blok --</option>
                         <option value="J">Blok J</option>
                         <option value="K">Blok K</option>
@@ -1355,18 +1716,69 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label>Nomor Rumah (Bisa ditulis 1-2)</label>
-                    <input type="text" id="inptNoBulanan" class="form-control" placeholder="Contoh: 1, 2, atau 1-2">
+                    <label for="inptBulan">Pilih Bulan Tagihan Lunas</label>
+                    <input type="month" id="inptBulan" class="form-control" onchange="onBulananFilterChange()">
                 </div>
                 <div class="form-group">
-                    <label>Pilih Bulan Tagihan Lunas</label>
-                    <input type="month" id="inptBulan" class="form-control">
+                    <label>Pilih Nomor Rumah (Ketuk Kotak)</label>
+                    <div id="bulananHouseGrid" class="house-grid" style="margin:0;"></div>
+                    <div id="bulananSelectedInfo"
+                        style="font-size:12px; color:var(--primary); font-weight:700; margin-top:8px;">Pilih blok terlebih dahulu untuk menampilkan kotak rumah</div>
+                </div>
+                <div id="bulananLunasListBox" class="lunas-chips-box" style="display:none;">
+                    <div style="font-size:12px; font-weight:700; color:var(--text-main);">Rumah Sudah Lunas Bulan Ini:</div>
+                    <div id="bulananLunasChips" class="lunas-chips-wrap"></div>
                 </div>
                 <div class="form-group">
-                    <label>Nominal Bayar (Rp)</label>
+                    <label for="inptNominal">Nominal Bayar (Rp)</label>
                     <input type="number" id="inptNominal" class="form-control" value="15000">
                 </div>
-                <button class="btn-submit" onclick="submitBulanan()" id="btnSaveBulanan">Simpan</button>
+                <button type="button" class="btn-submit" onclick="submitBulanan()" id="btnSaveBulanan">Simpan</button>
+                <div style="margin:0 24px 24px;">
+                    <button type="button" class="btn-outline-pill" onclick="bukaModalQrisDariBulanan()">📱 Bayar via QRIS</button>
+                </div>
+            </div>
+
+            <!-- FORM IURAN LAIN (#24) -->
+            <div id="formIuranLain" style="display: none;">
+                <div class="form-group">
+                    <label for="inptJenisIuranLain">Jenis Iuran</label>
+                    <select id="inptJenisIuranLain" class="form-control">
+                        <option value="Sampah">Iuran Sampah</option>
+                        <option value="Keamanan">Iuran Keamanan</option>
+                        <option value="Kas RT">Iuran Kas RT</option>
+                        <option value="Sosial">Dana Sosial / Lainnya</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="inptTglIuranLain">Tanggal Setor</label>
+                    <input type="date" id="inptTglIuranLain" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label for="inptBlokIuranLain">Blok Rumah</label>
+                    <select id="inptBlokIuranLain" class="form-control">
+                        <option value="">-- Pilih Blok --</option>
+                        <option value="J">Blok J</option>
+                        <option value="K">Blok K</option>
+                        <option value="L">Blok L</option>
+                        <option value="M">Blok M</option>
+                        <option value="N">Blok N</option>
+                        <option value="O">Blok O</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="inptNoIuranLain">Nomor Rumah</label>
+                    <input type="text" id="inptNoIuranLain" class="form-control" placeholder="Contoh: 2 atau 5-6">
+                </div>
+                <div class="form-group">
+                    <label for="inptNominalIuranLain">Nominal (Rp)</label>
+                    <input type="number" id="inptNominalIuranLain" class="form-control" min="500" step="500" value="10000">
+                </div>
+                <div class="form-group">
+                    <label for="inptCatatanIuranLain">Catatan (Opsional)</label>
+                    <input type="text" id="inptCatatanIuranLain" class="form-control" placeholder="Contoh: Iuran bulan Desember">
+                </div>
+                <button type="button" class="btn-submit" onclick="submitIuranLain()" id="btnSaveIuranLain">Simpan Iuran</button>
             </div>
 
             <!-- RIWAYAT INPUT PETUGAS -->
@@ -1382,6 +1794,38 @@
                         <button type="button" class="btn-table-detail" style="padding:12px 14px; white-space:nowrap;"
                             onclick="resetFilterTglRiwayat()">Semua</button>
                     </div>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:0 24px 10px;">
+                    <div>
+                        <label for="filterBlokRiwayat" style="display:block; font-size:11px; font-weight:600; color:var(--text-muted); margin-bottom:4px;">Filter Blok</label>
+                        <select id="filterBlokRiwayat" class="form-control" style="padding:10px;" onchange="renderFilteredRiwayat()">
+                            <option value="">Semua Blok</option>
+                            <option value="J">Blok J</option>
+                            <option value="K">Blok K</option>
+                            <option value="L">Blok L</option>
+                            <option value="M">Blok M</option>
+                            <option value="N">Blok N</option>
+                            <option value="O">Blok O</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="filterStatusRiwayat" style="display:block; font-size:11px; font-weight:600; color:var(--text-muted); margin-bottom:4px;">Filter Status</label>
+                        <select id="filterStatusRiwayat" class="form-control" style="padding:10px;" onchange="renderFilteredRiwayat()">
+                            <option value="">Semua Status</option>
+                            <option value="Bayar">Bayar</option>
+                            <option value="Kosong">Kosong</option>
+                            <option value="Lunas">Lunas</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group" style="margin-bottom: 10px;">
+                    <label for="filterSearchRiwayat">Cari Nomor Rumah / Catatan</label>
+                    <input type="search" id="filterSearchRiwayat" class="form-control" placeholder="Contoh: 5-6, M, mudik..."
+                        oninput="renderFilteredRiwayat()">
+                </div>
+                <div style="display:flex; gap:8px; margin:0 24px 12px;">
+                    <button type="button" class="bulk-btn" onclick="exportRiwayatExcel()">📥 Export Excel</button>
+                    <button type="button" class="bulk-btn" onclick="cetakRiwayatPDF()">🖨️ Cetak PDF</button>
                 </div>
                 <div id="riwayatCountInfo" style="margin:0 24px 10px; font-size:12px; font-weight:600; color:var(--text-muted);"></div>
                 <div class="table-wrapper" style="margin-bottom:12px;">
@@ -1420,20 +1864,21 @@
             </div>
 
             <div class="pill-tabs">
-                <button type="button" id="btnLapTagihan" class="pill-tab active" onclick="setLaporanMode('Tagihan')">Tagihan</button>
+                <button type="button" id="btnLapTagihan" class="pill-tab active" onclick="setLaporanMode('Tagihan')">Tunggakan</button>
                 <button type="button" id="btnLapHarian" class="pill-tab" onclick="setLaporanMode('Harian')">Harian</button>
                 <button type="button" id="btnLapBulanan" class="pill-tab" onclick="setLaporanMode('Bulanan')">Bulanan</button>
                 <button type="button" id="btnLapPengeluaran" class="pill-tab" onclick="setLaporanMode('Pengeluaran')">Kas Keluar</button>
             </div>
 
             <div id="lapTagihan">
-                <div class="section-title-padded">Daftar Tagihan Per Rumah</div>
-                <div class="table-wrapper" tabindex="0" role="region" aria-label="Daftar tagihan per rumah">
+                <div class="section-title-padded">Daftar Tunggakan Rumah</div>
+                <p style="margin:-6px 24px 12px; font-size:11px; color:var(--text-muted);">Diurutkan dari yang paling lama menunggak berturut-turut.</p>
+                <div class="table-wrapper" tabindex="0" role="region" aria-label="Daftar tunggakan per rumah">
                     <table class="report-table">
                         <thead>
                             <tr>
-                                <th>Nomor Rumah</th>
-                                <th>Total Tagihan</th>
+                                <th>Rumah &amp; KK</th>
+                                <th>Tunggakan</th>
                                 <th>Aksi</th>
                             </tr>
                         </thead>
@@ -1582,9 +2027,9 @@
     <!-- MODAL EDIT TRANSAKSI PETUGAS -->
     <div id="modalEditTrx"
         style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center; padding:16px;">
-        <div
+        <div class="modal-surface"
             style="background:#FFFFFF; width:100%; max-width:400px; border-radius:24px; padding:24px; box-shadow:0 20px 40px rgba(0,0,0,0.2);">
-            <h3 style="font-size:18px; font-weight:700; color:#111827; margin-bottom:4px;">Edit Data Jimpitan</h3>
+            <h3 style="font-size:18px; font-weight:700; margin-bottom:4px;">Edit Data Jimpitan</h3>
             <p id="editTrxInfo" style="font-size:13px; color:var(--text-muted); margin-bottom:16px;"></p>
             <input type="hidden" id="editRowIndex">
             <div class="form-group" style="margin:0 0 14px;">
@@ -1595,13 +2040,17 @@
                     <option value="Lunas">Lunas</option>
                 </select>
             </div>
-            <div class="form-group" style="margin:0 0 20px;">
+            <div class="form-group" style="margin:0 0 14px;">
                 <label>Nominal (Rp)</label>
                 <input type="number" id="editTrxNominal" class="form-control">
             </div>
+            <div class="form-group" style="margin:0 0 20px;">
+                <label for="editTrxCatatan">Catatan</label>
+                <input type="text" id="editTrxCatatan" class="form-control" placeholder="Catatan opsional...">
+            </div>
             <div style="display:flex; gap:10px;">
                 <button onclick="tutupEditTrx()"
-                    style="flex:1; padding:14px; background:#F3F4F6; color:#4B5563; border:none; border-radius:999px; font-weight:600; font-size:14px; cursor:pointer;">Batal</button>
+                    style="flex:1; padding:14px; background:var(--surface-subtle); color:var(--text-muted); border:1px solid var(--border-color); border-radius:999px; font-weight:600; font-size:14px; cursor:pointer;">Batal</button>
                 <button id="btnSimpanEdit" onclick="simpanEditTrx()"
                     style="flex:1; padding:14px; background:var(--primary); color:white; border:none; border-radius:999px; font-weight:700; font-size:14px; cursor:pointer;">Simpan</button>
             </div>
@@ -1611,16 +2060,16 @@
     <!-- POP-UP MODAL RINCIAN HARIAN -->
     <div id="modalDetailHarian"
         style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center; padding:16px;">
-        <div
+        <div class="modal-surface"
             style="background:#FFFFFF; width:100%; max-width:440px; border-radius:24px; padding:24px; box-shadow:0 20px 40px rgba(0,0,0,0.2); display:flex; flex-direction:column; max-height:85vh; min-height: 0;">
             <div style="text-align:center; margin-bottom:12px; flex-shrink: 0;">
                 <div style="font-size:36px; margin-bottom:4px;">📅</div>
-                <h3 style="font-size:18px; font-weight:700; color:#111827; margin-bottom:2px;">Rincian Rumah Keliling
+                <h3 style="font-size:18px; font-weight:700; margin-bottom:2px;">Rincian Rumah Keliling
                 </h3>
                 <p id="txtTanggalDetail" style="font-size:14px; color:var(--text-muted); font-weight:600;"></p>
             </div>
             <div
-                style="flex: 1 1 auto; overflow-y:auto; overflow-x:auto; border:1px solid #E5E7EB; border-radius:16px; margin-bottom:16px; background:#F9FAFB; min-height: 0;">
+                style="flex: 1 1 auto; overflow-y:auto; overflow-x:auto; border:1px solid var(--border-color); border-radius:16px; margin-bottom:16px; background:var(--surface-subtle); min-height: 0;">
                 <table class="report-table" style="font-size:13px; width:100%;">
                     <thead>
                         <tr>
@@ -1642,7 +2091,7 @@
             </div>
             <div style="display:flex; justify-content:center; flex-shrink: 0; width: 100%;">
                 <button onclick="tutupDetailHarian()"
-                    style="width:100%; padding:14px; background:#F3F4F6; color:#4B5563; border:none; border-radius:16px; font-weight:600; font-size:14px; cursor:pointer;">
+                    style="width:100%; padding:14px; background:var(--surface-subtle); color:var(--text-muted); border:1px solid var(--border-color); border-radius:16px; font-weight:600; font-size:14px; cursor:pointer;">
                     Tutup
                 </button>
             </div>
@@ -1652,16 +2101,16 @@
     <!-- POP-UP MODAL RINCIAN BULANAN -->
     <div id="modalDetailBulanan"
         style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center; padding:16px;">
-        <div
+        <div class="modal-surface"
             style="background:#FFFFFF; width:100%; max-width:440px; border-radius:24px; padding:24px; box-shadow:0 20px 40px rgba(0,0,0,0.2); display:flex; flex-direction:column; max-height:85vh; min-height: 0;">
             <div style="text-align:center; margin-bottom:12px; flex-shrink: 0;">
                 <div style="font-size:36px; margin-bottom:4px;">📋</div>
-                <h3 style="font-size:18px; font-weight:700; color:#111827; margin-bottom:2px;">Rincian Total Per Rumah
+                <h3 style="font-size:18px; font-weight:700; margin-bottom:2px;">Rincian Total Per Rumah
                 </h3>
                 <p id="txtBulanDetail" style="font-size:14px; color:var(--text-muted); font-weight:600;"></p>
             </div>
             <div
-                style="flex: 1 1 auto; overflow-y:auto; overflow-x:auto; border:1px solid #E5E7EB; border-radius:16px; margin-bottom:16px; background:#F9FAFB; min-height: 0;">
+                style="flex: 1 1 auto; overflow-y:auto; overflow-x:auto; border:1px solid var(--border-color); border-radius:16px; margin-bottom:16px; background:var(--surface-subtle); min-height: 0;">
                 <table class="report-table" style="font-size:13px; width:100%;">
                     <thead>
                         <tr>
@@ -1688,7 +2137,7 @@
                     📥 Export CSV
                 </button>
                 <button type="button" onclick="tutupDetailBulanan()"
-                    style="flex:1 1 80px; padding:12px 16px; background:#F3F4F6; color:#4B5563; border:none; border-radius:14px; font-weight:600; font-size:13px; cursor:pointer;">
+                    style="flex:1 1 80px; padding:12px 16px; background:var(--surface-subtle); color:var(--text-muted); border:1px solid var(--border-color); border-radius:14px; font-weight:600; font-size:13px; cursor:pointer;">
                     Tutup
                 </button>
             </div>
@@ -1698,17 +2147,17 @@
     <!-- MODAL NOTIFIKASI SUKSES HARIAN / PRATINJAU REKAP WA -->
     <div id="customModal"
         style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center; padding:16px;">
-        <div
+        <div class="modal-surface"
             style="background:#FFFFFF; width:100%; max-width:420px; border-radius:24px; padding:24px; text-align:center; box-shadow:0 20px 40px rgba(0,0,0,0.2); max-height:90dvh; overflow-y:auto;">
             <div id="waModalEmoji" style="font-size:44px; margin-bottom:8px;">🎉</div>
-            <h3 id="waModalTitle" style="font-size:19px; font-weight:700; color:#111827; margin-bottom:6px;">Data Berhasil Disimpan!</h3>
-            <p id="waModalDesc" style="font-size:13px; color:#6B7280; margin-bottom:12px; line-height:1.5;">Laporan keliling jimpitan
+            <h3 id="waModalTitle" style="font-size:19px; font-weight:700; margin-bottom:6px;">Data Berhasil Disimpan!</h3>
+            <p id="waModalDesc" style="font-size:13px; color:var(--text-muted); margin-bottom:12px; line-height:1.5;">Laporan keliling jimpitan
                 telah tercatat di sistem. Pratinjau teks WhatsApp:</p>
             <textarea id="waPreviewText" readonly rows="8" aria-label="Pratinjau teks laporan WhatsApp"
-                style="width:100%; padding:12px; border-radius:14px; border:1px solid var(--border-color); background:#F9FAFB; font-size:12px; line-height:1.45; color:#111827; resize:vertical; margin-bottom:12px; font-family:monospace;"></textarea>
+                style="width:100%; padding:12px; border-radius:14px; border:1px solid var(--border-color); background:var(--surface-subtle); font-size:12px; line-height:1.45; color:var(--text-main); resize:vertical; margin-bottom:12px; font-family:monospace;"></textarea>
             <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
                 <button type="button" id="btnCopyWa" onclick="copyWaPreviewText()"
-                    style="flex:1 1 130px; padding:14px; background:var(--primary-light); color:var(--primary); border:1px solid #CFE3DA; border-radius:16px; font-weight:700; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
+                    style="flex:1 1 130px; padding:14px; background:var(--primary-light); color:var(--primary); border:1px solid var(--primary-border); border-radius:16px; font-weight:700; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
                     <span aria-hidden="true">📋</span> Salin Teks
                 </button>
                 <button type="button" id="btnWaShare"
@@ -1717,7 +2166,7 @@
                 </button>
             </div>
             <button type="button" onclick="closeSuccessModal()"
-                style="width:100%; padding:13px; background:#F3F4F6; color:#4B5563; border:none; border-radius:16px; font-weight:600; font-size:14px; cursor:pointer;">
+                style="width:100%; padding:13px; background:var(--surface-subtle); color:var(--text-muted); border:1px solid var(--border-color); border-radius:16px; font-weight:600; font-size:14px; cursor:pointer;">
                 Tutup
             </button>
         </div>
@@ -1741,11 +2190,11 @@
     <!-- MODAL NOTIFIKASI SUKSES BULANAN (BARU) -->
     <div id="modalSuccessBulanan"
         style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center; padding:24px;">
-        <div
+        <div class="modal-surface"
             style="background:#FFFFFF; width:100%; max-width:400px; border-radius:24px; padding:28px; text-align:center; box-shadow:0 20px 40px rgba(0,0,0,0.2);">
             <div style="font-size:56px; margin-bottom:16px;">💰</div>
-            <h3 style="font-size:20px; font-weight:700; color:#111827; margin-bottom:8px;">Pembayaran Lunas!</h3>
-            <p id="txtDescBulanan" style="font-size:14px; color:#6B7280; margin-bottom:20px; line-height:1.5;">Data
+            <h3 style="font-size:20px; font-weight:700; margin-bottom:8px;">Pembayaran Lunas!</h3>
+            <p id="txtDescBulanan" style="font-size:14px; color:var(--text-muted); margin-bottom:20px; line-height:1.5;">Data
                 pembayaran bulanan telah berhasil dicatat ke dalam sistem.</p>
             <button type="button" id="btnWaBulanan"
                 style="width:100%; padding:14px; background:#25D366; color:white; border:none; border-radius:16px; font-weight:600; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:10px; box-shadow:0 4px 12px rgba(37,211,102,0.28);">
@@ -1757,6 +2206,118 @@
             </button>
         </div>
     </div>
+
+    <!-- DIALOG KONFIRMASI SEBELUM SIMPAN HARIAN (#8) -->
+    <dialog id="modalKonfirmasiSimpan" class="app-dialog" aria-labelledby="konfirmasiSimpanTitle">
+        <div class="dialog-header">
+            <h3 class="dialog-title" id="konfirmasiSimpanTitle">Konfirmasi Simpan Keliling</h3>
+            <button type="button" class="dialog-close-btn" onclick="tutupKonfirmasiSimpan()">Tutup</button>
+        </div>
+        <div id="konfirmasiSimpanSummary" style="font-size:13px; line-height:1.6; margin-bottom:16px;"></div>
+        <div style="display:flex; gap:10px;">
+            <button type="button" onclick="tutupKonfirmasiSimpan()"
+                style="flex:1; padding:13px; background:var(--surface-subtle); color:var(--text-muted); border:1px solid var(--border-color); border-radius:999px; font-weight:600; font-size:14px; cursor:pointer;">Periksa
+                Lagi</button>
+            <button type="button" id="btnKonfirmasiYaSimpan" onclick="eksekusiSimpanHarian()"
+                style="flex:1; padding:13px; background:var(--primary); color:white; border:none; border-radius:999px; font-weight:700; font-size:14px; cursor:pointer;">Ya,
+                Simpan</button>
+        </div>
+    </dialog>
+
+    <!-- DIALOG CATATAN PER RUMAH (#19) -->
+    <dialog id="modalCatatanRumah" class="app-dialog" aria-labelledby="catatanRumahTitle">
+        <div class="dialog-header">
+            <h3 class="dialog-title" id="catatanRumahTitle">Catatan Rumah</h3>
+            <button type="button" class="dialog-close-btn" onclick="tutupModalCatatanRumah()">Tutup</button>
+        </div>
+        <p id="catatanRumahLabel" style="font-size:13px; font-weight:700; color:var(--primary); margin-bottom:10px;"></p>
+        <div class="form-group" style="margin:0 0 14px;">
+            <label for="catatanRumahInput">Isi Catatan (misal: mudik / titip tetangga)</label>
+            <input type="text" id="catatanRumahInput" class="form-control" placeholder="Tulis catatan singkat...">
+        </div>
+        <div style="display:flex; gap:8px;">
+            <button type="button" onclick="hapusCatatanRumahIni()"
+                style="padding:12px 14px; background:#FEF2F2; color:#DC2626; border:1px solid #FECACA; border-radius:999px; font-weight:700; font-size:13px; cursor:pointer;">Hapus</button>
+            <button type="button" onclick="simpanCatatanRumahIni()"
+                style="flex:1; padding:12px; background:var(--primary); color:white; border:none; border-radius:999px; font-weight:700; font-size:14px; cursor:pointer;">Simpan
+                Catatan</button>
+        </div>
+    </dialog>
+
+    <!-- DIALOG PENGINGAT HALUS WHATSAPP (#13) -->
+    <dialog id="modalReminderWa" class="app-dialog" aria-labelledby="reminderWaTitle">
+        <div class="dialog-header">
+            <h3 class="dialog-title" id="reminderWaTitle">Kirim Pengingat WhatsApp</h3>
+            <button type="button" class="dialog-close-btn" onclick="tutupModalReminderWa()">Tutup</button>
+        </div>
+        <p id="reminderWaRecipient" style="font-size:12px; font-weight:600; color:var(--text-muted); margin-bottom:10px;"></p>
+        <div class="form-group" style="margin:0 0 12px;">
+            <label for="reminderWaNoInput">Nomor WhatsApp Tujuan (Opsional, format 628...)</label>
+            <input type="tel" id="reminderWaNoInput" class="form-control" placeholder="Kosongkan untuk pilih kontak di WA">
+        </div>
+        <div class="form-group" style="margin:0 0 14px;">
+            <label for="reminderWaText">Pesan Pengingat (Dapat Diedit)</label>
+            <textarea id="reminderWaText" rows="6" class="form-control" style="resize:vertical;"></textarea>
+        </div>
+        <div style="display:flex; gap:8px;">
+            <button type="button" onclick="salinReminderWa()"
+                style="flex:1; padding:12px; background:var(--primary-light); color:var(--primary); border:1px solid var(--primary-border); border-radius:999px; font-weight:700; font-size:13px; cursor:pointer;">📋
+                Salin</button>
+            <button type="button" onclick="kirimReminderWa()"
+                style="flex:1.4; padding:12px; background:#25D366; color:#FFF; border:none; border-radius:999px; font-weight:700; font-size:13px; cursor:pointer;">💬
+                Buka WhatsApp</button>
+        </div>
+    </dialog>
+
+    <!-- DIALOG PEMBAYARAN QRIS (#21) -->
+    <dialog id="modalQrisBayar" class="app-dialog" aria-labelledby="qrisBayarTitle">
+        <div class="dialog-header">
+            <h3 class="dialog-title" id="qrisBayarTitle">Pembayaran QRIS RT 24</h3>
+            <button type="button" class="dialog-close-btn" onclick="tutupModalQris()">Tutup</button>
+        </div>
+        <div style="text-align:center;">
+            <div id="qrisMerchantLabel" style="font-size:14px; font-weight:700; color:var(--primary); margin-bottom:4px;">Kas Jimpitan RT 24</div>
+            <div id="qrisNominalText" style="font-size:13px; color:var(--text-muted); margin-bottom:12px;"></div>
+            <div id="qrisImageContainer" style="background:var(--surface-subtle); border:1px solid var(--border-color); border-radius:16px; padding:14px; margin-bottom:14px;">
+                <img id="qrisImagePreview" alt="Kode QRIS RT 24" style="display:none; max-width:220px; width:100%; border-radius:12px; margin:0 auto;">
+                <p id="qrisEmptyNote" style="font-size:12px; color:var(--text-muted); line-height:1.5;">Gambar QRIS belum diunggah oleh Admin di menu Pengaturan (⚙️).</p>
+            </div>
+            <p style="font-size:11px; color:var(--text-muted); line-height:1.5; margin-bottom:14px;">Setelah transfer melalui QRIS, kirim konfirmasi bukti transfer ke Bendahara via WhatsApp agar langsung dicatat lunas.</p>
+            <button type="button" id="btnKirimBuktiQris" onclick="kirimKonfirmasiQrisWa()"
+                style="width:100%; padding:13px; background:#25D366; color:white; border:none; border-radius:999px; font-weight:700; font-size:14px; cursor:pointer;">💬
+                Konfirmasi Bukti Bayar ke Bendahara</button>
+        </div>
+    </dialog>
+
+    <!-- DIALOG TRANSPARANSI KAS RT TANPA LOGIN (#22 - AGREGAT SAJA) -->
+    <dialog id="modalTransparansiKas" class="app-dialog" aria-labelledby="transpTitle">
+        <div class="dialog-header">
+            <h3 class="dialog-title" id="transpTitle">Transparansi Kas RT 24</h3>
+            <button type="button" class="dialog-close-btn" onclick="tutupModalTransparansiKas()">Tutup</button>
+        </div>
+        <p style="font-size:11px; color:var(--text-muted); margin-bottom:12px;">Ringkasan kas RT 24 (tanpa data pribadi per rumah).</p>
+        <div id="transparansiKasBody">
+            <div class="warga-stat-box" style="text-align:center;">Memuat ringkasan kas RT...</div>
+        </div>
+    </dialog>
+
+    <!-- DIALOG PANDUAN INSTALL PWA (#10) -->
+    <dialog id="modalPwaGuide" class="app-dialog" aria-labelledby="pwaGuideTitle">
+        <div class="dialog-header">
+            <h3 class="dialog-title" id="pwaGuideTitle">Pasang di Layar Utama HP</h3>
+            <button type="button" class="dialog-close-btn" onclick="tutupModalPwaGuide()">Tutup</button>
+        </div>
+        <div style="font-size:13px; line-height:1.6; color:var(--text-main);">
+            <div class="settings-card">
+                <strong>Android (Chrome):</strong>
+                <div style="color:var(--text-muted); font-size:12px; margin-top:4px;">Ketuk ikon titik tiga (⋮) di pojok kanan atas Chrome → pilih <strong>"Tambahkan ke Layar Utama"</strong> / <strong>"Install App"</strong>.</div>
+            </div>
+            <div class="settings-card">
+                <strong>iPhone / iOS (Safari):</strong>
+                <div style="color:var(--text-muted); font-size:12px; margin-top:4px;">Ketuk tombol Bagikan (ikon kotak panah atas) di bawah Safari → pilih <strong>"Tambah ke Layar Utama"</strong> (Add to Home Screen).</div>
+            </div>
+        </div>
+    </dialog>
 
     <!-- DIALOG PELUNASAN TAGIHAN HARIAN -->
     <dialog id="modalLunasiTagihan" class="app-dialog" aria-labelledby="lunasiTitle">
@@ -1776,7 +2337,7 @@
         </form>
     </dialog>
 
-    <!-- DIALOG CEK STATUS WARGA (READ-ONLY) -->
+    <!-- DIALOG CEK STATUS WARGA (INTERNAL / TERAUTENTIKASI) -->
     <dialog id="modalCekWarga" class="app-dialog" aria-labelledby="cekWargaTitle">
         <div class="dialog-header">
             <h3 class="dialog-title" id="cekWargaTitle">Cek Status Rumah (RT 24)</h3>
@@ -1805,28 +2366,76 @@
         <div id="cekWargaResult" style="display:none;"></div>
     </dialog>
 
-    <!-- DIALOG PENGATURAN ADMIN -->
+    <!-- DIALOG PENGATURAN ADMIN (3 TAB: PETUGAS, RUMAH & KK, TARGET & QRIS - #25) -->
     <dialog id="modalPengaturanAdmin" class="app-dialog" aria-labelledby="settingsTitle">
         <div class="dialog-header">
             <h3 class="dialog-title" id="settingsTitle">Pengaturan RT 24</h3>
             <button type="button" class="dialog-close-btn" onclick="tutupModalPengaturan()">Tutup</button>
         </div>
+        <div class="pill-tabs" style="margin:0 0 14px;">
+            <button type="button" id="btnTabSetPetugas" class="pill-tab active" onclick="setAdminSettingsTab('petugas')">Petugas</button>
+            <button type="button" id="btnTabSetRumah" class="pill-tab" onclick="setAdminSettingsTab('rumah')">Rumah &amp; KK</button>
+            <button type="button" id="btnTabSetKas" class="pill-tab" onclick="setAdminSettingsTab('kas')">Target &amp; QRIS</button>
+        </div>
         <form onsubmit="simpanPengaturanAdmin(event)">
-            <div class="settings-card">
-                <label for="setAdminPin" style="display:block; font-size:12px; font-weight:700; margin-bottom:6px;">PIN Admin</label>
-                <input type="text" id="setAdminPin" class="form-control" minlength="3" required>
+            <div id="tabSetPetugas">
+                <div class="settings-card">
+                    <div class="settings-row-grid">
+                        <div>
+                            <label for="setAdminPin" style="display:block; font-size:11px; font-weight:700; margin-bottom:4px;">PIN Admin</label>
+                            <input type="text" id="setAdminPin" class="form-control" minlength="3" required>
+                        </div>
+                        <div>
+                            <label for="setJamBatasInput" style="display:block; font-size:11px; font-weight:700; margin-bottom:4px;">Jam Pengingat Piket</label>
+                            <input type="time" id="setJamBatasInput" class="form-control" value="21:00">
+                        </div>
+                    </div>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin:10px 0 8px;">
+                    <strong style="font-size:13px;">Daftar Petugas &amp; Jadwal Piket</strong>
+                    <button type="button" class="btn-table-detail" onclick="tambahBarisPetugasSetting()">+ Petugas</button>
+                </div>
+                <div id="settingsPetugasList"></div>
             </div>
 
-            <div style="display:flex; justify-content:space-between; align-items:center; margin:12px 0 8px;">
-                <strong style="font-size:13px;">Daftar Petugas &amp; Jadwal Piket</strong>
-                <button type="button" class="btn-table-detail" onclick="tambahBarisPetugasSetting()">+ Petugas</button>
-            </div>
-            <div id="settingsPetugasList"></div>
+            <div id="tabSetRumah" style="display:none;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <strong style="font-size:13px;">Konfigurasi Blok &amp; Rumah</strong>
+                    <button type="button" class="btn-table-detail" onclick="tambahBlokSetting()">+ Blok</button>
+                </div>
+                <div id="settingsBlokList"></div>
 
-            <div style="margin:12px 0 8px;">
-                <strong style="font-size:13px;">Konfigurasi Blok &amp; Rumah</strong>
+                <div style="margin:14px 0 8px;">
+                    <strong style="font-size:13px;">Nama Kepala Keluarga &amp; No. WA Warga</strong>
+                    <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Isi nama KK agar tampil di kotak rumah saat keliling (#14).</div>
+                </div>
+                <div class="settings-row-grid" style="margin-bottom:8px;">
+                    <select id="metaFilterBlok" class="form-control" onchange="renderHouseMetaSettings()"></select>
+                    <input type="search" id="metaFilterSearch" class="form-control" placeholder="Cari no rumah / KK..." oninput="renderHouseMetaSettings()">
+                </div>
+                <div id="settingsHouseMetaList" style="max-height:240px; overflow-y:auto;"></div>
             </div>
-            <div id="settingsBlokList"></div>
+
+            <div id="tabSetKas" style="display:none;">
+                <div class="settings-card">
+                    <strong style="font-size:13px; display:block; margin-bottom:8px;">Target Kas RT (#18)</strong>
+                    <label for="setTargetJudul" style="display:block; font-size:11px; font-weight:700; margin-bottom:4px;">Nama Target</label>
+                    <input type="text" id="setTargetJudul" class="form-control" placeholder="Contoh: Acara 17-an RT 24" style="margin-bottom:8px;">
+                    <label for="setTargetNominal" style="display:block; font-size:11px; font-weight:700; margin-bottom:4px;">Nominal Target (Rp)</label>
+                    <input type="number" id="setTargetNominal" class="form-control" min="0" step="50000" value="2000000">
+                </div>
+
+                <div class="settings-card">
+                    <strong style="font-size:13px; display:block; margin-bottom:8px;">Pengaturan QRIS RT (#21)</strong>
+                    <label for="setQrisMerchant" style="display:block; font-size:11px; font-weight:700; margin-bottom:4px;">Nama Merchant QRIS</label>
+                    <input type="text" id="setQrisMerchant" class="form-control" placeholder="Kas Jimpitan RT 24" style="margin-bottom:8px;">
+                    <label for="setQrisWaBendahara" style="display:block; font-size:11px; font-weight:700; margin-bottom:4px;">No. WA Bendahara (konfirmasi bayar)</label>
+                    <input type="tel" id="setQrisWaBendahara" class="form-control" placeholder="628xxxxxxxxxx" style="margin-bottom:8px;">
+                    <label for="setQrisImageUrl" style="display:block; font-size:11px; font-weight:700; margin-bottom:4px;">URL Gambar QRIS atau Unggah Gambar</label>
+                    <input type="text" id="setQrisImageUrl" class="form-control" placeholder="https://... atau unggah dari galeri" style="margin-bottom:8px;">
+                    <input type="file" id="setQrisFileUpload" accept="image/*" class="form-control" onchange="handleQrisFileUpload(this)">
+                </div>
+            </div>
 
             <button type="submit" id="btnSimpanPengaturan" class="btn-submit" style="width:100%; margin:12px 0 0;">Simpan Pengaturan</button>
         </form>
@@ -1854,8 +2463,83 @@
             { nama: 'Petugas MN', jadwalHari: 'Rabu, Sabtu', blokTugas: 'M, N' },
             { nama: 'Petugas NO', jadwalHari: 'Minggu', blokTugas: 'N, O' }
         ];
+        let houseMeta = {};
+        let appTargetKas = { judul: 'Kas Acara RT 24', nominal: 2000000 };
+        let appQrisConfig = { merchantName: 'Kas Jimpitan RT 24', imageUrl: '', noWaBendahara: '' };
+        let appJamBatasInput = '21:00';
         let memoriSudahInputHarian = {};
+        let memoriLastRoundPerBlok = {};
+        let memoriMonthlyTrend = [];
+        let memoriIuranBreakdown = {};
+        let memoriTunggakanList = [];
+        let memoriTonightDuty = null;
+        let houseNotes = {};
+        let bulananSelectedNos = [];
+        let lastUndoPayload = null;
+        let undoBannerTimer = null;
+        let deferredPwaPrompt = null;
+        let pendingSaveContext = null;
+        let catatanTargetHouse = { blok: '', no: '' };
+        let qrisContext = { blok: '', noRumah: '', nominal: 15000, keterangan: '' };
         const OFFLINE_QUEUE_KEY = 'jimpitan_offline_queue';
+        const THEME_STORAGE_KEY = 'jimpitan_theme';
+        const REMEMBER_AUTH_KEY = 'jimpitan_auth_remember';
+
+        function syncThemeUI() {
+            const root = document.documentElement;
+            const explicit = root.getAttribute('data-theme');
+            const prefersDark = (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            const isDark = explicit ? (explicit === 'dark') : prefersDark;
+            const dashBtn = document.getElementById('btnThemeToggle');
+            const loginBtn = document.getElementById('btnLoginThemeToggle');
+            if (dashBtn) dashBtn.innerText = isDark ? '☀️' : '🌙';
+            if (loginBtn) loginBtn.innerText = isDark ? '☀️ Mode Terang' : '🌙 Mode Gelap';
+        }
+
+        function toggleTheme() {
+            const root = document.documentElement;
+            const explicit = root.getAttribute('data-theme');
+            const prefersDark = (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            const currentlyDark = explicit ? (explicit === 'dark') : prefersDark;
+            const nextTheme = currentlyDark ? 'light' : 'dark';
+            root.setAttribute('data-theme', nextTheme);
+            try {
+                if (typeof localStorage !== 'undefined') localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+            } catch (e) {}
+            syncThemeUI();
+        }
+
+        function playTapTone() {
+            try {
+                if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+                    navigator.vibrate(18);
+                }
+            } catch (e) {}
+            try {
+                const AudioCtx = (typeof window !== 'undefined') && (window.AudioContext || window.webkitAudioContext);
+                if (!AudioCtx) return;
+                if (!window._jimpitanAudioCtx) window._jimpitanAudioCtx = new AudioCtx();
+                const ctx = window._jimpitanAudioCtx;
+                if (ctx.state === 'suspended' && typeof ctx.resume === 'function') ctx.resume();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(760, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(520, ctx.currentTime + 0.035);
+                gain.gain.setValueAtTime(0.035, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.04);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.045);
+            } catch (e) {}
+        }
+
+        function getHouseMetaEntry(blok, noRumah) {
+            const b = String(blok || '').trim().toUpperCase();
+            const n = String(noRumah || '').trim();
+            return houseMeta[b + '_' + n] || houseMeta[b + '-' + n] || null;
+        }
 
         function applyAppConfig(cfg) {
             if (!cfg) return;
@@ -1865,17 +2549,37 @@
             if (Array.isArray(cfg.petugasList) && cfg.petugasList.length > 0) {
                 appPetugasPublic = cfg.petugasList;
             }
+            if (cfg.houseMeta && typeof cfg.houseMeta === 'object') {
+                houseMeta = cfg.houseMeta;
+            }
+            if (cfg.targetKas && typeof cfg.targetKas === 'object') {
+                appTargetKas = {
+                    judul: cfg.targetKas.judul || 'Kas Acara RT 24',
+                    nominal: Number(cfg.targetKas.nominal) || 0
+                };
+            }
+            if (cfg.qrisConfig && typeof cfg.qrisConfig === 'object') {
+                appQrisConfig = {
+                    merchantName: cfg.qrisConfig.merchantName || 'Kas Jimpitan RT 24',
+                    imageUrl: cfg.qrisConfig.imageUrl || '',
+                    noWaBendahara: cfg.qrisConfig.noWaBendahara || ''
+                };
+            }
+            if (cfg.jamBatasInput) {
+                appJamBatasInput = String(cfg.jamBatasInput);
+            }
             syncDynamicSelects();
         }
 
         function syncDynamicSelects() {
             const bloks = Object.keys(houseConfig).sort();
-            ['inptBlokHarian', 'inptBlokBulanan', 'wargaBlok'].forEach(function (selId) {
+            ['inptBlokHarian', 'inptBlokBulanan', 'inptBlokIuranLain', 'wargaBlok', 'filterBlokRiwayat', 'metaFilterBlok'].forEach(function (selId) {
                 const el = document.getElementById(selId);
                 if (!el) return;
                 const prev = el.value;
-                const includeEmpty = (selId !== 'wargaBlok');
-                let html = includeEmpty ? '<option value="">-- Pilih Blok --</option>' : '';
+                const isFilter = (selId === 'filterBlokRiwayat');
+                const includeEmpty = (selId !== 'wargaBlok' && selId !== 'metaFilterBlok');
+                let html = includeEmpty ? ('<option value="">' + (isFilter ? 'Semua Blok' : '-- Pilih Blok --') + '</option>') : '';
                 bloks.forEach(function (b) {
                     html += '<option value="' + b + '">Blok ' + b + '</option>';
                 });
@@ -1964,16 +2668,28 @@
                 tglEl.value = todayStr;
                 tglEl.setAttribute('max', todayStr);
             }
+            const tglLainEl = document.getElementById('inptTglIuranLain');
+            if (tglLainEl) {
+                tglLainEl.value = todayStr;
+                tglLainEl.setAttribute('max', todayStr);
+            }
             const keluarTglEl = document.getElementById('inptKeluarTanggal');
             if (keluarTglEl) keluarTglEl.value = todayStr;
             setInputMode('Harian');
             syncDynamicSelects();
+            syncThemeUI();
             renderOfflineBar();
 
             if (!IS_GAS_ENV && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
                 navigator.serviceWorker.register('/sw.js').catch(function () {});
             }
             if (typeof window !== 'undefined' && window.addEventListener) {
+                window.addEventListener('beforeinstallprompt', function (e) {
+                    e.preventDefault();
+                    deferredPwaPrompt = e;
+                    const installBtn = document.getElementById('btnInstallPwa');
+                    if (installBtn) installBtn.style.display = 'block';
+                });
                 window.addEventListener('online', function () {
                     renderOfflineBar();
                     syncOfflineQueue(true);
@@ -1982,14 +2698,37 @@
             }
         });
 
+        function installPwaPrompt() {
+            if (!deferredPwaPrompt) {
+                bukaModalPwaGuide();
+                return;
+            }
+            deferredPwaPrompt.prompt();
+            deferredPwaPrompt.userChoice.then(function () {
+                deferredPwaPrompt = null;
+                const installBtn = document.getElementById('btnInstallPwa');
+                if (installBtn) installBtn.style.display = 'none';
+            });
+        }
+
+        function bukaModalPwaGuide() {
+            openAppDialog('modalPwaGuide');
+        }
+
+        function tutupModalPwaGuide() {
+            closeAppDialog('modalPwaGuide');
+        }
+
         function setInputMode(mode) {
             currentMode = mode;
-            document.getElementById('btnHarian').classList.remove('active');
-            document.getElementById('btnBulanan').classList.remove('active');
-            document.getElementById('btnRiwayat').classList.remove('active');
-            document.getElementById('formHarian').style.display = 'none';
-            document.getElementById('formBulanan').style.display = 'none';
-            document.getElementById('formRiwayat').style.display = 'none';
+            ['btnHarian', 'btnBulanan', 'btnIuranLain', 'btnRiwayat'].forEach(function (id) {
+                const el = document.getElementById(id);
+                if (el) el.classList.remove('active');
+            });
+            ['formHarian', 'formBulanan', 'formIuranLain', 'formRiwayat'].forEach(function (id) {
+                const el = document.getElementById(id);
+                if (el) el.style.display = 'none';
+            });
 
             if (mode === 'Harian') {
                 document.getElementById('btnHarian').classList.add('active');
@@ -1997,9 +2736,21 @@
             } else if (mode === 'Bulanan') {
                 document.getElementById('btnBulanan').classList.add('active');
                 document.getElementById('formBulanan').style.display = 'block';
-                let date = new Date();
-                let month = ("0" + (date.getMonth() + 1)).slice(-2);
-                document.getElementById('inptBulan').value = date.getFullYear() + "-" + month;
+                const bulanEl = document.getElementById('inptBulan');
+                if (bulanEl && !bulanEl.value) {
+                    const date = new Date();
+                    const month = ("0" + (date.getMonth() + 1)).slice(-2);
+                    bulanEl.value = date.getFullYear() + "-" + month;
+                }
+                renderBulananHouseGrid();
+                renderBulananLunasChips();
+            } else if (mode === 'IuranLain') {
+                const btnIuran = document.getElementById('btnIuranLain');
+                const formIuran = document.getElementById('formIuranLain');
+                if (btnIuran) btnIuran.classList.add('active');
+                if (formIuran) formIuran.style.display = 'block';
+                const tglLainEl = document.getElementById('inptTglIuranLain');
+                if (tglLainEl && !tglLainEl.value) tglLainEl.value = getLocalDateStr();
             } else if (mode === 'Riwayat') {
                 document.getElementById('btnRiwayat').classList.add('active');
                 document.getElementById('formRiwayat').style.display = 'block';
@@ -2047,10 +2798,11 @@
             } else {
                 rincianData.forEach(function (item) {
                     let labelStatus = item.status === 'Bayar' ? '<span style="color:#10B981; font-weight:bold;">✅ Bayar</span>' : '<span style="color:#EF4444; font-weight:bold;">❌ Kosong</span>';
+                    let noteHtml = item.catatan ? ('<div style="font-size:10px; color:var(--text-muted);">📝 ' + escapeHtml(item.catatan) + '</div>') : '';
                     tbodyHtml += '<tr>' +
-                        '<td style="padding:10px; font-weight:600;">' + item.rumah + '</td>' +
+                        '<td style="padding:10px; font-weight:600;">' + escapeHtml(item.rumah) + noteHtml + '</td>' +
                         '<td style="padding:10px;">' + labelStatus + '</td>' +
-                        '<td style="padding:10px; font-weight:bold; color:#111827;">Rp ' + item.nominal.toLocaleString('id-ID') + '</td>' +
+                        '<td style="padding:10px; font-weight:bold;">Rp ' + item.nominal.toLocaleString('id-ID') + '</td>' +
                         '</tr>';
                 });
             }
@@ -2264,11 +3016,15 @@
             URL.revokeObjectURL(url);
         }
 
-        function cekLunasBulanan(blok, noRumah) {
-            let tglHarian = document.getElementById('inptTanggal').value;
-            if (!tglHarian) return false;
-            let bulanHarian = tglHarian.substring(0, 7);
-            let keyPencarian = (bulanHarian + "_" + blok + "_" + noRumah).toString().toUpperCase().trim();
+        function cekLunasBulanan(blok, noRumah, customBulan) {
+            let bulanTarget = customBulan || '';
+            if (!bulanTarget) {
+                const tglEl = document.getElementById('inptTanggal');
+                const tglHarian = tglEl ? tglEl.value : '';
+                if (!tglHarian) return false;
+                bulanTarget = tglHarian.substring(0, 7);
+            }
+            let keyPencarian = (bulanTarget + "_" + blok + "_" + noRumah).toString().toUpperCase().trim();
             return memoriLunasBulanan.some(function (item) {
                 return item.toString().toUpperCase().trim() === keyPencarian;
             });
@@ -2285,12 +3041,161 @@
             renderHouseCards();
         }
 
+        function filterRumahHarian() {
+            const qEl = document.getElementById('searchHouseHarian');
+            const q = qEl ? qEl.value.trim().toLowerCase() : '';
+            document.querySelectorAll('#houseGrid .house-card').forEach(function (card) {
+                card.classList.remove('is-search-match', 'is-search-dim');
+                if (!q) return;
+                const hay = (card.dataset.search || card.innerText || '').toLowerCase();
+                if (hay.indexOf(q) !== -1) {
+                    card.classList.add('is-search-match');
+                } else {
+                    card.classList.add('is-search-dim');
+                }
+            });
+        }
+
+        function attachLongPressNote(card, blok, nomorKey) {
+            let pressTimer = null;
+            card.dataset.longPressed = '0';
+            card.oncontextmenu = function (e) {
+                e.preventDefault();
+                bukaModalCatatanRumah(blok, String(nomorKey));
+            };
+            card.onpointerdown = function () {
+                card.dataset.longPressed = '0';
+                pressTimer = setTimeout(function () {
+                    card.dataset.longPressed = '1';
+                    bukaModalCatatanRumah(blok, String(nomorKey));
+                }, 550);
+            };
+            card.onpointerup = function () { clearTimeout(pressTimer); };
+            card.onpointercancel = function () { clearTimeout(pressTimer); };
+            card.onpointerleave = function () { clearTimeout(pressTimer); };
+        }
+
+        function bukaModalCatatanRumah(blok, noKey) {
+            catatanTargetHouse = { blok: blok, no: String(noKey) };
+            const meta = getHouseMetaEntry(blok, noKey);
+            const namaInfo = (meta && meta.nama) ? (' (' + meta.nama + ')') : '';
+            document.getElementById('catatanRumahLabel').innerText = 'Blok ' + blok + ' No. ' + noKey + namaInfo;
+            const existing = (houseNotes[blok] && houseNotes[blok][noKey]) ? houseNotes[blok][noKey] : '';
+            document.getElementById('catatanRumahInput').value = existing;
+            openAppDialog('modalCatatanRumah');
+        }
+
+        function tutupModalCatatanRumah() {
+            closeAppDialog('modalCatatanRumah');
+        }
+
+        function simpanCatatanRumahIni() {
+            const { blok, no } = catatanTargetHouse;
+            if (!blok || !no) return;
+            const val = document.getElementById('catatanRumahInput').value.trim();
+            if (!houseNotes[blok]) houseNotes[blok] = {};
+            if (val) houseNotes[blok][no] = val;
+            else delete houseNotes[blok][no];
+            tutupModalCatatanRumah();
+            renderHouseCards();
+        }
+
+        function hapusCatatanRumahIni() {
+            const { blok, no } = catatanTargetHouse;
+            if (blok && no && houseNotes[blok]) delete houseNotes[blok][no];
+            document.getElementById('catatanRumahInput').value = '';
+            tutupModalCatatanRumah();
+            renderHouseCards();
+        }
+
+        function tandaiSemuaBayar() {
+            const blok = document.getElementById('inptBlokHarian').value;
+            if (!blok || !houseConfig[blok]) return;
+            const cfg = houseConfig[blok];
+            if (!houseStatus[blok]) houseStatus[blok] = {};
+            let i = 1;
+            let countMarked = 0;
+            while (i <= cfg.max) {
+                const isKosong = (cfg.kosong || []).includes(i);
+                const gab = (cfg.gabung || []).find(function (g) { return g.ids.includes(i); });
+                if (isKosong) {
+                    i++;
+                } else if (gab) {
+                    if (!cekLunasBulanan(blok, gab.label)) {
+                        houseStatus[blok][gab.label] = 'bayar';
+                        countMarked++;
+                    }
+                    i = Math.max.apply(null, gab.ids) + 1;
+                } else {
+                    if (!cekLunasBulanan(blok, i)) {
+                        houseStatus[blok][i] = 'bayar';
+                        countMarked++;
+                    }
+                    i++;
+                }
+            }
+            playTapTone();
+            renderHouseCards();
+            if (countMarked === 0) alert('Tidak ada rumah aktif yang bisa ditandai di Blok ' + blok + '.');
+        }
+
+        function resetHarianPilihan() {
+            const blok = document.getElementById('inptBlokHarian').value;
+            if (blok) {
+                houseStatus[blok] = {};
+                houseNotes[blok] = {};
+            } else {
+                houseStatus = {};
+                houseNotes = {};
+            }
+            const qEl = document.getElementById('searchHouseHarian');
+            if (qEl) qEl.value = '';
+            renderHouseCards();
+        }
+
+        function isiSepertiKelilingTerakhir() {
+            const blok = document.getElementById('inptBlokHarian').value;
+            if (!blok || !houseConfig[blok]) return;
+            const lastMap = memoriLastRoundPerBlok[blok];
+            if (!lastMap || Object.keys(lastMap).length === 0) {
+                alert('Belum ada data keliling sebelumnya untuk Blok ' + blok + '.');
+                return;
+            }
+            const cfg = houseConfig[blok];
+            if (!houseStatus[blok]) houseStatus[blok] = {};
+            let applied = 0;
+            let i = 1;
+            while (i <= cfg.max) {
+                const isKosong = (cfg.kosong || []).includes(i);
+                const gab = (cfg.gabung || []).find(function (g) { return g.ids.includes(i); });
+                const noKey = gab ? gab.label : String(i);
+                if (!isKosong && !cekLunasBulanan(blok, noKey)) {
+                    const prevStatus = lastMap[noKey];
+                    if (prevStatus === 'Bayar') {
+                        houseStatus[blok][noKey] = 'bayar';
+                        applied++;
+                    } else if (prevStatus === 'Kosong') {
+                        houseStatus[blok][noKey] = 'kosong';
+                        applied++;
+                    }
+                }
+                i = gab ? (Math.max.apply(null, gab.ids) + 1) : (i + 1);
+            }
+            playTapTone();
+            renderHouseCards();
+            if (applied === 0) alert('Tidak ada rumah aktif dari keliling terakhir yang cocok untuk Blok ' + blok + '.');
+        }
+
         function renderHouseCards() {
             const blok = document.getElementById("inptBlokHarian").value;
-            const tglHarian = document.getElementById("inptTanggal").value;
+            const tglEl = document.getElementById("inptTanggal");
+            const tglHarian = tglEl ? tglEl.value : "";
             const grid = document.getElementById("houseGrid");
             const legend = document.getElementById("legendHarian");
             const noticeEl = document.getElementById("sudahInputNotice");
+            const bulkEl = document.getElementById("harianBulkActions");
+            const searchWrap = document.getElementById("searchHarianWrap");
+            const catatanWrap = document.getElementById("catatanKelilingWrap");
 
             grid.innerHTML = "";
             if (blok && !houseStatus[blok]) { houseStatus[blok] = {}; }
@@ -2301,6 +3206,9 @@
 
             if (!blok || !houseConfig[blok]) {
                 legend.style.display = "none";
+                if (bulkEl) bulkEl.style.display = "none";
+                if (searchWrap) searchWrap.style.display = "none";
+                if (catatanWrap) catatanWrap.style.display = "none";
                 if (noticeEl) {
                     if (totalRecordedOnDate > 0) {
                         noticeEl.innerText = "⚠️ Tanggal " + formatTanggalID(tglHarian) + " sudah pernah diisi (" + totalRecordedOnDate + " rumah tercatat). Pilih blok untuk meninjau atau memperbarui.";
@@ -2312,12 +3220,25 @@
                 return;
             }
             legend.style.display = "flex";
+            if (bulkEl) bulkEl.style.display = "flex";
+            if (searchWrap) searchWrap.style.display = "block";
+            if (catatanWrap) catatanWrap.style.display = "block";
 
             const config = houseConfig[blok];
             let existingCountInBlok = 0;
             let i = 1;
 
-            function applyExistingBadge(card, nomorKey) {
+            function buildCardContent(card, noLabel, meta) {
+                const kkText = (meta && meta.nama) ? String(meta.nama).trim() : '';
+                if (kkText) {
+                    card.innerHTML = '<span class="house-no">' + escapeHtml(noLabel) + '</span><span class="house-kk">' + escapeHtml(kkText) + '</span>';
+                } else {
+                    card.innerText = noLabel;
+                }
+                card.dataset.search = (noLabel + ' ' + kkText).toLowerCase();
+            }
+
+            function applyExistingAndNoteBadge(card, nomorKey) {
                 const exStatus = existingMap[(blok + "_" + nomorKey).toUpperCase()];
                 if (exStatus) {
                     existingCountInBlok++;
@@ -2325,21 +3246,25 @@
                     if (exStatus === "Kosong") card.classList.add("has-existing-kosong");
                     card.title = "Sudah tercatat (" + exStatus + ") pada tanggal ini";
                 }
+                if (houseNotes[blok] && houseNotes[blok][String(nomorKey)]) {
+                    card.classList.add("has-note");
+                }
             }
 
             while (i <= config.max) {
                 const card = document.createElement("div");
-                const isKosong = config.kosong.includes(i);
-                const gabungan = config.gabung.find(g => g.ids.includes(i));
+                const isKosong = (config.kosong || []).includes(i);
+                const gabungan = (config.gabung || []).find(g => g.ids.includes(i));
 
                 if (isKosong) {
-                    card.innerText = i;
+                    buildCardContent(card, i, getHouseMetaEntry(blok, i));
                     card.className = "house-card abu-abu";
                     card.onclick = function () { alert("Rumah kosong permanen (tidak ditarik jimpitan)."); };
                     i++;
                 } else if (gabungan) {
-                    card.innerText = gabungan.label;
                     const idGabungan = gabungan.label;
+                    const metaGab = getHouseMetaEntry(blok, idGabungan);
+                    buildCardContent(card, idGabungan, metaGab);
                     let isLunas = cekLunasBulanan(blok, idGabungan);
 
                     if (isLunas) {
@@ -2351,13 +3276,18 @@
                         else if (savedStatus === 'kosong') card.className = "house-card kosong";
                         else card.className = "house-card oranye";
                         card.dataset.defaultClass = "oranye";
-                        applyExistingBadge(card, idGabungan);
-                        card.onclick = function () { handleHouseClick(card, idGabungan); };
+                        applyExistingAndNoteBadge(card, idGabungan);
+                        attachLongPressNote(card, blok, idGabungan);
+                        card.onclick = function () {
+                            if (card.dataset.longPressed === '1') { card.dataset.longPressed = '0'; return; }
+                            handleHouseClick(card, idGabungan);
+                        };
                     }
                     i = Math.max(...gabungan.ids) + 1;
                 } else {
                     const nomor = i;
-                    card.innerText = nomor;
+                    const meta = getHouseMetaEntry(blok, nomor);
+                    buildCardContent(card, nomor, meta);
                     let isLunas = cekLunasBulanan(blok, nomor);
 
                     if (isLunas) {
@@ -2369,8 +3299,12 @@
                         else if (savedStatus === 'kosong') card.className = "house-card kosong";
                         else card.className = "house-card";
                         card.dataset.defaultClass = "";
-                        applyExistingBadge(card, nomor);
-                        card.onclick = function () { handleHouseClick(card, nomor); };
+                        applyExistingAndNoteBadge(card, nomor);
+                        attachLongPressNote(card, blok, nomor);
+                        card.onclick = function () {
+                            if (card.dataset.longPressed === '1') { card.dataset.longPressed = '0'; return; }
+                            handleHouseClick(card, nomor);
+                        };
                     }
                     i++;
                 }
@@ -2388,23 +3322,26 @@
                     noticeEl.style.display = "none";
                 }
             }
+            filterRumahHarian();
         }
 
         function handleHouseClick(cardElement, noRumah) {
             const blok = document.getElementById("inptBlokHarian").value;
             if (!blok) return;
+            playTapTone();
 
             let statusSaatIni = houseStatus[blok][noRumah];
+            cardElement.classList.remove('bayar', 'kosong', 'oranye');
             if (!statusSaatIni) {
                 houseStatus[blok][noRumah] = 'bayar';
-                cardElement.className = 'house-card bayar';
+                cardElement.classList.add('bayar');
             } else if (statusSaatIni === 'bayar') {
                 houseStatus[blok][noRumah] = 'kosong';
-                cardElement.className = 'house-card kosong';
+                cardElement.classList.add('kosong');
             } else {
                 delete houseStatus[blok][noRumah];
                 let defaultClass = cardElement.dataset.defaultClass || '';
-                cardElement.className = 'house-card ' + defaultClass;
+                if (defaultClass) cardElement.classList.add(defaultClass);
             }
             updateCounter();
         }
@@ -2614,7 +3551,6 @@
         function submitHarian() {
             let presidentialPetugas = document.getElementById('inptPetugas').value;
             let tanggal = document.getElementById('inptTanggal').value;
-            let btn = document.getElementById('btnSaveHarian');
 
             if (!presidentialPetugas || !tanggal) {
                 alert("Harap lengkapi Petugas dan Tanggal terlebih dahulu.");
@@ -2629,7 +3565,11 @@
                 return;
             }
 
+            const globalCatatanEl = document.getElementById('inptCatatanKeliling');
+            const globalCatatan = globalCatatanEl ? globalCatatanEl.value.trim() : '';
+
             let batchData = [];
+            let perBlokSummary = {};
             let summaryData = {
                 tanggal: tanggal,
                 petugas: presidentialPetugas,
@@ -2643,18 +3583,25 @@
                 for (let no in houseStatus[b]) {
                     let status = houseStatus[b][no];
                     let isBayar = (status === 'bayar');
+                    if (!perBlokSummary[b]) perBlokSummary[b] = { bayar: 0, kosong: 0, nominal: 0 };
 
                     if (isBayar) {
                         summaryData.terisi++;
                         summaryData.totalNominal += 500;
+                        perBlokSummary[b].bayar++;
+                        perBlokSummary[b].nominal += 500;
                     } else {
                         summaryData.kosong++;
                         summaryData.listKosong.push(b + "-" + no);
+                        perBlokSummary[b].kosong++;
                     }
+
+                    const specificNote = (houseNotes[b] && houseNotes[b][String(no)]) ? houseNotes[b][String(no)] : globalCatatan;
 
                     batchData.push({
                         tipe: 'Harian', petugas: presidentialPetugas, blok: b, noRumah: no, tanggal: tanggal,
-                        nominal: isBayar ? 500 : 0, status: isBayar ? 'Bayar' : 'Kosong', tagihan: !isBayar ? 500 : 0
+                        nominal: isBayar ? 500 : 0, status: isBayar ? 'Bayar' : 'Kosong', tagihan: !isBayar ? 500 : 0,
+                        catatan: specificNote, jenisIuran: 'Jimpitan'
                     });
                 }
             }
@@ -2664,48 +3611,35 @@
                 return;
             }
 
-            const resetHarianForm = function () {
-                document.getElementById('inptBlokHarian').value = "";
-                houseStatus = {};
-                renderHouseCards();
-                btn.innerHTML = 'Simpan (<span id="countHarian">0</span> Rumah)';
-                btn.disabled = false;
-            };
+            pendingSaveContext = { batchData: batchData, summaryData: summaryData, perBlokSummary: perBlokSummary };
 
-            const executeSave = function () {
-                if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-                    saveToOfflineQueue('simpanJimpitan', batchData, 'Harian ' + tanggal);
-                    showSuccessModal(summaryData);
-                    resetHarianForm();
-                    alert('Perangkat offline: data disimpan di antrean lokal dan akan otomatis dikirim saat online.');
-                    return;
+            const openKonfirmasiDialog = function () {
+                const box = document.getElementById('konfirmasiSimpanSummary');
+                if (box) {
+                    let html = '<div class="settings-card">' +
+                        '<div><strong>Tanggal:</strong> ' + escapeHtml(formatTanggalID(tanggal)) + '</div>' +
+                        '<div><strong>Petugas:</strong> ' + escapeHtml(presidentialPetugas) + '</div>' +
+                        '</div>';
+                    Object.keys(perBlokSummary).sort().forEach(function (b) {
+                        const s = perBlokSummary[b];
+                        html += '<div style="display:flex; justify-content:space-between; padding:6px 4px; border-bottom:1px solid var(--border-color);">' +
+                            '<span><strong>Blok ' + escapeHtml(b) + '</strong> (✅ ' + s.bayar + ' • ❌ ' + s.kosong + ')</span>' +
+                            '<strong style="color:var(--primary);">Rp ' + s.nominal.toLocaleString('id-ID') + '</strong>' +
+                            '</div>';
+                    });
+                    html += '<div style="display:flex; justify-content:space-between; padding:10px 4px 0; font-size:15px;">' +
+                        '<strong>Total Setoran</strong>' +
+                        '<strong style="color:var(--primary);">Rp ' + summaryData.totalNominal.toLocaleString('id-ID') + '</strong>' +
+                        '</div>';
+                    box.innerHTML = html;
                 }
-
-                btn.innerText = "Menyimpan...";
-                btn.disabled = true;
-
-                callGAS('simpanJimpitan', batchData, function (res) {
-                    if (res && res.status === 'error') {
-                        alert("Error: " + res.message);
-                        btn.innerHTML = 'Simpan (<span id="countHarian">' + batchData.length + '</span> Rumah)';
-                        btn.disabled = false;
-                        return;
-                    }
-                    showSuccessModal(summaryData);
-                    resetHarianForm();
-                    loadDashboard();
-                    switchTab('DashboardView');
-                }, function () {
-                    saveToOfflineQueue('simpanJimpitan', batchData, 'Harian ' + tanggal);
-                    resetHarianForm();
-                    alert('Koneksi gagal! Data disimpan ke antrean offline dan siap dikirim ulang saat sinyal kembali.');
-                });
+                openAppDialog('modalKonfirmasiSimpan');
             };
 
             const existingMap = memoriSudahInputHarian[tanggal] || {};
             const existingCount = Object.keys(existingMap).length;
             if (existingCount > 0) {
-                pendingHarianAction = executeSave;
+                pendingHarianAction = openKonfirmasiDialog;
                 const descEl = document.getElementById('confirmTanggalDesc');
                 if (descEl) {
                     descEl.innerText = 'Tanggal ' + formatTanggalID(tanggal) + ' sudah pernah diisi sebelumnya (' + existingCount + ' rumah tercatat). Lanjutkan menyimpan dan memperbarui data?';
@@ -2714,18 +3648,211 @@
                 return;
             }
 
-            executeSave();
+            openKonfirmasiDialog();
+        }
+
+        function tutupKonfirmasiSimpan() {
+            closeAppDialog('modalKonfirmasiSimpan');
+        }
+
+        function eksekusiSimpanHarian() {
+            if (!pendingSaveContext) return;
+            const { batchData, summaryData } = pendingSaveContext;
+            const btn = document.getElementById('btnSaveHarian');
+            const confirmBtn = document.getElementById('btnKonfirmasiYaSimpan');
+
+            const resetHarianForm = function () {
+                document.getElementById('inptBlokHarian').value = "";
+                const catatanEl = document.getElementById('inptCatatanKeliling');
+                if (catatanEl) catatanEl.value = "";
+                houseStatus = {};
+                houseNotes = {};
+                renderHouseCards();
+                if (btn) {
+                    btn.innerHTML = 'Simpan (<span id="countHarian">0</span> Rumah)';
+                    btn.disabled = false;
+                }
+                if (confirmBtn) {
+                    confirmBtn.innerText = 'Ya, Simpan';
+                    confirmBtn.disabled = false;
+                }
+                pendingSaveContext = null;
+            };
+
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+                saveToOfflineQueue('simpanJimpitan', batchData, 'Harian ' + summaryData.tanggal);
+                tutupKonfirmasiSimpan();
+                showSuccessModal(summaryData);
+                resetHarianForm();
+                alert('Perangkat offline: data disimpan di antrean lokal dan akan otomatis dikirim saat online.');
+                return;
+            }
+
+            if (btn) { btn.innerText = "Menyimpan..."; btn.disabled = true; }
+            if (confirmBtn) { confirmBtn.innerText = "Menyimpan..."; confirmBtn.disabled = true; }
+
+            callGAS('simpanJimpitan', batchData, function (res) {
+                if (res && res.status === 'error') {
+                    alert("Error: " + res.message);
+                    if (btn) { btn.innerHTML = 'Simpan (<span id="countHarian">' + batchData.length + '</span> Rumah)'; btn.disabled = false; }
+                    if (confirmBtn) { confirmBtn.innerText = 'Ya, Simpan'; confirmBtn.disabled = false; }
+                    return;
+                }
+                tutupKonfirmasiSimpan();
+                if (res && res.undoPayload) {
+                    showUndoBanner(res.undoPayload, batchData.length);
+                }
+                showSuccessModal(summaryData);
+                resetHarianForm();
+                loadDashboard();
+                switchTab('DashboardView');
+            }, function () {
+                tutupKonfirmasiSimpan();
+                saveToOfflineQueue('simpanJimpitan', batchData, 'Harian ' + summaryData.tanggal);
+                resetHarianForm();
+                alert('Koneksi gagal! Data disimpan ke antrean offline dan siap dikirim ulang saat sinyal kembali.');
+            });
+        }
+
+        function showUndoBanner(undoPayload, countSaved) {
+            lastUndoPayload = undoPayload;
+            const banner = document.getElementById('undoBanner');
+            const textEl = document.getElementById('undoBannerText');
+            if (!banner || !textEl) return;
+            textEl.innerText = '✅ ' + countSaved + ' data baru saja disimpan. Salah ketuk?';
+            banner.classList.add('is-visible');
+            if (undoBannerTimer) clearTimeout(undoBannerTimer);
+            undoBannerTimer = setTimeout(function () {
+                banner.classList.remove('is-visible');
+                lastUndoPayload = null;
+            }, 60000);
+        }
+
+        function batalkanSimpanTerakhir() {
+            if (!lastUndoPayload) return;
+            if (!confirm('Batalkan dan kembalikan data simpan terakhir?')) return;
+            const btn = document.getElementById('btnUndoSimpan');
+            if (btn) { btn.disabled = true; btn.innerText = 'Membatalkan...'; }
+
+            callGAS('batalkanSimpanTerakhir', lastUndoPayload, function (res) {
+                if (btn) { btn.disabled = false; btn.innerText = '↩️ Batalkan'; }
+                if (res && res.status === 'error') {
+                    alert('Gagal membatalkan: ' + res.message);
+                    return;
+                }
+                lastUndoPayload = null;
+                if (undoBannerTimer) clearTimeout(undoBannerTimer);
+                const banner = document.getElementById('undoBanner');
+                if (banner) banner.classList.remove('is-visible');
+                alert(res && res.message ? res.message : 'Simpan terakhir berhasil dibatalkan.');
+                loadDashboard();
+            }, function () {
+                if (btn) { btn.disabled = false; btn.innerText = '↩️ Batalkan'; }
+                alert('Gagal menghubungi server untuk membatalkan simpan terakhir.');
+            });
+        }
+
+        function onBulananFilterChange() {
+            bulananSelectedNos = [];
+            renderBulananHouseGrid();
+            renderBulananLunasChips();
+        }
+
+        function renderBulananHouseGrid() {
+            const blok = document.getElementById('inptBlokBulanan') ? document.getElementById('inptBlokBulanan').value : '';
+            const bulan = document.getElementById('inptBulan') ? document.getElementById('inptBulan').value : '';
+            const grid = document.getElementById('bulananHouseGrid');
+            const infoEl = document.getElementById('bulananSelectedInfo');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            if (!blok || !houseConfig[blok]) {
+                if (infoEl) infoEl.innerText = 'Pilih blok terlebih dahulu untuk menampilkan kotak rumah';
+                return;
+            }
+
+            const config = houseConfig[blok];
+            let i = 1;
+            while (i <= config.max) {
+                const isKosong = (config.kosong || []).includes(i);
+                const gab = (config.gabung || []).find(function (g) { return g.ids.includes(i); });
+                const noLabel = gab ? gab.label : String(i);
+                const card = document.createElement('div');
+                const meta = getHouseMetaEntry(blok, noLabel);
+                const kkText = (meta && meta.nama) ? String(meta.nama).trim() : '';
+                card.innerHTML = kkText
+                    ? ('<span class="house-no">' + escapeHtml(noLabel) + '</span><span class="house-kk">' + escapeHtml(kkText) + '</span>')
+                    : escapeHtml(noLabel);
+
+                if (isKosong) {
+                    card.className = 'house-card abu-abu';
+                    card.onclick = function () { alert('Rumah kosong permanen.'); };
+                } else if (bulan && cekLunasBulanan(blok, noLabel, bulan)) {
+                    card.className = 'house-card lunas-bulanan';
+                    card.title = 'Sudah lunas pada bulan ini';
+                    card.onclick = function () { alert('Blok ' + blok + ' No. ' + noLabel + ' sudah lunas pada ' + formatTanggalID(bulan) + '.'); };
+                } else {
+                    const isSelected = bulananSelectedNos.indexOf(noLabel) !== -1;
+                    card.className = 'house-card ' + (isSelected ? 'bayar' : (gab ? 'oranye' : ''));
+                    card.onclick = function () {
+                        playTapTone();
+                        const idx = bulananSelectedNos.indexOf(noLabel);
+                        if (idx === -1) bulananSelectedNos.push(noLabel);
+                        else bulananSelectedNos.splice(idx, 1);
+                        const nomInput = document.getElementById('inptNominal');
+                        if (nomInput) nomInput.value = Math.max(1, bulananSelectedNos.length) * 15000;
+                        renderBulananHouseGrid();
+                    };
+                }
+                grid.appendChild(card);
+                i = gab ? (Math.max.apply(null, gab.ids) + 1) : (i + 1);
+            }
+
+            if (infoEl) {
+                infoEl.innerText = bulananSelectedNos.length > 0
+                    ? ('Dipilih (' + bulananSelectedNos.length + '): Blok ' + blok + ' No. ' + bulananSelectedNos.join(', '))
+                    : 'Ketuk nomor rumah yang membayar bulanan';
+            }
+        }
+
+        function renderBulananLunasChips() {
+            const box = document.getElementById('bulananLunasListBox');
+            const wrap = document.getElementById('bulananLunasChips');
+            const bulan = document.getElementById('inptBulan') ? document.getElementById('inptBulan').value : '';
+            const blokFilter = document.getElementById('inptBlokBulanan') ? document.getElementById('inptBlokBulanan').value : '';
+            if (!box || !wrap) return;
+            if (!bulan) {
+                box.style.display = 'none';
+                return;
+            }
+            const matches = [];
+            (memoriLunasBulanan || []).forEach(function (item) {
+                const parts = String(item).split('_');
+                if (parts.length >= 3 && parts[0] === bulan) {
+                    const b = parts[1].toUpperCase();
+                    const no = parts.slice(2).join('_');
+                    if (!blokFilter || b === blokFilter) matches.push('Blok ' + b + ' No. ' + no);
+                }
+            });
+            box.style.display = 'block';
+            if (matches.length === 0) {
+                wrap.innerHTML = '<span style="font-size:11px; color:var(--text-muted);">Belum ada rumah lunas di bulan ini.</span>';
+            } else {
+                wrap.innerHTML = matches.sort().map(function (m) {
+                    return '<span class="lunas-chip">✓ ' + escapeHtml(m) + '</span>';
+                }).join('');
+            }
         }
 
         function submitBulanan() {
             let blok = document.getElementById('inptBlokBulanan').value;
-            let noRumah = document.getElementById('inptNoBulanan').value;
             let bulan = document.getElementById('inptBulan').value;
-            let nominal = document.getElementById('inptNominal').value;
+            let nominalTotal = parseInt(document.getElementById('inptNominal').value, 10) || 0;
             let btn = document.getElementById('btnSaveBulanan');
 
-            if (!blok || !noRumah || !nominal || !bulan) {
-                alert("Harap lengkapi semua data!"); return;
+            if (!blok || bulananSelectedNos.length === 0 || !nominalTotal || !bulan) {
+                alert("Harap pilih Blok, minimal 1 Nomor Rumah, Bulan, dan Nominal!");
+                return;
             }
 
             btn.innerText = "Menyimpan...";
@@ -2733,36 +3860,42 @@
 
             const role = sessionStorage.getItem('jimpitan_role');
             const petugasAktif = role === 'petugas' ? (sessionStorage.getItem('jimpitan_petugas') || '-') : 'Admin';
+            const selectedCopy = bulananSelectedNos.slice();
+            const perHouseNominal = Math.round(nominalTotal / selectedCopy.length);
 
-            let data = {
-                tipe: 'Bulanan', petugas: petugasAktif, blok: blok, noRumah: noRumah,
-                tanggal: bulan, nominal: nominal, status: 'Bayar'
-            };
+            const payload = selectedCopy.length === 1
+                ? { tipe: 'Bulanan', petugas: petugasAktif, blok: blok, noRumah: selectedCopy[0], tanggal: bulan, nominal: nominalTotal, status: 'Bayar', jenisIuran: 'Jimpitan' }
+                : selectedCopy.map(function (no) {
+                    return { tipe: 'Bulanan', petugas: petugasAktif, blok: blok, noRumah: no, tanggal: bulan, nominal: perHouseNominal, status: 'Bayar', jenisIuran: 'Jimpitan' };
+                });
 
             const setupBulananModal = function () {
-                let deskripsiTeks = "Pembayaran bulanan (lunas) sebesar Rp " + parseInt(nominal, 10).toLocaleString('id-ID') +
-                    " untuk Blok " + blok + " No. " + noRumah +
+                const noGabungText = selectedCopy.join(', ');
+                let deskripsiTeks = "Pembayaran bulanan (lunas) sebesar Rp " + nominalTotal.toLocaleString('id-ID') +
+                    " untuk Blok " + blok + " No. " + noGabungText +
                     " periode " + formatTanggalID(bulan) + " telah berhasil dicatat.";
                 document.getElementById('txtDescBulanan').innerText = deskripsiTeks;
                 const waBtn = document.getElementById('btnWaBulanan');
                 if (waBtn) {
                     const waText = "✅ *BUKTI LUNAS JIMPITAN BULANAN RT 24*\n" +
                         "🏘️ *PERUM BSB 2 • GAUM*\n\n" +
-                        "🏠 Rumah: Blok " + blok + " No. " + noRumah + "\n" +
+                        "🏠 Rumah: Blok " + blok + " No. " + noGabungText + "\n" +
                         "🗓️ Periode: " + formatTanggalID(bulan) + "\n" +
-                        "💰 Nominal: Rp " + parseInt(nominal, 10).toLocaleString('id-ID') + "\n" +
+                        "💰 Nominal: Rp " + nominalTotal.toLocaleString('id-ID') + "\n" +
                         "👮 Dicatat oleh: " + petugasAktif + "\n\n" +
                         "🙏 Terima kasih atas partisipasi warga RT 24.";
                     waBtn.onclick = function () {
                         window.open("https://api.whatsapp.com/send?text=" + encodeURIComponent(waText), "_blank");
                     };
                 }
+                bulananSelectedNos = [];
+                renderBulananHouseGrid();
+                renderBulananLunasChips();
                 document.getElementById('modalSuccessBulanan').style.display = 'flex';
-                document.getElementById('inptNoBulanan').value = "";
             };
 
             if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-                saveToOfflineQueue('simpanJimpitan', data, 'Bulanan ' + blok + '-' + noRumah);
+                saveToOfflineQueue('simpanJimpitan', payload, 'Bulanan ' + blok + '-' + selectedCopy.join(','));
                 btn.innerText = "Simpan";
                 btn.disabled = false;
                 setupBulananModal();
@@ -2770,20 +3903,81 @@
                 return;
             }
 
-            callGAS('simpanJimpitan', data, function (res) {
+            callGAS('simpanJimpitan', payload, function (res) {
                 btn.innerText = "Simpan";
                 btn.disabled = false;
                 if (res && res.status === 'error') {
                     alert("Error: " + res.message);
                     return;
                 }
+                selectedCopy.forEach(function (no) {
+                    memoriLunasBulanan.push(bulan + "_" + blok + "_" + no);
+                });
                 setupBulananModal();
                 loadDashboard();
             }, function () {
                 btn.innerText = "Simpan";
                 btn.disabled = false;
-                saveToOfflineQueue('simpanJimpitan', data, 'Bulanan ' + blok + '-' + noRumah);
+                saveToOfflineQueue('simpanJimpitan', payload, 'Bulanan ' + blok + '-' + selectedCopy.join(','));
                 alert('Koneksi gagal! Pembayaran bulanan disimpan ke antrean offline.');
+            });
+        }
+
+        function submitIuranLain() {
+            const jenis = document.getElementById('inptJenisIuranLain').value;
+            const tanggal = document.getElementById('inptTglIuranLain').value;
+            const blok = document.getElementById('inptBlokIuranLain').value;
+            const noRumah = document.getElementById('inptNoIuranLain').value.trim();
+            const nominal = parseInt(document.getElementById('inptNominalIuranLain').value, 10) || 0;
+            const catatan = document.getElementById('inptCatatanIuranLain').value.trim();
+            const btn = document.getElementById('btnSaveIuranLain');
+
+            if (!jenis || !tanggal || !blok || !noRumah || nominal <= 0) {
+                alert('Harap lengkapi Jenis Iuran, Tanggal, Blok, No Rumah, dan Nominal.');
+                return;
+            }
+            if (tanggal > getLocalDateStr()) {
+                alert('Tanggal setor tidak boleh di masa depan.');
+                return;
+            }
+            const role = sessionStorage.getItem('jimpitan_role');
+            const petugasAktif = role === 'petugas' ? (sessionStorage.getItem('jimpitan_petugas') || '-') : 'Admin';
+
+            const payload = {
+                tipe: 'IuranLain',
+                jenisIuran: jenis,
+                petugas: petugasAktif,
+                blok: blok,
+                noRumah: normalizeNoRumahClient(noRumah, blok),
+                tanggal: tanggal,
+                nominal: nominal,
+                status: 'Bayar',
+                catatan: catatan
+            };
+
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+                saveToOfflineQueue('simpanJimpitan', payload, jenis + ' ' + blok + '-' + noRumah);
+                document.getElementById('inptNoIuranLain').value = '';
+                document.getElementById('inptCatatanIuranLain').value = '';
+                alert('Perangkat offline: catatan ' + jenis + ' disimpan ke antrean lokal.');
+                return;
+            }
+
+            if (btn) { btn.innerText = 'Menyimpan...'; btn.disabled = true; }
+            callGAS('simpanJimpitan', payload, function (res) {
+                if (btn) { btn.innerText = 'Simpan Iuran'; btn.disabled = false; }
+                if (res && res.status === 'error') {
+                    alert('Gagal: ' + res.message);
+                    return;
+                }
+                document.getElementById('inptNoIuranLain').value = '';
+                document.getElementById('inptCatatanIuranLain').value = '';
+                alert('✅ Iuran ' + jenis + ' untuk Blok ' + blok + ' No. ' + payload.noRumah + ' berhasil dicatat.');
+                loadDashboard();
+            }, function () {
+                if (btn) { btn.innerText = 'Simpan Iuran'; btn.disabled = false; }
+                saveToOfflineQueue('simpanJimpitan', payload, jenis + ' ' + blok + '-' + noRumah);
+                alert('Koneksi gagal! Catatan iuran disimpan ke antrean offline.');
             });
         }
 
@@ -2843,27 +4037,50 @@
 
                 memoriGlobalBulanan = res.rekapBulanan || {};
                 memoriGlobalHarian = res.rekapHarian || {};
+                memoriTunggakanList = res.tunggakanList || [];
                 document.getElementById('repTotalKosong').innerText = "Rp " + (res.totalKosongNominal || 0).toLocaleString('id-ID');
 
                 let htmlTagihan = "";
-                const detailMap = res.tagihanDetailPerRumah || {};
-                const keysTagihan = Object.keys(res.tagihanPerRumah || {});
-                if (keysTagihan.length === 0) {
+                const sortedTunggakan = Array.isArray(res.tunggakanList) && res.tunggakanList.length > 0
+                    ? res.tunggakanList
+                    : Object.keys(res.tagihanPerRumah || {}).sort().map(function (key) {
+                        const totalVal = res.tagihanPerRumah[key] || 0;
+                        const det = (res.tagihanDetailPerRumah && res.tagihanDetailPerRumah[key]) || null;
+                        const m = key.match(/^Blok\s+(\S+)\s+No\.\s+(.+)$/i);
+                        const blok = det ? det.blok : (m ? m[1] : '');
+                        const noRumah = det ? det.noRumah : (m ? m[2] : '');
+                        return {
+                            key: key, blok: blok, noRumah: noRumah, total: totalVal,
+                            count: Math.round(totalVal / 500), consecutiveDays: Math.round(totalVal / 500), nama: '', noWa: ''
+                        };
+                    });
+
+                if (sortedTunggakan.length === 0) {
                     htmlTagihan = '<tr><td colspan="3" style="text-align:center; color:var(--text-muted);">Tidak ada tagihan tertunggak</td></tr>';
                 } else {
-                    keysTagihan.sort().forEach(function (key) {
-                        const totalVal = res.tagihanPerRumah[key] || 0;
-                        let det = detailMap[key];
-                        if (!det) {
-                            const match = key.match(/^Blok\s+(\S+)\s+No\.\s+(.+)$/i);
-                            det = match ? { blok: match[1], noRumah: match[2], total: totalVal } : null;
-                        }
-                        const actionHtml = det
-                            ? '<button type="button" class="btn-table-detail" onclick="bukaModalLunasi(\'' + escapeHtml(det.blok) + '\', \'' + escapeHtml(det.noRumah) + '\', ' + totalVal + ')">Lunasi</button>'
+                    sortedTunggakan.forEach(function (t) {
+                        const meta = getHouseMetaEntry(t.blok, t.noRumah);
+                        const namaWarga = t.nama || (meta && meta.nama) || '';
+                        const noWa = t.noWa || (meta && meta.noWa) || '';
+                        const subNama = namaWarga ? '<div style="font-size:11px; color:var(--text-muted); font-weight:500;">👤 ' + escapeHtml(namaWarga) + '</div>' : '';
+                        const consecText = (t.consecutiveDays || t.count || 0) + ' hari berturut-turut';
+                        const badgeHtml = '<div style="font-size:10px; color:#DC2626; font-weight:700;">' + escapeHtml(consecText) + '</div>';
+                        const safeBlok = escapeHtml(t.blok || '');
+                        const safeNo = escapeHtml(t.noRumah || '');
+                        const safeNama = escapeHtml(namaWarga);
+                        const safeWa = escapeHtml(noWa);
+
+                        const actionHtml = (t.blok && t.noRumah)
+                            ? '<div style="display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end;">' +
+                              '<button type="button" class="btn-table-detail" style="background:#25D366; color:#FFF;" onclick="bukaModalReminderWa(\'' + safeBlok + '\', \'' + safeNo + '\', ' + (t.total || 0) + ', ' + (t.consecutiveDays || t.count || 1) + ', \'' + safeNama + '\', \'' + safeWa + '\')">WA</button>' +
+                              '<button type="button" class="btn-table-detail" onclick="bukaModalQrisTagihan(\'' + safeBlok + '\', \'' + safeNo + '\', ' + (t.total || 0) + ')">QRIS</button>' +
+                              '<button type="button" class="btn-table-detail" onclick="bukaModalLunasi(\'' + safeBlok + '\', \'' + safeNo + '\', ' + (t.total || 0) + ')">Lunasi</button>' +
+                              '</div>'
                             : '-';
+
                         htmlTagihan += '<tr>' +
-                            '<td><strong>' + escapeHtml(key) + '</strong></td>' +
-                            '<td style="color:#EF4444; font-weight:bold;">Rp ' + totalVal.toLocaleString('id-ID') + '</td>' +
+                            '<td style="white-space:normal;"><strong>' + escapeHtml(t.key) + '</strong>' + subNama + badgeHtml + '</td>' +
+                            '<td style="color:#EF4444; font-weight:bold;">Rp ' + Number(t.total || 0).toLocaleString('id-ID') + '</td>' +
                             '<td>' + actionHtml + '</td>' +
                             '</tr>';
                     });
@@ -2901,7 +4118,7 @@
                             : '';
                         htmlBulanan += '<tr>' +
                             '<td><strong>' + escapeHtml(formatTanggalID(bln)) + '</strong></td>' +
-                            '<td style="font-weight:bold; color:#111827;">Rp ' + (d.total || 0).toLocaleString('id-ID') + subText + '</td>' +
+                            '<td style="font-weight:bold;">Rp ' + (d.total || 0).toLocaleString('id-ID') + subText + '</td>' +
                             '<td><button type="button" class="btn-table-detail" onclick="bukaDetailBulanan(\'' + escapeHtml(bln) + '\')">🔍 Detail</button></td>' +
                             '</tr>';
                     });
@@ -3061,10 +4278,13 @@
                     ? (escapeHtml(trx.blok || 'Pengeluaran') + ' • ' + escapeHtml(noRumah))
                     : ('Blok ' + escapeHtml(blokClean) + ' No. ' + escapeHtml(noRumah));
 
+                const catatanBadge = trx.catatan ? (' • 📝 ' + escapeHtml(trx.catatan)) : '';
+                const jenisBadge = (trx.jenisIuran && trx.jenisIuran !== 'Jimpitan') ? (' • ' + escapeHtml(trx.jenisIuran)) : '';
+
                 html += '<div class="transaction-item">' +
                     '<div class="trx-details">' +
-                    '<h4>' + titleText + ' <span style="font-size:10px; background:#F3F4F6; padding:2px 6px; border-radius:8px; color:#4B5563; font-weight:500;">' + escapeHtml(tipeTrx) + '</span></h4>' +
-                    '<p>Oleh: ' + escapeHtml(trx.petugas || '-') + ' | Tgl: ' + escapeHtml(formatTanggalID(trx.tanggal)) + '</p>' +
+                    '<h4>' + titleText + ' <span style="font-size:10px; background:var(--surface-subtle); padding:2px 6px; border-radius:8px; color:var(--text-muted); font-weight:500;">' + escapeHtml(tipeTrx) + jenisBadge + '</span></h4>' +
+                    '<p>Oleh: ' + escapeHtml(trx.petugas || '-') + ' | Tgl: ' + escapeHtml(formatTanggalID(trx.tanggal)) + catatanBadge + '</p>' +
                     '</div>' +
                     '<div class="trx-amount" style="color: ' + badgeColor + '; font-weight: 700;">' + textNominal + '</div>' +
                     '</div>';
@@ -3323,6 +4543,123 @@
             badgeEl.className = isTodayDuty ? 'jadwal-pill is-today' : 'jadwal-pill';
         }
 
+        function renderTrendChartSvg(targetId, trendList) {
+            const wrap = document.getElementById(targetId);
+            if (!wrap) return;
+            const list = Array.isArray(trendList) ? trendList : [];
+            if (list.length === 0) {
+                wrap.innerHTML = '<div style="font-size:12px; color:var(--text-muted);">Belum ada data tren bulanan.</div>';
+                return;
+            }
+            let maxVal = 10000;
+            list.forEach(function (item) {
+                maxVal = Math.max(maxVal, Number(item.masuk || 0), Number(item.keluar || 0));
+            });
+            const svgW = 320;
+            const svgH = 128;
+            const colW = svgW / list.length;
+            let bars = '';
+            list.forEach(function (item, idx) {
+                const xBase = idx * colW + (colW - 28) / 2;
+                const hIn = Math.max(4, Math.round((Number(item.masuk || 0) / maxVal) * 78));
+                const hOut = item.keluar > 0 ? Math.max(3, Math.round((Number(item.keluar || 0) / maxVal) * 78)) : 0;
+                const yIn = 96 - hIn;
+                const yOut = 96 - hOut;
+                const labelShort = formatBulanLabel(item.bulan).split(' ')[0];
+                bars += '<rect x="' + xBase + '" y="' + yIn + '" width="12" height="' + hIn + '" rx="4" fill="#10B981"></rect>';
+                if (hOut > 0) {
+                    bars += '<rect x="' + (xBase + 14) + '" y="' + yOut + '" width="10" height="' + hOut + '" rx="3" fill="#EF4444"></rect>';
+                }
+                bars += '<text x="' + (xBase + 12) + '" y="116" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.72">' + escapeHtml(labelShort) + '</text>';
+            });
+            wrap.innerHTML = '<svg viewBox="0 0 ' + svgW + ' ' + svgH + '" style="width:100%; height:auto; display:block;" role="img" aria-label="Grafik tren kas 6 bulan terakhir">' + bars + '</svg>';
+        }
+
+        function renderTargetAndBreakdown(totalSaldo, targetKas, breakdown) {
+            const tCard = document.getElementById('targetKasCard');
+            const titleEl = document.getElementById('targetKasTitle');
+            const pctEl = document.getElementById('targetKasPercent');
+            const barEl = document.getElementById('targetKasBar');
+            const descEl = document.getElementById('targetKasDesc');
+            const target = targetKas || appTargetKas || { judul: 'Kas RT 24', nominal: 0 };
+            if (tCard && titleEl && pctEl && barEl && descEl) {
+                const tgtNom = Number(target.nominal || 0);
+                const pct = tgtNom > 0 ? Math.min(100, Math.round((Number(totalSaldo || 0) / tgtNom) * 100)) : 0;
+                titleEl.innerText = '🎯 Target: ' + (target.judul || 'Kas RT 24');
+                pctEl.innerText = pct + '%';
+                barEl.style.width = pct + '%';
+                descEl.innerText = 'Terkumpul Rp ' + Number(totalSaldo || 0).toLocaleString('id-ID') + ' dari target Rp ' + tgtNom.toLocaleString('id-ID');
+            }
+            const brWrap = document.getElementById('iuranBreakdownList');
+            if (brWrap) {
+                const map = breakdown || {};
+                const keys = Object.keys(map);
+                if (keys.length === 0) {
+                    brWrap.innerHTML = '<div style="font-size:12px; color:var(--text-muted);">Belum ada pemasukan tercatat.</div>';
+                } else {
+                    brWrap.innerHTML = keys.sort().map(function (k) {
+                        return '<div style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid var(--border-color);">' +
+                            '<span>' + escapeHtml(k) + '</span>' +
+                            '<strong style="color:var(--primary);">Rp ' + Number(map[k] || 0).toLocaleString('id-ID') + '</strong>' +
+                            '</div>';
+                    }).join('');
+                }
+            }
+        }
+
+        function renderTonightDutyCard(tonightDuty, role, petugasName) {
+            const card = document.getElementById('dashTonightCard');
+            const titleEl = document.getElementById('dashTonightTitle');
+            const subEl = document.getElementById('dashTonightSub');
+            const remindBtn = document.getElementById('btnAdminRemindPetugas');
+            if (!card || !titleEl || !subEl) return;
+            if (!tonightDuty || !tonightDuty.petugasBertugas || tonightDuty.petugasBertugas.length === 0) {
+                card.style.display = 'none';
+                return;
+            }
+            card.style.display = 'flex';
+            const listStr = tonightDuty.petugasBertugas.map(function (p) { return p.nama; }).join(', ');
+            titleEl.innerText = 'Petugas malam ini (' + (tonightDuty.hariIni || '-') + '): ' + listStr;
+
+            const now = new Date();
+            const hhmm = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
+            const pastDeadline = (hhmm >= (appJamBatasInput || '21:00'));
+
+            if (tonightDuty.belumInput && pastDeadline) {
+                subEl.innerText = '⏰ Sudah lewat ' + appJamBatasInput + ' — belum ada input keliling hari ini.';
+            } else if (tonightDuty.belumInput) {
+                subEl.innerText = 'Pengingat otomatis aktif setelah pukul ' + (appJamBatasInput || '21:00') + ' bila belum input.';
+            } else {
+                subEl.innerText = '✅ Keliling malam ini sudah tercatat.';
+            }
+
+            if (remindBtn) {
+                remindBtn.style.display = (role === 'admin' && tonightDuty.belumInput) ? 'inline-block' : 'none';
+            }
+
+            if (role === 'petugas' && petugasName) {
+                const isMyDuty = tonightDuty.petugasBertugas.some(function (p) { return p.nama === petugasName; });
+                const banner = document.getElementById('petugasTodayBanner');
+                const bannerTitle = document.getElementById('petugasTodayTitle');
+                if (banner && bannerTitle && banner.classList.contains('is-pending')) {
+                    if (isMyDuty) {
+                        bannerTitle.innerText = '⏰ Jadwal Piket Anda Malam Ini (Belum Input)';
+                    } else {
+                        banner.style.opacity = '0.88';
+                        bannerTitle.innerText = 'Belum Input Hari Ini (Jadwal: ' + listStr + ')';
+                    }
+                }
+            }
+        }
+
+        function kirimPengingatPiketWa() {
+            const duty = memoriTonightDuty;
+            if (!duty || !duty.petugasBertugas || duty.petugasBertugas.length === 0) return;
+            const namaList = duty.petugasBertugas.map(function (p) { return p.nama; }).join(' / ');
+            const text = 'Assalamualaikum ' + namaList + ', sekadar mengingatkan jadwal keliling Jimpitan RT 24 malam ini (' + (duty.hariIni || '') + '). Terima kasih 🙏';
+            window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(text), '_blank');
+        }
+
         function loadDashboard() {
             if (typeof google === 'undefined' || !google.script) return;
             const role = sessionStorage.getItem('jimpitan_role');
@@ -3334,7 +4671,15 @@
                 if (res.appConfig) applyAppConfig(res.appConfig);
                 memoriLunasBulanan = res.daftarLunas || [];
                 memoriSudahInputHarian = res.sudahInputHarian || {};
+                memoriLastRoundPerBlok = res.lastRoundPerBlok || {};
+                memoriMonthlyTrend = res.monthlyTrend || [];
+                memoriIuranBreakdown = res.iuranBreakdown || {};
+                memoriTunggakanList = res.tunggakanList || [];
+                memoriTonightDuty = res.tonightDuty || null;
+
                 renderHouseCards();
+                renderBulananHouseGrid();
+                renderBulananLunasChips();
 
                 document.getElementById('dashSaldo').innerText = "Rp " + (res.totalSaldo || 0).toLocaleString('id-ID');
                 const pemEl = document.getElementById('dashPemasukanPill');
@@ -3344,12 +4689,16 @@
                 document.getElementById('dashPiutang').innerText = "Rp " + (res.totalPiutang || 0).toLocaleString('id-ID');
                 renderTransactionList('dashTrx', res.history, 'Belum ada transaksi');
 
+                const sharedBox = document.getElementById('sharedKasAnalytics');
+                if (sharedBox) sharedBox.style.display = 'block';
+                renderTargetAndBreakdown(res.totalSaldo, (res.appConfig && res.appConfig.targetKas) || appTargetKas, res.iuranBreakdown);
+                renderTrendChartSvg('trendChartWrap', res.monthlyTrend);
+
                 if (role === 'petugas' && petugasName) {
                     renderPetugasJadwal(petugasName);
                     if (res.petugasStats) {
                         renderPetugasDashboard(res.petugasStats, res.totalSaldo, res.totalPiutang);
                     } else {
-                        // Fallback when GAS Web App hasn't been redeployed with petugasStats yet
                         callGAS('getRiwayatPetugas', petugasName, function (rows) {
                             const fallbackStats = computePetugasStatsFromRows(Array.isArray(rows) ? rows : [], petugasName);
                             renderPetugasDashboard(fallbackStats, res.totalSaldo, res.totalPiutang);
@@ -3358,6 +4707,7 @@
                         });
                     }
                 }
+                renderTonightDutyCard(res.tonightDuty, role, petugasName);
             }, function () {
                 const errHtml = "<p style='color:red; font-size:12px; padding: 12px;'>Gagal memuat data spreadsheet.</p>";
                 document.getElementById('dashTrx').innerHTML = errHtml;
@@ -3387,7 +4737,7 @@
                 return;
             }
 
-            const isGet = (action === 'getDashboardData' || action === 'getLaporanData' || action === 'getRiwayatPetugas' || action === 'getCekWargaData');
+            const isGet = (action === 'getDashboardData' || action === 'getLaporanData' || action === 'getRiwayatPetugas' || action === 'getCekWargaData' || action === 'getTransparansiKas');
             let getUrl = GAS_API_URL + "?action=" + encodeURIComponent(action);
             if (action === 'getDashboardData' && payload) {
                 getUrl += "&petugas=" + encodeURIComponent(payload);
@@ -3434,6 +4784,8 @@
                     getCekWargaData: function (b, n) { callGAS('getCekWargaData', { blok: b, noRumah: n }, onSuccess, onFailure); },
                     getDashboardData: function (p) { callGAS('getDashboardData', p, onSuccess, onFailure); },
                     getLaporanData: function () { callGAS('getLaporanData', null, onSuccess, onFailure); },
+                    getTransparansiKas: function () { callGAS('getTransparansiKas', null, onSuccess, onFailure); },
+                    batalkanSimpanTerakhir: function (d) { callGAS('batalkanSimpanTerakhir', d, onSuccess, onFailure); },
                     resetSemuaData: function () { callGAS('resetSemuaData', null, onSuccess, onFailure); },
                     getRiwayatPetugas: function (p) { callGAS('getRiwayatPetugas', p, onSuccess, onFailure); },
                     updateTransaksi: function (d) { callGAS('updateTransaksi', d, onSuccess, onFailure); }
@@ -3475,6 +4827,32 @@
             toggleBtn.innerText = isHidden ? 'Tutup' : 'Lihat';
         }
 
+        function persistAuthSession(role, petugasName, adminPin) {
+            sessionStorage.setItem('jimpitan_role', role);
+            if (role === 'admin') {
+                sessionStorage.setItem('jimpitan_admin_pin', adminPin || ADMIN_PIN);
+                sessionStorage.removeItem('jimpitan_petugas');
+            } else {
+                sessionStorage.setItem('jimpitan_petugas', petugasName || '');
+                sessionStorage.removeItem('jimpitan_admin_pin');
+            }
+            const remEl = document.getElementById('loginRememberMe');
+            const shouldRemember = remEl ? remEl.checked : true;
+            try {
+                if (typeof localStorage !== 'undefined') {
+                    if (shouldRemember) {
+                        localStorage.setItem(REMEMBER_AUTH_KEY, JSON.stringify({
+                            role: role,
+                            petugasName: petugasName || '',
+                            adminPin: role === 'admin' ? (adminPin || ADMIN_PIN) : ''
+                        }));
+                    } else {
+                        localStorage.removeItem(REMEMBER_AUTH_KEY);
+                    }
+                }
+            } catch (e) {}
+        }
+
         function localFallbackLogin(pin, errEl) {
             if (selectedLoginRole === 'admin') {
                 if (pin !== ADMIN_PIN) {
@@ -3482,9 +4860,7 @@
                     errEl.style.display = 'block';
                     return;
                 }
-                sessionStorage.setItem('jimpitan_role', 'admin');
-                sessionStorage.setItem('jimpitan_admin_pin', pin);
-                sessionStorage.removeItem('jimpitan_petugas');
+                persistAuthSession('admin', '', pin);
                 applyRoleUI('admin', '');
             } else {
                 const namaPetugas = PETUGAS_PINS[pin];
@@ -3493,9 +4869,7 @@
                     errEl.style.display = 'block';
                     return;
                 }
-                sessionStorage.setItem('jimpitan_role', 'petugas');
-                sessionStorage.setItem('jimpitan_petugas', namaPetugas);
-                sessionStorage.removeItem('jimpitan_admin_pin');
+                persistAuthSession('petugas', namaPetugas, '');
                 applyRoleUI('petugas', namaPetugas);
             }
         }
@@ -3524,14 +4898,10 @@
                 if (res && res.status === 'success') {
                     if (res.appConfig) applyAppConfig(res.appConfig);
                     if (res.role === 'admin') {
-                        sessionStorage.setItem('jimpitan_role', 'admin');
-                        sessionStorage.setItem('jimpitan_admin_pin', pin);
-                        sessionStorage.removeItem('jimpitan_petugas');
+                        persistAuthSession('admin', '', pin);
                         applyRoleUI('admin', '');
                     } else {
-                        sessionStorage.setItem('jimpitan_role', 'petugas');
-                        sessionStorage.setItem('jimpitan_petugas', res.petugasName);
-                        sessionStorage.removeItem('jimpitan_admin_pin');
+                        persistAuthSession('petugas', res.petugasName, '');
                         applyRoleUI('petugas', res.petugasName);
                     }
                     return;
@@ -3556,6 +4926,9 @@
             sessionStorage.removeItem('jimpitan_role');
             sessionStorage.removeItem('jimpitan_petugas');
             sessionStorage.removeItem('jimpitan_admin_pin');
+            try {
+                if (typeof localStorage !== 'undefined') localStorage.removeItem(REMEMBER_AUTH_KEY);
+            } catch (e) {}
             document.getElementById('loginPin').value = '';
             document.getElementById('loginError').style.display = 'none';
             document.getElementById('loginScreen').style.display = 'flex';
@@ -3572,11 +4945,13 @@
             const greetingName = document.getElementById('dashGreetingName');
             const roleBadge = document.getElementById('dashRoleBadge');
             const btnAdminSet = document.getElementById('btnAdminSettings');
+            const btnLapPeng = document.getElementById('btnLapPengeluaran');
 
             if (role === 'admin') {
                 document.getElementById('navBeranda').style.display = 'flex';
                 document.getElementById('navLaporan').style.display = 'flex';
                 document.getElementById('adminResetSection').style.display = 'block';
+                if (btnLapPeng) btnLapPeng.style.display = 'inline-block';
                 if (btnAdminSet) btnAdminSet.style.display = 'inline-flex';
                 if (adminDash) adminDash.style.display = 'block';
                 if (petugasDash) petugasDash.style.display = 'none';
@@ -3589,6 +4964,7 @@
                 document.getElementById('navBeranda').style.display = 'flex';
                 document.getElementById('navLaporan').style.display = 'none';
                 document.getElementById('adminResetSection').style.display = 'none';
+                if (btnLapPeng) btnLapPeng.style.display = 'none';
                 if (btnAdminSet) btnAdminSet.style.display = 'none';
                 if (adminDash) adminDash.style.display = 'none';
                 if (petugasDash) petugasDash.style.display = 'block';
@@ -3684,8 +5060,174 @@
             });
         }
 
-        // ===== PENGATURAN ADMIN =====
+        // ===== PENGINGAT HALUS WA (#13), QRIS (#21), TRANSPARANSI KAS (#22) =====
+        function bukaModalReminderWa(blok, noRumah, total, consecDays, namaWarga, noWa) {
+            const sapaan = namaWarga ? ('Bapak/Ibu ' + namaWarga) : ('Warga Blok ' + blok + ' No. ' + noRumah);
+            document.getElementById('reminderWaRecipient').innerText = 'Tujuan: Blok ' + blok + ' No. ' + noRumah + (namaWarga ? (' (' + namaWarga + ')') : '');
+            document.getElementById('reminderWaNoInput').value = noWa || '';
+            const pesan = 'Assalamualaikum / Selamat malam ' + sapaan + ',\n\n' +
+                'Kami dari pengurus Jimpitan RT 24 (Perum BSB 2) menginformasikan catatan jimpitan harian untuk rumah Blok ' + blok + ' No. ' + noRumah +
+                ' tercatat kosong selama ' + consecDays + ' hari dengan total Rp ' + Number(total || 0).toLocaleString('id-ID') + '.\n\n' +
+                'Apabila berkenan melunasi atau membayar bulanan (Rp 15.000/bulan), dapat dititipkan saat keliling malam atau konfirmasi ke bendahara.\n' +
+                'Terima kasih banyak atas perhatian dan partisipasinya 🙏';
+            document.getElementById('reminderWaText').value = pesan;
+            openAppDialog('modalReminderWa');
+        }
+
+        function tutupModalReminderWa() {
+            closeAppDialog('modalReminderWa');
+        }
+
+        function salinReminderWa() {
+            const el = document.getElementById('reminderWaText');
+            if (!el) return;
+            if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(el.value).then(function () { alert('Pesan pengingat disalin.'); }).catch(function () {});
+            }
+        }
+
+        function kirimReminderWa() {
+            const text = document.getElementById('reminderWaText').value;
+            let no = document.getElementById('reminderWaNoInput').value.replace(/\D/g, '');
+            if (no.startsWith('0')) no = '62' + no.slice(1);
+            const url = no
+                ? ('https://wa.me/' + no + '?text=' + encodeURIComponent(text))
+                : ('https://api.whatsapp.com/send?text=' + encodeURIComponent(text));
+            window.open(url, '_blank');
+        }
+
+        function bukaModalQrisDariBulanan() {
+            const blok = document.getElementById('inptBlokBulanan') ? document.getElementById('inptBlokBulanan').value : '';
+            const bulan = document.getElementById('inptBulan') ? document.getElementById('inptBulan').value : '';
+            const nominal = parseInt(document.getElementById('inptNominal').value, 10) || 15000;
+            const noTxt = bulananSelectedNos.length > 0 ? bulananSelectedNos.join(', ') : '-';
+            openQrisModalWithContext({
+                blok: blok || '-',
+                noRumah: noTxt,
+                nominal: nominal,
+                keterangan: 'Jimpitan Bulanan (' + (bulan ? formatTanggalID(bulan) : '-') + ')'
+            });
+        }
+
+        function bukaModalQrisTagihan(blok, noRumah, nominal) {
+            openQrisModalWithContext({
+                blok: blok,
+                noRumah: noRumah,
+                nominal: Number(nominal || 0),
+                keterangan: 'Pelunasan Tunggakan Harian'
+            });
+        }
+
+        function openQrisModalWithContext(ctx) {
+            qrisContext = ctx || { blok: '-', noRumah: '-', nominal: 0, keterangan: 'Pembayaran Jimpitan' };
+            document.getElementById('qrisMerchantLabel').innerText = appQrisConfig.merchantName || 'Kas Jimpitan RT 24';
+            document.getElementById('qrisNominalText').innerText = 'Blok ' + qrisContext.blok + ' No. ' + qrisContext.noRumah +
+                ' • ' + qrisContext.keterangan + ' • Rp ' + Number(qrisContext.nominal || 0).toLocaleString('id-ID');
+            const imgEl = document.getElementById('qrisImagePreview');
+            const emptyEl = document.getElementById('qrisEmptyNote');
+            if (appQrisConfig.imageUrl) {
+                imgEl.src = appQrisConfig.imageUrl;
+                imgEl.style.display = 'block';
+                emptyEl.style.display = 'none';
+            } else {
+                imgEl.style.display = 'none';
+                emptyEl.style.display = 'block';
+            }
+            openAppDialog('modalQrisBayar');
+        }
+
+        function tutupModalQris() {
+            closeAppDialog('modalQrisBayar');
+        }
+
+        function kirimKonfirmasiQrisWa() {
+            const text = 'Halo Bendahara RT 24, saya sudah melakukan pembayaran via QRIS:\n' +
+                '• Rumah: Blok ' + qrisContext.blok + ' No. ' + qrisContext.noRumah + '\n' +
+                '• Keperluan: ' + qrisContext.keterangan + '\n' +
+                '• Nominal: Rp ' + Number(qrisContext.nominal || 0).toLocaleString('id-ID') + '\n' +
+                '(Terlampir bukti transfer QRIS). Terima kasih.';
+            let no = (appQrisConfig.noWaBendahara || '').replace(/\D/g, '');
+            if (no.startsWith('0')) no = '62' + no.slice(1);
+            const url = no
+                ? ('https://wa.me/' + no + '?text=' + encodeURIComponent(text))
+                : ('https://api.whatsapp.com/send?text=' + encodeURIComponent(text));
+            window.open(url, '_blank');
+        }
+
+        function bukaModalTransparansiKas() {
+            const body = document.getElementById('transparansiKasBody');
+            if (body) body.innerHTML = '<div class="warga-stat-box" style="text-align:center;">Memuat ringkasan kas RT 24...</div>';
+            openAppDialog('modalTransparansiKas');
+
+            callGAS('getTransparansiKas', null, function (res) {
+                if (!res || res.status === 'error') {
+                    body.innerHTML = '<div class="warga-stat-box" style="color:#DC2626;">Gagal memuat ringkasan kas RT.</div>';
+                    return;
+                }
+                const target = res.targetKas || { judul: 'Kas RT 24', nominal: 0 };
+                const pct = target.nominal > 0 ? Math.min(100, Math.round((Number(res.totalSaldo || 0) / target.nominal) * 100)) : 0;
+                const breakdownHtml = Object.keys(res.iuranBreakdown || {}).sort().map(function (k) {
+                    return '<div style="display:flex; justify-content:space-between; font-size:12px; padding:4px 0;">' +
+                        '<span>' + escapeHtml(k) + '</span><strong>Rp ' + Number(res.iuranBreakdown[k] || 0).toLocaleString('id-ID') + '</strong></div>';
+                }).join('') || '<div style="font-size:12px; color:var(--text-muted);">Belum ada pemasukan</div>';
+
+                body.innerHTML =
+                    '<div class="warga-stat-box">' +
+                    '<div style="font-size:11px; color:var(--text-muted);">Saldo Kas Bersih RT 24</div>' +
+                    '<div style="font-size:24px; font-weight:800; color:var(--primary); margin:4px 0 8px;">Rp ' + Number(res.totalSaldo || 0).toLocaleString('id-ID') + '</div>' +
+                    '<div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;"><span>Total Pemasukan</span><strong style="color:#10B981;">Rp ' + Number(res.totalPemasukan || 0).toLocaleString('id-ID') + '</strong></div>' +
+                    '<div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;"><span>Total Pengeluaran</span><strong style="color:#F97316;">Rp ' + Number(res.totalPengeluaran || 0).toLocaleString('id-ID') + '</strong></div>' +
+                    '<div style="display:flex; justify-content:space-between; font-size:12px;"><span>Total Piutang Harian RT</span><strong style="color:#DC2626;">Rp ' + Number(res.totalPiutangRT || 0).toLocaleString('id-ID') + '</strong></div>' +
+                    '</div>' +
+                    '<div class="warga-stat-box">' +
+                    '<div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:6px;"><span>🎯 ' + escapeHtml(target.judul) + '</span><span>' + pct + '%</span></div>' +
+                    '<div style="height:8px; background:var(--card-bg); border-radius:999px; overflow:hidden; border:1px solid var(--border-color);"><div style="height:100%; width:' + pct + '%; background:var(--primary-gradient);"></div></div>' +
+                    '<div style="font-size:11px; color:var(--text-muted); margin-top:6px;">Target Rp ' + Number(target.nominal || 0).toLocaleString('id-ID') + '</div>' +
+                    '</div>' +
+                    '<div class="warga-stat-box">' +
+                    '<div style="font-size:12px; font-weight:700; margin-bottom:6px;">Rincian Per Jenis Iuran</div>' +
+                    breakdownHtml +
+                    '</div>' +
+                    '<div class="warga-stat-box">' +
+                    '<div style="font-size:12px; font-weight:700; margin-bottom:6px;">Tren Kas 6 Bulan Terakhir</div>' +
+                    '<div id="transpTrendWrap"></div>' +
+                    '</div>';
+                renderTrendChartSvg('transpTrendWrap', res.monthlyTrend || []);
+            }, function () {
+                body.innerHTML = '<div class="warga-stat-box" style="color:#DC2626;">Tidak dapat menghubungi server saat ini.</div>';
+            });
+        }
+
+        function tutupModalTransparansiKas() {
+            closeAppDialog('modalTransparansiKas');
+        }
+
+        // ===== PENGATURAN ADMIN (#25) =====
         let settingsEditPetugas = [];
+        let settingsHouseCfgCache = {};
+        let settingsHouseMetaCache = {};
+
+        function setAdminSettingsTab(tab) {
+            ['btnTabSetPetugas', 'btnTabSetRumah', 'btnTabSetKas'].forEach(function (id) {
+                const el = document.getElementById(id);
+                if (el) el.classList.remove('active');
+            });
+            ['tabSetPetugas', 'tabSetRumah', 'tabSetKas'].forEach(function (id) {
+                const el = document.getElementById(id);
+                if (el) el.style.display = 'none';
+            });
+            if (tab === 'rumah') {
+                document.getElementById('btnTabSetRumah').classList.add('active');
+                document.getElementById('tabSetRumah').style.display = 'block';
+                renderHouseMetaSettings();
+            } else if (tab === 'kas') {
+                document.getElementById('btnTabSetKas').classList.add('active');
+                document.getElementById('tabSetKas').style.display = 'block';
+            } else {
+                document.getElementById('btnTabSetPetugas').classList.add('active');
+                document.getElementById('tabSetPetugas').style.display = 'block';
+            }
+        }
 
         function renderSettingsPetugasRows() {
             const container = document.getElementById('settingsPetugasList');
@@ -3719,6 +5261,32 @@
             });
         }
 
+        function syncSettingsBlokFromDOM() {
+            const nextCfg = {};
+            document.querySelectorAll('#settingsBlokList input[data-b-key]').forEach(function (inp) {
+                const b = inp.getAttribute('data-b-key');
+                const f = inp.getAttribute('data-b-field');
+                if (!nextCfg[b]) nextCfg[b] = { max: 1, kosong: [], gabung: [] };
+                if (f === 'max') {
+                    nextCfg[b].max = Math.max(1, parseInt(inp.value, 10) || 1);
+                } else if (f === 'kosong') {
+                    nextCfg[b].kosong = inp.value.split(',')
+                        .map(function (s) { return parseInt(s.trim(), 10); })
+                        .filter(function (n) { return !isNaN(n) && n > 0; });
+                } else if (f === 'gabung') {
+                    nextCfg[b].gabung = inp.value.split(',')
+                        .map(function (s) { return s.trim(); })
+                        .filter(Boolean)
+                        .map(function (label) {
+                            const nums = label.split('-').map(function (x) { return parseInt(x.trim(), 10); }).filter(function (n) { return !isNaN(n); });
+                            return nums.length >= 2 ? { label: label, ids: nums } : null;
+                        })
+                        .filter(Boolean);
+                }
+            });
+            if (Object.keys(nextCfg).length > 0) settingsHouseCfgCache = nextCfg;
+        }
+
         function tambahBarisPetugasSetting() {
             syncSettingsPetugasFromDOM();
             settingsEditPetugas.push({ nama: '', pin: '', jadwalHari: '', blokTugas: '' });
@@ -3735,16 +5303,52 @@
             renderSettingsPetugasRows();
         }
 
+        function tambahBlokSetting() {
+            syncSettingsBlokFromDOM();
+            const namaBlok = (prompt('Masukkan kode blok baru (1 huruf, contoh: P):') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+            if (!namaBlok) return;
+            if (settingsHouseCfgCache[namaBlok]) {
+                alert('Blok ' + namaBlok + ' sudah ada.');
+                return;
+            }
+            settingsHouseCfgCache[namaBlok] = { max: 10, kosong: [], gabung: [] };
+            renderSettingsBlokRows(settingsHouseCfgCache);
+            renderHouseMetaSettings();
+        }
+
+        function hapusBlokSetting(blokKey) {
+            syncSettingsBlokFromDOM();
+            if (Object.keys(settingsHouseCfgCache).length <= 1) {
+                alert('Minimal harus ada 1 blok.');
+                return;
+            }
+            if (!confirm('Hapus konfigurasi Blok ' + blokKey + '? (Riwayat transaksi lama tetap aman di Spreadsheet)')) return;
+            delete settingsHouseCfgCache[blokKey];
+            renderSettingsBlokRows(settingsHouseCfgCache);
+            renderHouseMetaSettings();
+        }
+
         function renderSettingsBlokRows(cfgObj) {
+            settingsHouseCfgCache = JSON.parse(JSON.stringify(cfgObj || {}));
             const container = document.getElementById('settingsBlokList');
+            const metaBlokSel = document.getElementById('metaFilterBlok');
+            if (metaBlokSel) {
+                const prev = metaBlokSel.value;
+                const keys = Object.keys(settingsHouseCfgCache).sort();
+                metaBlokSel.innerHTML = keys.map(function (b) { return '<option value="' + b + '">Blok ' + b + '</option>'; }).join('');
+                if (prev && keys.includes(prev)) metaBlokSel.value = prev;
+            }
             if (!container) return;
             let html = '';
-            Object.keys(cfgObj).sort().forEach(function (blok) {
-                const c = cfgObj[blok];
+            Object.keys(settingsHouseCfgCache).sort().forEach(function (blok) {
+                const c = settingsHouseCfgCache[blok];
                 const kosongStr = (c.kosong || []).join(', ');
                 const gabungStr = (c.gabung || []).map(function (g) { return g.label; }).join(', ');
                 html += '<div class="settings-card">' +
-                    '<div style="font-size:12px; font-weight:800; margin-bottom:6px;">Blok ' + escapeHtml(blok) + '</div>' +
+                    '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">' +
+                    '<div style="font-size:12px; font-weight:800;">Blok ' + escapeHtml(blok) + '</div>' +
+                    '<button type="button" class="dialog-close-btn" style="padding:3px 8px; font-size:11px; background:#FEF2F2; color:#DC2626;" onclick="hapusBlokSetting(\'' + escapeHtml(blok) + '\')">Hapus</button>' +
+                    '</div>' +
                     '<div class="settings-row-grid">' +
                     '<div><label style="font-size:11px; color:var(--text-muted);">Jml Rumah</label><input type="number" class="form-control" data-b-key="' + escapeHtml(blok) + '" data-b-field="max" value="' + (c.max || 1) + '" min="1" style="padding:8px;"></div>' +
                     '<div><label style="font-size:11px; color:var(--text-muted);">Kosong Permanen</label><input type="text" class="form-control" data-b-key="' + escapeHtml(blok) + '" data-b-field="kosong" value="' + escapeHtml(kosongStr) + '" placeholder="1, 9, 14" style="padding:8px;"></div>' +
@@ -3755,24 +5359,116 @@
             container.innerHTML = html;
         }
 
+        function syncHouseMetaFromDOM() {
+            document.querySelectorAll('#settingsHouseMetaList input[data-m-key]').forEach(function (inp) {
+                const key = inp.getAttribute('data-m-key');
+                const field = inp.getAttribute('data-m-field');
+                if (!settingsHouseMetaCache[key]) settingsHouseMetaCache[key] = { nama: '', noWa: '' };
+                settingsHouseMetaCache[key][field] = inp.value.trim();
+                if (!settingsHouseMetaCache[key].nama && !settingsHouseMetaCache[key].noWa) {
+                    delete settingsHouseMetaCache[key];
+                }
+            });
+        }
+
+        function renderHouseMetaSettings() {
+            syncHouseMetaFromDOM();
+            const container = document.getElementById('settingsHouseMetaList');
+            const blokSel = document.getElementById('metaFilterBlok');
+            const qEl = document.getElementById('metaFilterSearch');
+            if (!container || !blokSel) return;
+            const blok = blokSel.value || Object.keys(settingsHouseCfgCache).sort()[0];
+            if (!blok || !settingsHouseCfgCache[blok]) {
+                container.innerHTML = '';
+                return;
+            }
+            const q = qEl ? qEl.value.trim().toLowerCase() : '';
+            const cfg = settingsHouseCfgCache[blok];
+            let html = '';
+            let i = 1;
+            while (i <= cfg.max) {
+                const isKosong = (cfg.kosong || []).includes(i);
+                const gab = (cfg.gabung || []).find(function (g) { return g.ids.includes(i); });
+                const noLabel = gab ? gab.label : String(i);
+                i = gab ? (Math.max.apply(null, gab.ids) + 1) : (i + 1);
+                if (isKosong) continue;
+
+                const metaKey = blok + '_' + noLabel;
+                const entry = settingsHouseMetaCache[metaKey] || { nama: '', noWa: '' };
+                if (q && noLabel.toLowerCase().indexOf(q) === -1 && (entry.nama || '').toLowerCase().indexOf(q) === -1) continue;
+
+                html += '<div class="settings-card" style="padding:8px 10px;">' +
+                    '<div style="font-size:11px; font-weight:800; margin-bottom:4px;">Blok ' + escapeHtml(blok) + ' No. ' + escapeHtml(noLabel) + '</div>' +
+                    '<div class="settings-row-grid">' +
+                    '<input type="text" class="form-control" data-m-key="' + escapeHtml(metaKey) + '" data-m-field="nama" value="' + escapeHtml(entry.nama || '') + '" placeholder="Nama KK" style="padding:8px; font-size:12px;">' +
+                    '<input type="tel" class="form-control" data-m-key="' + escapeHtml(metaKey) + '" data-m-field="noWa" value="' + escapeHtml(entry.noWa || '') + '" placeholder="No WA (628...)" style="padding:8px; font-size:12px;">' +
+                    '</div></div>';
+            }
+            container.innerHTML = html || '<div style="font-size:12px; color:var(--text-muted); padding:8px;">Tidak ada rumah cocok.</div>';
+        }
+
+        function handleQrisFileUpload(inputEl) {
+            const file = inputEl && inputEl.files && inputEl.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (ev) {
+                const img = new Image();
+                img.onload = function () {
+                    const maxDim = 360;
+                    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.round(img.width * scale);
+                    canvas.height = Math.round(img.height * scale);
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    const compressed = canvas.toDataURL('image/jpeg', 0.72);
+                    const urlInput = document.getElementById('setQrisImageUrl');
+                    if (urlInput) urlInput.value = compressed;
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
         function bukaModalPengaturan() {
             const adminPin = sessionStorage.getItem('jimpitan_admin_pin') || ADMIN_PIN;
             document.getElementById('setAdminPin').value = adminPin;
+            document.getElementById('setJamBatasInput').value = appJamBatasInput || '21:00';
+            document.getElementById('setTargetJudul').value = appTargetKas.judul || 'Kas Acara RT 24';
+            document.getElementById('setTargetNominal').value = appTargetKas.nominal || 2000000;
+            document.getElementById('setQrisMerchant').value = appQrisConfig.merchantName || 'Kas Jimpitan RT 24';
+            document.getElementById('setQrisWaBendahara').value = appQrisConfig.noWaBendahara || '';
+            document.getElementById('setQrisImageUrl').value = appQrisConfig.imageUrl || '';
+
             settingsEditPetugas = appPetugasPublic.map(function (p) {
                 return { nama: p.nama, pin: '', jadwalHari: p.jadwalHari || '', blokTugas: p.blokTugas || '' };
             });
+            settingsHouseMetaCache = JSON.parse(JSON.stringify(houseMeta || {}));
             renderSettingsPetugasRows();
             renderSettingsBlokRows(houseConfig);
+            setAdminSettingsTab('petugas');
             openAppDialog('modalPengaturanAdmin');
 
             callGAS('getAdminSettings', { adminPin: adminPin }, function (res) {
                 if (res && res.status === 'success' && res.settings) {
                     document.getElementById('setAdminPin').value = res.settings.adminPin || adminPin;
+                    document.getElementById('setJamBatasInput').value = res.settings.jamBatasInput || '21:00';
+                    if (res.settings.targetKas) {
+                        document.getElementById('setTargetJudul').value = res.settings.targetKas.judul || 'Kas Acara RT 24';
+                        document.getElementById('setTargetNominal').value = res.settings.targetKas.nominal || 0;
+                    }
+                    if (res.settings.qrisConfig) {
+                        document.getElementById('setQrisMerchant').value = res.settings.qrisConfig.merchantName || 'Kas Jimpitan RT 24';
+                        document.getElementById('setQrisWaBendahara').value = res.settings.qrisConfig.noWaBendahara || '';
+                        document.getElementById('setQrisImageUrl').value = res.settings.qrisConfig.imageUrl || '';
+                    }
                     settingsEditPetugas = (res.settings.petugasList || []).map(function (p) {
                         return { nama: p.nama || '', pin: p.pin || '', jadwalHari: p.jadwalHari || '', blokTugas: p.blokTugas || '' };
                     });
+                    settingsHouseMetaCache = JSON.parse(JSON.stringify(res.settings.houseMeta || {}));
                     renderSettingsPetugasRows();
                     if (res.settings.houseConfig) renderSettingsBlokRows(res.settings.houseConfig);
+                    renderHouseMetaSettings();
                 }
             }, function () {});
         }
@@ -3784,8 +5480,11 @@
         function simpanPengaturanAdmin(e) {
             if (e) e.preventDefault();
             syncSettingsPetugasFromDOM();
+            syncSettingsBlokFromDOM();
+            syncHouseMetaFromDOM();
 
             const newAdminPin = document.getElementById('setAdminPin').value.trim();
+            const jamBatasInput = document.getElementById('setJamBatasInput').value || '21:00';
             const currentAdminPin = sessionStorage.getItem('jimpitan_admin_pin') || ADMIN_PIN;
             const validPetugas = settingsEditPetugas.filter(function (p) { return p.nama && p.pin; });
             if (validPetugas.length === 0) {
@@ -3793,28 +5492,15 @@
                 return;
             }
 
-            const newHouseConfig = {};
-            document.querySelectorAll('#settingsBlokList input[data-b-key]').forEach(function (inp) {
-                const b = inp.getAttribute('data-b-key');
-                const f = inp.getAttribute('data-b-field');
-                if (!newHouseConfig[b]) newHouseConfig[b] = { max: 1, kosong: [], gabung: [] };
-                if (f === 'max') {
-                    newHouseConfig[b].max = Math.max(1, parseInt(inp.value, 10) || 1);
-                } else if (f === 'kosong') {
-                    newHouseConfig[b].kosong = inp.value.split(',')
-                        .map(function (s) { return parseInt(s.trim(), 10); })
-                        .filter(function (n) { return !isNaN(n) && n > 0; });
-                } else if (f === 'gabung') {
-                    newHouseConfig[b].gabung = inp.value.split(',')
-                        .map(function (s) { return s.trim(); })
-                        .filter(Boolean)
-                        .map(function (label) {
-                            const nums = label.split('-').map(function (x) { return parseInt(x.trim(), 10); }).filter(function (n) { return !isNaN(n); });
-                            return nums.length >= 2 ? { label: label, ids: nums } : null;
-                        })
-                        .filter(Boolean);
-                }
-            });
+            const newTargetKas = {
+                judul: document.getElementById('setTargetJudul').value.trim() || 'Kas Acara RT 24',
+                nominal: parseInt(document.getElementById('setTargetNominal').value, 10) || 0
+            };
+            const newQrisConfig = {
+                merchantName: document.getElementById('setQrisMerchant').value.trim() || 'Kas Jimpitan RT 24',
+                noWaBendahara: document.getElementById('setQrisWaBendahara').value.trim(),
+                imageUrl: document.getElementById('setQrisImageUrl').value.trim()
+            };
 
             const btn = document.getElementById('btnSimpanPengaturan');
             btn.innerText = 'Menyimpan...';
@@ -3824,7 +5510,11 @@
                 currentAdminPin: currentAdminPin,
                 adminPin: newAdminPin,
                 petugasList: validPetugas,
-                houseConfig: newHouseConfig
+                houseConfig: settingsHouseCfgCache,
+                houseMeta: settingsHouseMetaCache,
+                targetKas: newTargetKas,
+                qrisConfig: newQrisConfig,
+                jamBatasInput: jamBatasInput
             }, function (res) {
                 btn.innerText = 'Simpan Pengaturan';
                 btn.disabled = false;
@@ -3835,6 +5525,7 @@
                 sessionStorage.setItem('jimpitan_admin_pin', newAdminPin);
                 if (res && res.appConfig) applyAppConfig(res.appConfig);
                 renderHouseCards();
+                loadDashboard();
                 tutupModalPengaturan();
                 alert(res && res.message ? res.message : 'Pengaturan berhasil disimpan.');
             }, function () {
@@ -3930,26 +5621,48 @@
             });
         }
 
+        function getFilteredRiwayatRows() {
+            const filterTgl = document.getElementById('filterTglRiwayat') ? document.getElementById('filterTglRiwayat').value : '';
+            const filterBlok = document.getElementById('filterBlokRiwayat') ? document.getElementById('filterBlokRiwayat').value : '';
+            const filterStatus = document.getElementById('filterStatusRiwayat') ? document.getElementById('filterStatusRiwayat').value : '';
+            const filterSearch = document.getElementById('filterSearchRiwayat') ? document.getElementById('filterSearchRiwayat').value.trim().toLowerCase() : '';
+
+            return (memoriRiwayatPetugas || []).filter(function (r) {
+                if (filterTgl && (r.tanggal || '').substring(0, 10) !== filterTgl) return false;
+                const blokClean = (r.blok || '').toString().trim().toUpperCase();
+                if (filterBlok && blokClean !== filterBlok) return false;
+                if (filterStatus && (r.status || '') !== filterStatus) return false;
+                if (filterSearch) {
+                    const noClean = normalizeNoRumahClient(r.noRumah, blokClean);
+                    const hay = ('blok ' + blokClean + ' no ' + noClean + ' ' + (r.catatan || '') + ' ' + (r.jenisIuran || '') + ' ' + (r.petugas || '')).toLowerCase();
+                    if (hay.indexOf(filterSearch) === -1) return false;
+                }
+                return true;
+            });
+        }
+
+        function renderFilteredRiwayat() {
+            renderRiwayatPetugas();
+        }
+
         function renderRiwayatPetugas() {
             const tbody = document.getElementById('tblRiwayatPetugas');
             const countInfo = document.getElementById('riwayatCountInfo');
             const filterTgl = document.getElementById('filterTglRiwayat').value;
-            const filtered = filterTgl
-                ? memoriRiwayatPetugas.filter(function (r) { return (r.tanggal || '').substring(0, 10) === filterTgl; })
-                : memoriRiwayatPetugas;
+            const filtered = getFilteredRiwayatRows();
 
             if (countInfo) {
                 if (filtered.length > 0) {
                     countInfo.innerText = filterTgl
-                        ? ('Menampilkan seluruh ' + filtered.length + ' entri pada ' + formatTanggalID(filterTgl))
-                        : ('Menampilkan ' + filtered.length + ' dari ' + Math.max(riwayatTotal, filtered.length) + ' entri');
+                        ? ('Menampilkan ' + filtered.length + ' entri pada ' + formatTanggalID(filterTgl))
+                        : ('Menampilkan ' + filtered.length + ' dari ' + Math.max(riwayatTotal, memoriRiwayatPetugas.length) + ' entri');
                 } else {
                     countInfo.innerText = '';
                 }
             }
 
             if (filtered.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Tidak ada data pada tanggal ini.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Tidak ada data sesuai filter.</td></tr>';
                 return;
             }
             let html = '';
@@ -3960,15 +5673,89 @@
                 const tglLabel = formatTanggalID(r.tanggal);
                 const safeStatus = (r.status || '').replace(/'/g, "\\'");
                 const safeRumah = rumah.replace(/'/g, "\\'");
+                const safeCatatan = (r.catatan || '').replace(/'/g, "\\'");
+                const subNote = (r.catatan ? ('<div style="font-size:10px; color:var(--text-muted);">📝 ' + escapeHtml(r.catatan) + '</div>') : '') +
+                    (r.jenisIuran && r.jenisIuran !== 'Jimpitan' ? ('<div style="font-size:10px; color:var(--primary);">📦 ' + escapeHtml(r.jenisIuran) + '</div>') : '');
                 html += '<tr>' +
                     '<td>' + escapeHtml(tglLabel) + '</td>' +
-                    '<td>' + escapeHtml(rumah) + '</td>' +
+                    '<td style="white-space:normal;">' + escapeHtml(rumah) + subNote + '</td>' +
                     '<td>' + escapeHtml(r.status) + '</td>' +
                     '<td>Rp ' + Number(r.nominal).toLocaleString('id-ID') + '</td>' +
-                    '<td><button type="button" class="btn-table-detail" onclick="bukaEditTrx(' + r.rowIndex + ', \'' + safeRumah + '\', \'' + escapeHtml(r.tanggal) + '\', \'' + safeStatus + '\', ' + r.nominal + ')">Edit</button></td>' +
+                    '<td><button type="button" class="btn-table-detail" onclick="bukaEditTrx(' + r.rowIndex + ', \'' + safeRumah + '\', \'' + escapeHtml(r.tanggal) + '\', \'' + safeStatus + '\', ' + r.nominal + ', \'' + safeCatatan + '\')">Edit</button></td>' +
                     '</tr>';
             });
             tbody.innerHTML = html;
+        }
+
+        function exportRiwayatExcel() {
+            const rows = getFilteredRiwayatRows();
+            if (rows.length === 0) {
+                alert('Tidak ada data riwayat untuk diekspor.');
+                return;
+            }
+            let table = '<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body><table border="1">' +
+                '<tr><th>Tanggal</th><th>Petugas</th><th>Blok</th><th>No. Rumah</th><th>Jenis Iuran</th><th>Status</th><th>Nominal</th><th>Catatan</th></tr>';
+            rows.forEach(function (r) {
+                const blokClean = (r.blok || '').toString().trim().toUpperCase();
+                const noClean = normalizeNoRumahClient(r.noRumah, blokClean);
+                table += '<tr>' +
+                    '<td>' + escapeHtml(formatTanggalID(r.tanggal)) + '</td>' +
+                    '<td>' + escapeHtml(r.petugas || '') + '</td>' +
+                    '<td>' + escapeHtml(blokClean) + '</td>' +
+                    '<td style="mso-number-format:\'\\@\';">' + escapeHtml(noClean) + '</td>' +
+                    '<td>' + escapeHtml(r.jenisIuran || 'Jimpitan') + '</td>' +
+                    '<td>' + escapeHtml(r.status || '') + '</td>' +
+                    '<td>' + Number(r.nominal || 0) + '</td>' +
+                    '<td>' + escapeHtml(r.catatan || '') + '</td>' +
+                    '</tr>';
+            });
+            table += '</table></body></html>';
+            const blob = new Blob(['\uFEFF' + table], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'Riwayat_Jimpitan_RT24_' + getLocalDateStr() + '.xls';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        function cetakRiwayatPDF() {
+            const rows = getFilteredRiwayatRows();
+            if (rows.length === 0) {
+                alert('Tidak ada data riwayat untuk dicetak.');
+                return;
+            }
+            let totalNominal = 0;
+            let bodyHtml = '';
+            rows.forEach(function (r) {
+                const blokClean = (r.blok || '').toString().trim().toUpperCase();
+                const noClean = normalizeNoRumahClient(r.noRumah, blokClean);
+                totalNominal += Number(r.nominal || 0);
+                bodyHtml += '<tr>' +
+                    '<td>' + escapeHtml(formatTanggalID(r.tanggal)) + '</td>' +
+                    '<td>Blok ' + escapeHtml(blokClean) + ' No. ' + escapeHtml(noClean) + '</td>' +
+                    '<td>' + escapeHtml(r.petugas || '-') + '</td>' +
+                    '<td>' + escapeHtml(r.jenisIuran || 'Jimpitan') + '</td>' +
+                    '<td>' + escapeHtml(r.status || '-') + '</td>' +
+                    '<td>Rp ' + Number(r.nominal || 0).toLocaleString('id-ID') + '</td>' +
+                    '<td>' + escapeHtml(r.catatan || '-') + '</td>' +
+                    '</tr>';
+            });
+            const win = window.open('', '_blank');
+            if (!win) {
+                alert('Pop-up diblokir browser. Izinkan pop-up untuk mencetak PDF.');
+                return;
+            }
+            win.document.write('<html><head><title>Laporan Riwayat Jimpitan RT 24</title>' +
+                '<style>body{font-family:Arial,sans-serif;font-size:12px;padding:16px;}h2{margin:0 0 6px;}table{width:100%;border-collapse:collapse;margin-top:12px;}th,td{border:1px solid #333;padding:6px;text-align:left;}th{background:#EAF6F1;}</style>' +
+                '</head><body><h2>Laporan Riwayat Jimpitan RT 24</h2>' +
+                '<div>Dicetak: ' + escapeHtml(formatTanggalID(getLocalDateStr())) + ' • Total entri: ' + rows.length + ' • Total nominal: Rp ' + totalNominal.toLocaleString('id-ID') + '</div>' +
+                '<table><thead><tr><th>Tanggal</th><th>Rumah</th><th>Petugas</th><th>Jenis</th><th>Status</th><th>Nominal</th><th>Catatan</th></tr></thead><tbody>' +
+                bodyHtml + '</tbody></table></body></html>');
+            win.document.close();
+            setTimeout(function () { win.print(); }, 300);
         }
 
         function onEditStatusChange() {
@@ -3981,11 +5768,13 @@
             }
         }
 
-        function bukaEditTrx(rowIndex, rumah, tanggal, status, nominal) {
+        function bukaEditTrx(rowIndex, rumah, tanggal, status, nominal, catatan) {
             document.getElementById('editRowIndex').value = rowIndex;
             document.getElementById('editTrxInfo').innerText = rumah + ' • ' + formatTanggalID(tanggal);
             document.getElementById('editTrxStatus').value = status || 'Bayar';
             document.getElementById('editTrxNominal').value = nominal;
+            const catEl = document.getElementById('editTrxCatatan');
+            if (catEl) catEl.value = catatan || '';
             document.getElementById('modalEditTrx').style.display = 'flex';
         }
 
@@ -3997,10 +5786,12 @@
             const btn = document.getElementById('btnSimpanEdit');
             btn.innerText = 'Menyimpan...';
             btn.disabled = true;
+            const catEl = document.getElementById('editTrxCatatan');
             const payload = {
                 rowIndex: document.getElementById('editRowIndex').value,
                 status: document.getElementById('editTrxStatus').value,
-                nominal: document.getElementById('editTrxNominal').value
+                nominal: document.getElementById('editTrxNominal').value,
+                catatan: catEl ? catEl.value.trim() : ''
             };
             callGAS('updateTransaksi', payload, function (res) {
                 btn.innerText = 'Simpan';
@@ -4012,7 +5803,7 @@
                 tutupEditTrx();
                 loadRiwayatPetugas();
                 loadDashboard();
-            }, function (err) {
+            }, function () {
                 btn.innerText = 'Simpan';
                 btn.disabled = false;
                 alert('Gagal menyimpan perubahan.');
@@ -4020,8 +5811,26 @@
         }
 
         (function initAuth() {
-            const savedRole = sessionStorage.getItem('jimpitan_role');
-            const savedPetugas = sessionStorage.getItem('jimpitan_petugas') || '';
+            syncThemeUI();
+            let savedRole = sessionStorage.getItem('jimpitan_role');
+            let savedPetugas = sessionStorage.getItem('jimpitan_petugas') || '';
+            if (!savedRole) {
+                try {
+                    if (typeof localStorage !== 'undefined') {
+                        const remRaw = localStorage.getItem(REMEMBER_AUTH_KEY);
+                        if (remRaw) {
+                            const rem = JSON.parse(remRaw);
+                            if (rem && (rem.role === 'admin' || rem.role === 'petugas')) {
+                                savedRole = rem.role;
+                                savedPetugas = rem.petugasName || '';
+                                sessionStorage.setItem('jimpitan_role', savedRole);
+                                if (savedRole === 'admin' && rem.adminPin) sessionStorage.setItem('jimpitan_admin_pin', rem.adminPin);
+                                if (savedPetugas) sessionStorage.setItem('jimpitan_petugas', savedPetugas);
+                            }
+                        }
+                    }
+                } catch (e) {}
+            }
             if (savedRole === 'admin' || savedRole === 'petugas') {
                 applyRoleUI(savedRole, savedPetugas);
             } else {
