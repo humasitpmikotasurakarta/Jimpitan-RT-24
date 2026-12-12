@@ -16,6 +16,8 @@ function doGet(e) {
       );
     } else if (action === "getCekWargaData") {
       result = getCekWargaData(e.parameter.blok || "", e.parameter.noRumah || "");
+    } else if (action === "getTransparansiKas") {
+      result = getTransparansiKas();
     }
     return ContentService.createTextOutput(JSON.stringify(result))
       .setMimeType(ContentService.MimeType.JSON);
@@ -35,6 +37,8 @@ function doPost(e) {
       result = verifyLogin(body.data);
     } else if (body.action === "simpanJimpitan") {
       result = simpanJimpitan(body.data);
+    } else if (body.action === "batalkanSimpanTerakhir") {
+      result = batalkanSimpanTerakhir(body.data);
     } else if (body.action === "lunasiTagihan") {
       result = lunasiTagihan(body.data);
     } else if (body.action === "simpanPengeluaran") {
@@ -62,7 +66,7 @@ function getSheetSafe(ss, sheetName) {
   if (!sheet) {
     sheet = ss.insertSheet(sheetName);
     if (sheetName === "Transaksi") {
-      sheet.appendRow(["Timestamp", "Petugas", "Blok", "NoRumah", "Tanggal", "Nominal", "Tipe", "Status"]);
+      sheet.appendRow(["Timestamp", "Petugas", "Blok", "NoRumah", "Tanggal", "Nominal", "Tipe", "Status", "Catatan", "JenisIuran"]);
     } else if (sheetName === "Tagihan") {
       sheet.appendRow(["Blok", "NoRumah", "Bulan", "Nominal", "Status"]);
     } else if (sheetName === "BulananLunas") {
@@ -89,6 +93,19 @@ const DEFAULT_HOUSE_CONFIG = {
   N: { max: 15, kosong: [8, 11], gabung: [] },
   O: { max: 13, kosong: [], gabung: [{ label: "5-6", ids: [5, 6] }, { label: "11-12", ids: [11, 12] }] }
 };
+const DEFAULT_TARGET_KAS = { judul: "Target Kas RT 24", nominal: 2000000 };
+const DEFAULT_QRIS_CONFIG = { merchantName: "Kas Jimpitan RT 24", imageUrl: "", noWaBendahara: "" };
+const DEFAULT_JAM_BATAS = "21:00";
+
+function parseJsonSafe(raw, fallback) {
+  if (!raw) return fallback;
+  try {
+    const parsed = JSON.parse(raw);
+    return (parsed !== null && parsed !== undefined) ? parsed : fallback;
+  } catch (e) {
+    return fallback;
+  }
+}
 
 function getPengaturanData(ss) {
   const sheet = getSheetSafe(ss, "Pengaturan");
@@ -99,47 +116,43 @@ function getPengaturanData(ss) {
     if (k) map[k] = rows[i][1];
   }
 
-  let dirty = false;
   if (!map.PIN_ADMIN) {
     map.PIN_ADMIN = DEFAULT_ADMIN_PIN;
     sheet.appendRow(["PIN_ADMIN", DEFAULT_ADMIN_PIN]);
-    dirty = true;
   }
   if (!map.PETUGAS_LIST) {
     map.PETUGAS_LIST = JSON.stringify(DEFAULT_PETUGAS_LIST);
     sheet.appendRow(["PETUGAS_LIST", map.PETUGAS_LIST]);
-    dirty = true;
   }
   if (!map.HOUSE_CONFIG) {
     map.HOUSE_CONFIG = JSON.stringify(DEFAULT_HOUSE_CONFIG);
     sheet.appendRow(["HOUSE_CONFIG", map.HOUSE_CONFIG]);
-    dirty = true;
   }
 
-  let petugasList = DEFAULT_PETUGAS_LIST;
-  try {
-    const parsed = JSON.parse(map.PETUGAS_LIST);
-    if (Array.isArray(parsed) && parsed.length > 0) petugasList = parsed;
-  } catch (e) {}
-
-  let houseConfig = DEFAULT_HOUSE_CONFIG;
-  try {
-    const parsedCfg = JSON.parse(map.HOUSE_CONFIG);
-    if (parsedCfg && typeof parsedCfg === "object" && Object.keys(parsedCfg).length > 0) {
-      houseConfig = parsedCfg;
-    }
-  } catch (e) {}
+  const parsedPetugas = parseJsonSafe(map.PETUGAS_LIST, DEFAULT_PETUGAS_LIST);
+  const parsedHouse = parseJsonSafe(map.HOUSE_CONFIG, DEFAULT_HOUSE_CONFIG);
+  const parsedMeta = parseJsonSafe(map.HOUSE_META, {});
+  const parsedTarget = parseJsonSafe(map.TARGET_KAS, DEFAULT_TARGET_KAS);
+  const parsedQris = parseJsonSafe(map.QRIS_CONFIG, DEFAULT_QRIS_CONFIG);
 
   return {
     adminPin: (map.PIN_ADMIN || DEFAULT_ADMIN_PIN).toString().trim(),
-    petugasList: petugasList,
-    houseConfig: houseConfig
+    petugasList: (Array.isArray(parsedPetugas) && parsedPetugas.length > 0) ? parsedPetugas : DEFAULT_PETUGAS_LIST,
+    houseConfig: (parsedHouse && typeof parsedHouse === "object" && Object.keys(parsedHouse).length > 0) ? parsedHouse : DEFAULT_HOUSE_CONFIG,
+    houseMeta: (parsedMeta && typeof parsedMeta === "object") ? parsedMeta : {},
+    targetKas: (parsedTarget && typeof parsedTarget === "object") ? parsedTarget : DEFAULT_TARGET_KAS,
+    qrisConfig: (parsedQris && typeof parsedQris === "object") ? parsedQris : DEFAULT_QRIS_CONFIG,
+    jamBatasInput: (map.JAM_BATAS || DEFAULT_JAM_BATAS).toString().trim()
   };
 }
 
 function getPublicConfig(settings) {
   return {
     houseConfig: settings.houseConfig,
+    houseMeta: settings.houseMeta || {},
+    targetKas: settings.targetKas || DEFAULT_TARGET_KAS,
+    qrisConfig: settings.qrisConfig || DEFAULT_QRIS_CONFIG,
+    jamBatasInput: settings.jamBatasInput || DEFAULT_JAM_BATAS,
     petugasList: (settings.petugasList || []).map(function(p) {
       return {
         nama: p.nama,
@@ -213,6 +226,7 @@ function simpanJimpitan(data) {
   const settings = getPengaturanData(ss);
   const houseConfig = settings.houseConfig || DEFAULT_HOUSE_CONFIG;
   const timestamp = new Date();
+  const batchToken = "B" + timestamp.getTime();
 
   try {
     if (Array.isArray(data)) {
@@ -226,23 +240,39 @@ function simpanJimpitan(data) {
         const rNo = normalizeNoRumah(existingData[i][3], rBlok, houseConfig);
         existingHarianMap[rTgl + "_" + rBlok + "_" + rNo] = {
           rowIndex: i + 1,
-          status: (existingData[i][7] || "").toString().trim()
+          status: (existingData[i][7] || "").toString().trim(),
+          oldRow: [
+            existingData[i][0],
+            existingData[i][1],
+            existingData[i][2],
+            existingData[i][3],
+            existingData[i][4],
+            existingData[i][5],
+            existingData[i][6],
+            existingData[i][7],
+            existingData[i][8] || "",
+            existingData[i][9] || "Jimpitan"
+          ]
         };
       }
 
       let insertedCount = 0;
       let updatedCount = 0;
+      const insertedRows = [];
+      const updatedRows = [];
 
       data.forEach(function(item) {
         const cleanBlok = (item.blok || "").toString().trim().toUpperCase();
         const cleanNo = normalizeNoRumah(item.noRumah, cleanBlok, houseConfig);
         const sheetNo = formatNoRumahForSheet(cleanNo);
         const cleanTgl = (item.tanggal || "").toString().substring(0, 10);
+        const catatan = (item.catatan || "").toString().trim();
+        const jenisIuran = (item.jenisIuran || "Jimpitan").toString().trim();
         const key = cleanTgl + "_" + cleanBlok + "_" + cleanNo;
-        const existing = existingHarianMap[key];
+        const existing = (jenisIuran === "Jimpitan") ? existingHarianMap[key] : null;
 
         if (existing) {
-          sheetTrx.getRange(existing.rowIndex, 1, 1, 8).setValues([[
+          sheetTrx.getRange(existing.rowIndex, 1, 1, 10).setValues([[
             timestamp,
             item.petugas,
             cleanBlok,
@@ -250,14 +280,29 @@ function simpanJimpitan(data) {
             cleanTgl,
             parseInt(item.nominal, 10) || 0,
             item.tipe,
-            item.status
+            item.status,
+            catatan,
+            jenisIuran
           ]]);
           syncTagihanForHarianChange(sheetTagihan, cleanBlok, cleanNo, cleanTgl, existing.status, item.status, houseConfig);
+          updatedRows.push({
+            rowIndex: existing.rowIndex,
+            oldRow: existing.oldRow,
+            newStatus: item.status
+          });
           existing.status = item.status;
           updatedCount++;
         } else {
-          sheetTrx.appendRow([timestamp, item.petugas, cleanBlok, sheetNo, cleanTgl, parseInt(item.nominal, 10) || 0, item.tipe, item.status]);
-          if (item.status === "Kosong") {
+          sheetTrx.appendRow([timestamp, item.petugas, cleanBlok, sheetNo, cleanTgl, parseInt(item.nominal, 10) || 0, item.tipe, item.status, catatan, jenisIuran]);
+          const newRowIdx = sheetTrx.getLastRow();
+          insertedRows.push({
+            rowIndex: newRowIdx,
+            blok: cleanBlok,
+            noRumah: cleanNo,
+            tanggal: cleanTgl,
+            status: item.status
+          });
+          if (item.status === "Kosong" && jenisIuran === "Jimpitan") {
             const bulanTagihan = "'" + cleanTgl.substring(0, 7);
             sheetTagihan.appendRow([cleanBlok, sheetNo, bulanTagihan, 500, "Unpaid"]);
           }
@@ -271,25 +316,34 @@ function simpanJimpitan(data) {
           ? ("Data tersimpan (" + insertedCount + " baru, " + updatedCount + " diperbarui)!")
           : "Data berhasil disimpan!",
         insertedCount: insertedCount,
-        updatedCount: updatedCount
+        updatedCount: updatedCount,
+        undoPayload: {
+          batchToken: batchToken,
+          insertedRows: insertedRows,
+          updatedRows: updatedRows
+        }
       };
     } else {
       const cleanBlok = (data.blok || "").toString().trim().toUpperCase();
       const cleanNo = normalizeNoRumah(data.noRumah, cleanBlok, houseConfig);
       const sheetNo = formatNoRumahForSheet(cleanNo);
+      const catatan = (data.catatan || "").toString().trim();
+      const jenisIuran = (data.jenisIuran || "Jimpitan").toString().trim();
 
-      sheetTrx.appendRow([timestamp, data.petugas, cleanBlok, sheetNo, data.tanggal, parseInt(data.nominal, 10), data.tipe, data.status]);
-      sheetLunas.appendRow(["'" + data.tanggal, cleanBlok, sheetNo]);
+      sheetTrx.appendRow([timestamp, data.petugas, cleanBlok, sheetNo, data.tanggal, parseInt(data.nominal, 10) || 0, data.tipe, data.status, catatan, jenisIuran]);
+      if (jenisIuran === "Jimpitan" && data.tipe === "Bulanan") {
+        sheetLunas.appendRow(["'" + data.tanggal, cleanBlok, sheetNo]);
 
-      const dataTagihan = sheetTagihan.getDataRange().getValues();
-      for (let i = dataTagihan.length - 1; i >= 1; i--) {
-        let tBlok = (dataTagihan[i][0] || "").toString().trim().toUpperCase();
-        let tNo = normalizeNoRumah(dataTagihan[i][1], tBlok, houseConfig);
-        let tStatus = (dataTagihan[i][4] || "").toString().trim();
-        let tBulan = normalizeTanggalStr(dataTagihan[i][2], null).substring(0, 7);
+        const dataTagihan = sheetTagihan.getDataRange().getValues();
+        for (let i = dataTagihan.length - 1; i >= 1; i--) {
+          let tBlok = (dataTagihan[i][0] || "").toString().trim().toUpperCase();
+          let tNo = normalizeNoRumah(dataTagihan[i][1], tBlok, houseConfig);
+          let tStatus = (dataTagihan[i][4] || "").toString().trim();
+          let tBulan = normalizeTanggalStr(dataTagihan[i][2], null).substring(0, 7);
 
-        if (tBlok === cleanBlok && tNo === cleanNo && tBulan === data.tanggal && tStatus === "Unpaid") {
-          sheetTagihan.getRange(i + 1, 5).setValue("Paid");
+          if (tBlok === cleanBlok && tNo === cleanNo && tBulan === data.tanggal && tStatus === "Unpaid") {
+            sheetTagihan.getRange(i + 1, 5).setValue("Paid");
+          }
         }
       }
       return { status: "success", message: "Data berhasil disimpan!" };
@@ -297,6 +351,62 @@ function simpanJimpitan(data) {
   } catch (error) {
     return { status: "error", message: error.toString() };
   }
+}
+
+function batalkanSimpanTerakhir(data) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheetTrx = getSheetSafe(ss, "Transaksi");
+  const sheetTagihan = getSheetSafe(ss, "Tagihan");
+  const settings = getPengaturanData(ss);
+  const houseConfig = settings.houseConfig || DEFAULT_HOUSE_CONFIG;
+
+  const insertedRows = (data && Array.isArray(data.insertedRows)) ? data.insertedRows.slice() : [];
+  const updatedRows = (data && Array.isArray(data.updatedRows)) ? data.updatedRows.slice() : [];
+
+  if (insertedRows.length === 0 && updatedRows.length === 0) {
+    return { status: "error", message: "Tidak ada data simpan terakhir untuk dibatalkan." };
+  }
+
+  let revertedCount = 0;
+
+  // 1. Restore updated rows
+  updatedRows.forEach(function(u) {
+    const rIdx = Number(u.rowIndex);
+    if (!rIdx || rIdx < 2 || rIdx > sheetTrx.getLastRow() || !Array.isArray(u.oldRow)) return;
+    const oldVals = u.oldRow.slice(0, 10);
+    while (oldVals.length < 10) oldVals.push("");
+    sheetTrx.getRange(rIdx, 1, 1, 10).setValues([oldVals]);
+    const oldStatus = (oldVals[7] || "").toString().trim();
+    const blok = (oldVals[2] || "").toString().trim().toUpperCase();
+    const noRumah = normalizeNoRumah(oldVals[3], blok, houseConfig);
+    const tglStr = normalizeTanggalStr(oldVals[4], oldVals[0]);
+    if (u.newStatus && u.newStatus !== oldStatus) {
+      syncTagihanForHarianChange(sheetTagihan, blok, noRumah, tglStr, u.newStatus, oldStatus, houseConfig);
+    }
+    revertedCount++;
+  });
+
+  // 2. Delete inserted rows in descending rowIndex order after verifying blok/noRumah match
+  insertedRows.sort(function(a, b) { return Number(b.rowIndex) - Number(a.rowIndex); });
+  insertedRows.forEach(function(ins) {
+    const rIdx = Number(ins.rowIndex);
+    if (!rIdx || rIdx < 2 || rIdx > sheetTrx.getLastRow()) return;
+    const rowVals = sheetTrx.getRange(rIdx, 1, 1, 8).getValues()[0];
+    const rBlok = (rowVals[2] || "").toString().trim().toUpperCase();
+    const rNo = normalizeNoRumah(rowVals[3], rBlok, houseConfig);
+    if (rBlok === (ins.blok || "").toUpperCase() && rNo === (ins.noRumah || "")) {
+      if ((rowVals[7] || "").toString().trim() === "Kosong") {
+        syncTagihanForHarianChange(sheetTagihan, rBlok, rNo, ins.tanggal, "Kosong", "Bayar", houseConfig);
+      }
+      sheetTrx.deleteRow(rIdx);
+      revertedCount++;
+    }
+  });
+
+  return {
+    status: "success",
+    message: "Berhasil membatalkan " + revertedCount + " entri dari penyimpanan terakhir."
+  };
 }
 
 function lunasiTagihan(data) {
@@ -420,6 +530,18 @@ function saveAdminSettings(data) {
   if (data.houseConfig && typeof data.houseConfig === "object") {
     upsertPengaturanKey(sheet, "HOUSE_CONFIG", JSON.stringify(data.houseConfig));
   }
+  if (data.houseMeta && typeof data.houseMeta === "object") {
+    upsertPengaturanKey(sheet, "HOUSE_META", JSON.stringify(data.houseMeta));
+  }
+  if (data.targetKas && typeof data.targetKas === "object") {
+    upsertPengaturanKey(sheet, "TARGET_KAS", JSON.stringify(data.targetKas));
+  }
+  if (data.qrisConfig && typeof data.qrisConfig === "object") {
+    upsertPengaturanKey(sheet, "QRIS_CONFIG", JSON.stringify(data.qrisConfig));
+  }
+  if (data.jamBatasInput) {
+    upsertPengaturanKey(sheet, "JAM_BATAS", data.jamBatasInput.toString().trim());
+  }
 
   const updated = getPengaturanData(ss);
   return {
@@ -493,9 +615,10 @@ function isHouseKosongPermanen(blok, noRumah, houseConfig) {
  * Reconciles unpaid daily arrears directly from Transaksi (deduplicated per date/house),
  * excluding Kosong Permanen and Lunas Bulanan, and subtracting Pelunasan payments.
  */
-function computeTagihanSummary(dataTrx, dataLunas, houseConfig) {
+function computeTagihanSummary(dataTrx, dataLunas, houseConfig, houseMeta) {
   const lunasSet = {};
   const daftarLunas = [];
+  const metaMap = houseMeta || {};
 
   if (dataLunas && dataLunas.length > 1) {
     for (let i = 1; i < dataLunas.length; i++) {
@@ -510,7 +633,6 @@ function computeTagihanSummary(dataTrx, dataLunas, houseConfig) {
     }
   }
 
-  // Also include Bulanan entries directly from Transaksi so BulananLunas & Transaksi stay reconciled
   const latestHarianByDayHouse = {};
   const pelunasanByHouse = {};
 
@@ -518,6 +640,9 @@ function computeTagihanSummary(dataTrx, dataLunas, houseConfig) {
     for (let i = 1; i < dataTrx.length; i++) {
       const row = dataTrx[i];
       const tipe = (row[6] || "Harian").toString().trim();
+      const jenisIuran = (row[9] || "Jimpitan").toString().trim();
+      if (jenisIuran !== "Jimpitan") continue;
+
       const blok = (row[2] || "").toString().trim().toUpperCase();
       const noRumah = normalizeNoRumah(row[3], blok, houseConfig);
       const tglStr = normalizeTanggalStr(row[4], row[0]);
@@ -527,6 +652,7 @@ function computeTagihanSummary(dataTrx, dataLunas, houseConfig) {
       if (tipe === "Bulanan" && blok && noRumah && tglStr) {
         const blnKey = tglStr.substring(0, 7) + "_" + blok + "_" + noRumah;
         lunasSet[blnKey] = true;
+        if (daftarLunas.indexOf(blnKey) === -1) daftarLunas.push(blnKey);
       } else if (tipe === "Harian" && blok && noRumah && tglStr.length >= 10) {
         const dayKey = tglStr.substring(0, 10) + "_" + blok + "_" + noRumah;
         latestHarianByDayHouse[dayKey] = {
@@ -543,24 +669,30 @@ function computeTagihanSummary(dataTrx, dataLunas, houseConfig) {
     }
   }
 
+  const allRoundsByHouse = {};
   const kosongByHouse = {};
   Object.keys(latestHarianByDayHouse).forEach(function(dayKey) {
     const entry = latestHarianByDayHouse[dayKey];
-    if (entry.status !== "Kosong") return;
     if (isHouseKosongPermanen(entry.blok, entry.noRumah, houseConfig)) return;
     if (lunasSet[entry.bulan + "_" + entry.blok + "_" + entry.noRumah]) return;
 
     const hKey = entry.blok + "_" + entry.noRumah;
+    if (!allRoundsByHouse[hKey]) allRoundsByHouse[hKey] = [];
+    allRoundsByHouse[hKey].push(entry);
+
+    if (entry.status !== "Kosong") return;
     if (!kosongByHouse[hKey]) {
-      kosongByHouse[hKey] = { blok: entry.blok, noRumah: entry.noRumah, nominal: 0, count: 0 };
+      kosongByHouse[hKey] = { blok: entry.blok, noRumah: entry.noRumah, nominal: 0, count: 0, dates: [] };
     }
     kosongByHouse[hKey].nominal += 500;
     kosongByHouse[hKey].count++;
+    kosongByHouse[hKey].dates.push(entry.tanggal);
   });
 
   let totalPiutang = 0;
   const tagihanPerRumah = {};
   const tagihanDetailPerRumah = {};
+  const tunggakanList = [];
 
   Object.keys(kosongByHouse).forEach(function(hKey) {
     const item = kosongByHouse[hKey];
@@ -568,21 +700,54 @@ function computeTagihanSummary(dataTrx, dataLunas, houseConfig) {
     const sisa = Math.max(0, item.nominal - paid);
     if (sisa > 0) {
       totalPiutang += sisa;
+      const sisaCount = Math.round(sisa / 500);
+      const rounds = (allRoundsByHouse[hKey] || []).slice().sort(function(a, b) {
+        return b.tanggal.localeCompare(a.tanggal);
+      });
+      let consecutive = 0;
+      for (let k = 0; k < rounds.length; k++) {
+        if (rounds[k].status === "Kosong") consecutive++;
+        else break;
+      }
+      consecutive = Math.min(consecutive, sisaCount);
+
+      const meta = metaMap[hKey] || {};
       const label = "Blok " + item.blok + " No. " + item.noRumah;
       tagihanPerRumah[label] = sisa;
       tagihanDetailPerRumah[label] = {
         blok: item.blok,
         noRumah: item.noRumah,
         total: sisa,
-        count: Math.round(sisa / 500)
+        count: sisaCount,
+        consecutiveDays: consecutive,
+        nama: meta.nama || "",
+        noWa: meta.noWa || ""
       };
+      tunggakanList.push({
+        blok: item.blok,
+        noRumah: item.noRumah,
+        label: label,
+        nama: meta.nama || "",
+        noWa: meta.noWa || "",
+        total: sisa,
+        count: sisaCount,
+        consecutiveDays: consecutive,
+        lastDate: rounds.length > 0 ? rounds[0].tanggal : ""
+      });
     }
+  });
+
+  tunggakanList.sort(function(a, b) {
+    if (b.consecutiveDays !== a.consecutiveDays) return b.consecutiveDays - a.consecutiveDays;
+    if (b.total !== a.total) return b.total - a.total;
+    return a.label.localeCompare(b.label);
   });
 
   return {
     totalPiutang: totalPiutang,
     tagihanPerRumah: tagihanPerRumah,
     tagihanDetailPerRumah: tagihanDetailPerRumah,
+    tunggakanList: tunggakanList,
     daftarLunas: daftarLunas,
     lunasSet: lunasSet
   };
@@ -658,7 +823,8 @@ function buildPetugasStats(dataTrx, namaPetugas, houseConfig) {
     const nominal = Number(row[5] || 0);
     const tipe = (row[6] || "Harian").toString().trim();
     const status = (row[7] || (nominal > 0 ? "Bayar" : "Kosong")).toString().trim();
-    if (tipe === "Pengeluaran") continue;
+    const jenisIuran = (row[9] || "Jimpitan").toString().trim();
+    if (tipe === "Pengeluaran" || jenisIuran !== "Jimpitan") continue;
 
     stats.totalNominalAll += nominal;
     stats.totalTrxAll++;
@@ -747,6 +913,8 @@ function buildPetugasStats(dataTrx, namaPetugas, houseConfig) {
       nominal: row[5],
       tipe: row[6],
       status: row[7],
+      catatan: (row[8] || "").toString().trim(),
+      jenisIuran: (row[9] || "Jimpitan").toString().trim(),
       tanggal: tanggalFormated
     });
   }
@@ -754,13 +922,45 @@ function buildPetugasStats(dataTrx, namaPetugas, houseConfig) {
   return stats;
 }
 
+function buildMonthlyTrendAndBreakdown(dataTrx) {
+  const trendMap = {};
+  const iuranBreakdown = {};
+
+  if (dataTrx && dataTrx.length > 1) {
+    for (let i = 1; i < dataTrx.length; i++) {
+      const row = dataTrx[i];
+      const nom = Number(row[5] || 0);
+      const tipe = (row[6] || "Harian").toString().trim();
+      const jenisIuran = (row[9] || "Jimpitan").toString().trim();
+      const tglStr = normalizeTanggalStr(row[4], row[0]);
+      const bln = tglStr.substring(0, 7);
+
+      if (bln && /^\d{4}-\d{2}$/.test(bln)) {
+        if (!trendMap[bln]) trendMap[bln] = { bulan: bln, masuk: 0, keluar: 0 };
+        if (tipe === "Pengeluaran") trendMap[bln].keluar += nom;
+        else trendMap[bln].masuk += nom;
+      }
+
+      if (tipe !== "Pengeluaran") {
+        iuranBreakdown[jenisIuran] = (iuranBreakdown[jenisIuran] || 0) + nom;
+      }
+    }
+  }
+
+  const monthlyTrend = Object.keys(trendMap).sort().slice(-6).map(function(k) {
+    return trendMap[k];
+  });
+
+  return { monthlyTrend: monthlyTrend, iuranBreakdown: iuranBreakdown };
+}
+
 function getDashboardData(namaPetugas) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheetTrx = getSheetSafe(ss, "Transaksi");
-  const sheetTagihan = getSheetSafe(ss, "Tagihan");
   const sheetLunas = getSheetSafe(ss, "BulananLunas");
   const settings = getPengaturanData(ss);
   const houseConfig = settings.houseConfig || DEFAULT_HOUSE_CONFIG;
+  const houseMeta = settings.houseMeta || {};
 
   const dataTrx = sheetTrx.getDataRange().getValues();
   const dataLunas = sheetLunas.getDataRange().getValues();
@@ -768,6 +968,9 @@ function getDashboardData(namaPetugas) {
   let totalPemasukan = 0;
   let totalPengeluaran = 0;
   let sudahInputHarian = {};
+  const lastRoundMap = {};
+  const petugasInputToday = {};
+  const todayStr = Utilities.formatDate(new Date(), "GMT+7", "yyyy-MM-dd");
 
   const cutoffDate = new Date();
   cutoffDate.setDate(cutoffDate.getDate() - 45);
@@ -777,27 +980,50 @@ function getDashboardData(namaPetugas) {
     for (let i = 1; i < dataTrx.length; i++) {
       const nom = Number(dataTrx[i][5] || 0);
       const tipeRow = (dataTrx[i][6] || "Harian").toString().trim();
+      const jenisIuran = (dataTrx[i][9] || "Jimpitan").toString().trim();
+      const rowPetugas = (dataTrx[i][1] || "").toString().trim();
+
       if (tipeRow === "Pengeluaran") {
         totalPengeluaran += nom;
       } else {
         totalPemasukan += nom;
       }
 
-      if (tipeRow === "Harian") {
+      if (tipeRow === "Harian" && jenisIuran === "Jimpitan") {
         const tglStr = normalizeTanggalStr(dataTrx[i][4], dataTrx[i][0]).substring(0, 10);
+        const rBlok = (dataTrx[i][2] || "").toString().trim().toUpperCase();
+        const rNo = normalizeNoRumah(dataTrx[i][3], rBlok, houseConfig);
+        const rStatus = (dataTrx[i][7] || (nom > 0 ? "Bayar" : "Kosong")).toString().trim();
+
+        if (tglStr === todayStr && rowPetugas) {
+          petugasInputToday[rowPetugas] = true;
+        }
         if (tglStr >= cutoffStr) {
-          const rBlok = (dataTrx[i][2] || "").toString().trim().toUpperCase();
-          const rNo = normalizeNoRumah(dataTrx[i][3], rBlok, houseConfig);
-          const rStatus = (dataTrx[i][7] || (nom > 0 ? "Bayar" : "Kosong")).toString().trim();
           if (!sudahInputHarian[tglStr]) sudahInputHarian[tglStr] = {};
           sudahInputHarian[tglStr][rBlok + "_" + rNo] = rStatus;
+        }
+        if (rBlok && rNo && tglStr.length >= 10) {
+          if (!lastRoundMap[rBlok] || tglStr > lastRoundMap[rBlok].tanggal) {
+            lastRoundMap[rBlok] = { tanggal: tglStr, statuses: {} };
+          }
+          if (tglStr === lastRoundMap[rBlok].tanggal) {
+            lastRoundMap[rBlok].statuses[rNo] = (rStatus === "Bayar") ? "bayar" : "kosong";
+          }
         }
       }
     }
   }
 
   const totalSaldo = totalPemasukan - totalPengeluaran;
-  const tagihanSummary = computeTagihanSummary(dataTrx, dataLunas, houseConfig);
+  const tagihanSummary = computeTagihanSummary(dataTrx, dataLunas, houseConfig, houseMeta);
+  const analytics = buildMonthlyTrendAndBreakdown(dataTrx);
+
+  const hariNames = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+  const hariIniNama = hariNames[new Date().getDay()];
+  const petugasBertugas = (settings.petugasList || []).filter(function(p) {
+    return (p.jadwalHari || "").toLowerCase().indexOf(hariIniNama.toLowerCase()) !== -1;
+  }).map(function(p) { return p.nama; });
+  const belumInputMalamIni = petugasBertugas.filter(function(nama) { return !petugasInputToday[nama]; });
 
   let history = [];
   if (dataTrx.length > 1) {
@@ -818,6 +1044,8 @@ function getDashboardData(namaPetugas) {
         nominal: dataTrx[i][5],
         tipe: dataTrx[i][6],
         status: dataTrx[i][7],
+        catatan: (dataTrx[i][8] || "").toString().trim(),
+        jenisIuran: (dataTrx[i][9] || "Jimpitan").toString().trim(),
         tanggal: tanggalFormated
       });
     }
@@ -831,11 +1059,54 @@ function getDashboardData(namaPetugas) {
     totalPemasukan: totalPemasukan,
     totalPengeluaran: totalPengeluaran,
     totalPiutang: tagihanSummary.totalPiutang,
+    tunggakanList: tagihanSummary.tunggakanList,
     history: history,
     daftarLunas: tagihanSummary.daftarLunas,
     sudahInputHarian: sudahInputHarian,
+    lastRoundPerBlok: lastRoundMap,
+    monthlyTrend: analytics.monthlyTrend,
+    iuranBreakdown: analytics.iuranBreakdown,
+    tonightDuty: {
+      hariIni: hariIniNama,
+      petugasBertugas: petugasBertugas,
+      belumInput: belumInputMalamIni
+    },
     petugasStats: petugasStats,
     appConfig: getPublicConfig(settings)
+  };
+}
+
+function getTransparansiKas() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheetTrx = getSheetSafe(ss, "Transaksi");
+  const sheetLunas = getSheetSafe(ss, "BulananLunas");
+  const settings = getPengaturanData(ss);
+  const houseConfig = settings.houseConfig || DEFAULT_HOUSE_CONFIG;
+
+  const dataTrx = sheetTrx.getDataRange().getValues();
+  const dataLunas = sheetLunas.getDataRange().getValues();
+
+  let totalPemasukan = 0;
+  let totalPengeluaran = 0;
+  for (let i = 1; i < dataTrx.length; i++) {
+    const nom = Number(dataTrx[i][5] || 0);
+    const tipe = (dataTrx[i][6] || "Harian").toString().trim();
+    if (tipe === "Pengeluaran") totalPengeluaran += nom;
+    else totalPemasukan += nom;
+  }
+
+  const tagihanSummary = computeTagihanSummary(dataTrx, dataLunas, houseConfig, {});
+  const analytics = buildMonthlyTrendAndBreakdown(dataTrx);
+
+  return {
+    status: "success",
+    totalSaldo: totalPemasukan - totalPengeluaran,
+    totalPemasukan: totalPemasukan,
+    totalPengeluaran: totalPengeluaran,
+    totalPiutangRT: tagihanSummary.totalPiutang,
+    targetKas: settings.targetKas || DEFAULT_TARGET_KAS,
+    monthlyTrend: analytics.monthlyTrend,
+    iuranBreakdown: analytics.iuranBreakdown
   };
 }
 
@@ -845,10 +1116,12 @@ function getLaporanData() {
   const sheetLunas = getSheetSafe(ss, "BulananLunas");
   const settings = getPengaturanData(ss);
   const houseConfig = settings.houseConfig || DEFAULT_HOUSE_CONFIG;
+  const houseMeta = settings.houseMeta || {};
 
   const dataTrx = sheetTrx.getDataRange().getValues();
   const dataLunas = sheetLunas.getDataRange().getValues();
-  const tagihanSummary = computeTagihanSummary(dataTrx, dataLunas, houseConfig);
+  const tagihanSummary = computeTagihanSummary(dataTrx, dataLunas, houseConfig, houseMeta);
+  const analytics = buildMonthlyTrendAndBreakdown(dataTrx);
 
   let rekapHarian = {};
   let rekapBulanan = {};
@@ -867,6 +1140,8 @@ function getLaporanData() {
       let nominal = Number(row[5] || 0);
       let tipe = row[6] ? row[6].toString().trim() : "Harian";
       let status = row[7] ? row[7].toString().trim() : "";
+      let catatan = (row[8] || "").toString().trim();
+      let jenisIuran = (row[9] || "Jimpitan").toString().trim();
 
       let normalizedDate = normalizeTanggalStr(valTanggal, ts);
       let tglLaporanStr = normalizedDate.length >= 10
@@ -877,7 +1152,7 @@ function getLaporanData() {
       if (!targetBln) targetBln = Utilities.formatDate(new Date(), "GMT+7", "yyyy-MM");
 
       if (!rekapBulanan[targetBln]) {
-        rekapBulanan[targetBln] = { harian: 0, bulanan: 0, pelunasan: 0, pengeluaran: 0, total: 0, rincianRumah: {}, matrix: {} };
+        rekapBulanan[targetBln] = { harian: 0, bulanan: 0, pelunasan: 0, pengeluaran: 0, total: 0, perIuran: {}, rincianRumah: {}, matrix: {} };
       }
 
       if (tipe === "Pengeluaran") {
@@ -895,6 +1170,12 @@ function getLaporanData() {
       }
 
       totalPemasukan += nominal;
+      rekapBulanan[targetBln].perIuran[jenisIuran] = (rekapBulanan[targetBln].perIuran[jenisIuran] || 0) + nominal;
+
+      if (jenisIuran !== "Jimpitan") {
+        rekapBulanan[targetBln].total += nominal;
+        continue;
+      }
 
       let dNum = 1;
       if (/^\d{4}-\d{2}-\d{2}/.test(normalizedDate)) {
@@ -917,7 +1198,8 @@ function getLaporanData() {
         rekapHarian[tglLaporanStr].rincian.push({
           rumah: rKey,
           status: status,
-          nominal: nominal
+          nominal: nominal,
+          catatan: catatan
         });
 
         if (status === "Bayar") {
@@ -952,10 +1234,13 @@ function getLaporanData() {
     totalKosongNominal: tagihanSummary.totalPiutang,
     tagihanPerRumah: tagihanSummary.tagihanPerRumah,
     tagihanDetailPerRumah: tagihanSummary.tagihanDetailPerRumah,
+    tunggakanList: tagihanSummary.tunggakanList,
     pengeluaranList: pengeluaranList,
     totalPemasukan: totalPemasukan,
     totalPengeluaran: totalPengeluaran,
     totalSaldo: totalPemasukan - totalPengeluaran,
+    monthlyTrend: analytics.monthlyTrend,
+    iuranBreakdown: analytics.iuranBreakdown,
     rekapHarian: rekapHarian,
     rekapBulanan: rekapBulanan
   };
@@ -1054,7 +1339,8 @@ function getRiwayatPetugas(namaPetugas, filterTanggal, limitParam, offsetParam, 
 
   const settings = getPengaturanData(ss);
   const houseConfig = settings.houseConfig || DEFAULT_HOUSE_CONFIG;
-  const rows = sheet.getRange(2, 1, lastRow - 1, 8).getValues();
+  const numCols = Math.max(8, Math.min(10, sheet.getLastColumn() || 8));
+  const rows = sheet.getRange(2, 1, lastRow - 1, numCols).getValues();
   const cleanFilterTgl = (filterTanggal || "").toString().trim().substring(0, 10);
   const offset = Math.max(0, parseInt(offsetParam, 10) || 0);
   // If filtering by a specific date, return ALL entries for that date (no 50-row cutoff!)
@@ -1083,7 +1369,9 @@ function getRiwayatPetugas(namaPetugas, filterTanggal, limitParam, offsetParam, 
       tanggal: tglStr,
       nominal: Number(r[5]) || 0,
       tipe: tipeRow,
-      status: (r[7] || "").toString().trim()
+      status: (r[7] || "").toString().trim(),
+      catatan: (r[8] || "").toString().trim(),
+      jenisIuran: (r[9] || "Jimpitan").toString().trim()
     });
   }
 
@@ -1122,6 +1410,9 @@ function updateTransaksi(data) {
   }
   sheet.getRange(rowIndex, 6).setValue(Number(data.nominal) || 0);
   sheet.getRange(rowIndex, 8).setValue(newStatus);
+  if (data.catatan !== undefined) {
+    sheet.getRange(rowIndex, 9).setValue((data.catatan || "").toString().trim());
+  }
 
   if (tipeRow === "Harian") {
     const tglStr = normalizeTanggalStr(existingRow[4], existingRow[0]);
