@@ -1371,7 +1371,8 @@
             for (let b in houseStatus) {
                 totalSemuaBlok += Object.keys(houseStatus[b]).length;
             }
-            document.getElementById("countHarian").innerText = totalSemuaBlok;
+            const countEl = document.getElementById("countHarian");
+            if (countEl) countEl.innerText = totalSemuaBlok;
         }
 
         function showSuccessModal(summaryData) {
@@ -1801,7 +1802,12 @@
             const namaPetugas = role === 'petugas' ? (sessionStorage.getItem('jimpitan_petugas') || '') : '';
 
             callGAS('getRiwayatPetugas', namaPetugas, function (rows) {
-                if (!rows || rows.length === 0) {
+                if (!Array.isArray(rows)) {
+                    const msg = (rows && rows.message) ? rows.message : 'Deploy ulang Web App GAS Anda (New version).';
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#DC2626;">' + msg + '</td></tr>';
+                    return;
+                }
+                if (rows.length === 0) {
                     tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Belum ada data yang diinput.</td></tr>';
                     return;
                 }
