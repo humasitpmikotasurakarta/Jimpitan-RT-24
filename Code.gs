@@ -6,6 +6,8 @@ function doGet(e) {
       result = getDashboardData();
     } else if (action === "getLaporanData") {
       result = getLaporanData();
+    } else if (action === "getRiwayatPetugas") {
+      result = getRiwayatPetugas(e.parameter.petugas || "");
     }
     return ContentService.createTextOutput(JSON.stringify(result))
       .setMimeType(ContentService.MimeType.JSON);
@@ -25,6 +27,8 @@ function doPost(e) {
       result = simpanJimpitan(body.data);
     } else if (body.action === "resetSemuaData") {
       result = resetSemuaData();
+    } else if (body.action === "updateTransaksi") {
+      result = updateTransaksi(body.data);
     }
   } catch (err) {
     result = { status: "error", message: err.toString() };
@@ -304,4 +308,44 @@ function resetSemuaData() {
     }
   });
   return { status: "success", message: "Semua data berhasil direset." };
+}
+
+function getRiwayatPetugas(namaPetugas) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = getSheetSafe(ss, "Transaksi");
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return [];
+
+  const rows = sheet.getRange(2, 1, lastRow - 1, 8).getValues();
+  const hasil = [];
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const r = rows[i];
+    const petugasRow = (r[1] || "").toString().trim();
+    if (!namaPetugas || petugasRow === namaPetugas) {
+      hasil.push({
+        rowIndex: i + 2,
+        petugas: petugasRow,
+        blok: (r[2] || "").toString(),
+        noRumah: (r[3] || "").toString(),
+        tanggal: r[4] instanceof Date ? Utilities.formatDate(r[4], Session.getScriptTimeZone(), "yyyy-MM-dd") : (r[4] || "").toString(),
+        nominal: Number(r[5]) || 0,
+        tipe: (r[6] || "").toString(),
+        status: (r[7] || "").toString()
+      });
+      if (hasil.length >= 50) break;
+    }
+  }
+  return hasil;
+}
+
+function updateTransaksi(data) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = getSheetSafe(ss, "Transaksi");
+  const rowIndex = Number(data.rowIndex);
+  if (!rowIndex || rowIndex < 2 || rowIndex > sheet.getLastRow()) {
+    return { status: "error", message: "Baris data tidak ditemukan." };
+  }
+  sheet.getRange(rowIndex, 6).setValue(Number(data.nominal) || 0);
+  sheet.getRange(rowIndex, 8).setValue(data.status || "Bayar");
+  return { status: "success", message: "Data berhasil diperbarui." };
 }
