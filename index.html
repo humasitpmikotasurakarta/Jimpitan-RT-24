@@ -4,7 +4,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0E6E4E">
     <title>Jimpitan RT 24</title>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
@@ -40,7 +44,10 @@
             font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         }
 
-        h1, h2, h3, .user-greeting {
+        h1,
+        h2,
+        h3,
+        .user-greeting {
             text-wrap: balance;
         }
 
@@ -521,7 +528,7 @@
             margin: 0 24px 20px;
         }
 
-        @container petugas-dash (inline-size >= 380px) {
+        @container petugas-dash (inline-size >=380px) {
             .blok-list {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
             }
@@ -826,6 +833,225 @@
             box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
             border: 1px solid var(--border-color);
         }
+
+        /* Offline & Sync Bar */
+        .offline-bar {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin: 12px 24px 0;
+            padding: 10px 14px;
+            border-radius: 14px;
+            background: #FEF3C7;
+            border: 1px solid #FDE68A;
+            color: #92400E;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .offline-bar.is-visible {
+            display: flex;
+        }
+
+        .offline-bar.is-offline {
+            background: #FEE2E2;
+            border-color: #FECACA;
+            color: #991B1B;
+        }
+
+        .offline-sync-btn {
+            flex-shrink: 0;
+            background: #0E6E4E;
+            color: #FFFFFF;
+            border: none;
+            border-radius: 999px;
+            padding: 6px 12px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* PIN Input Toggle */
+        .pin-input-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .pin-input-wrap .form-control {
+            padding-right: 54px;
+        }
+
+        .pin-toggle-btn {
+            position: absolute;
+            right: 8px;
+            background: var(--primary-light);
+            color: var(--primary);
+            border: none;
+            border-radius: 10px;
+            padding: 6px 10px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .warga-lookup-card {
+            margin-top: 14px;
+            text-align: center;
+        }
+
+        .btn-outline-pill {
+            width: 100%;
+            padding: 13px 16px;
+            background: var(--card-bg);
+            color: var(--primary);
+            border: 1.5px solid #CFE3DA;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        /* Existing Input Indicator & Notice */
+        .house-card {
+            position: relative;
+        }
+
+        .house-card.has-existing::after {
+            content: "✓";
+            position: absolute;
+            top: 3px;
+            right: 5px;
+            font-size: 10px;
+            font-weight: 800;
+            color: var(--primary);
+            background: #E8F3EE;
+            border-radius: 999px;
+            width: 15px;
+            height: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+
+        .house-card.has-existing-kosong::after {
+            color: #DC2626;
+            background: #FEE2E2;
+        }
+
+        .house-card.bayar::after,
+        .house-card.kosong::after {
+            display: none;
+        }
+
+        .sudah-input-notice {
+            display: none;
+            margin: 0 24px 12px;
+            padding: 10px 14px;
+            border-radius: 12px;
+            background: #EFF6FF;
+            border: 1px solid #BFDBFE;
+            color: #1E40AF;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        /* Jadwal Piket Card */
+        .jadwal-card {
+            margin: 12px 24px 0;
+            padding: 12px 16px;
+            border-radius: 16px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .jadwal-pill {
+            flex-shrink: 0;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .jadwal-pill.is-today {
+            background: #DCFCE7;
+            color: #166534;
+            border: 1px solid #86EFAC;
+        }
+
+        /* Native Dialog Modal */
+        dialog.app-dialog {
+            margin: auto;
+            border: none;
+            border-radius: 24px;
+            padding: 24px;
+            width: min(calc(100% - 32px), 440px);
+            max-height: 88dvh;
+            overflow-y: auto;
+            background: #FFFFFF;
+            color: var(--text-main);
+            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.25);
+        }
+
+        dialog.app-dialog::backdrop {
+            background: rgba(0, 0, 0, 0.58);
+            backdrop-filter: blur(2px);
+        }
+
+        .dialog-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .dialog-title {
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .dialog-close-btn {
+            background: #F3F4F6;
+            color: #4B5563;
+            border: none;
+            border-radius: 999px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .settings-card {
+            background: #F9FAFB;
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 12px;
+            margin-bottom: 10px;
+        }
+
+        .settings-row-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .warga-stat-box {
+            background: #F9FAFB;
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 14px;
+            margin-bottom: 12px;
+        }
     </style>
 </head>
 
@@ -833,13 +1059,20 @@
 
     <div class="app-container">
 
+        <!-- OFFLINE / QUEUE SYNC BAR -->
+        <div id="offlineBar" class="offline-bar" role="status" aria-live="polite">
+            <span id="offlineBarText">Mode offline aktif</span>
+            <button type="button" id="offlineSyncBtn" class="offline-sync-btn" onclick="syncOfflineQueue()"
+                style="display:none;">Kirim Antrean</button>
+        </div>
+
         <!-- LOGIN SCREEN -->
         <div id="loginScreen"
-            style="display:flex; flex-direction:column; justify-content:center; min-height:100vh; padding:24px; background:var(--bg-color);">
+            style="display:flex; flex-direction:column; justify-content:center; min-height:100vh; min-height:100dvh; padding:24px; background:var(--bg-color);">
             <div style="text-align:center; margin-bottom:28px;">
                 <div
-                    style="width:60px; height:60px; margin:0 auto 14px; border-radius:18px; background:var(--primary-gradient); color:white; display:flex; align-items:center; justify-content:center; font-size:28px; box-shadow:0 10px 20px rgba(14,110,78,0.2);">
-                    🌿</div>
+                    style="width:60px; height:60px; margin:0 auto 14px; border-radius:18px; background:var(--primary-gradient); color:white; display:flex; align-items:center; justify-content:center; font-size:28px; box-shadow:0 10px 20px rgba(14,110,78,0.2);"
+                    aria-hidden="true">🌿</div>
                 <h2 style="font-size:24px; font-weight:800; color:var(--text-main); letter-spacing:-0.4px;">Jimpitan RT
                     24</h2>
                 <p style="font-size:13px; color:var(--text-muted); margin-top:4px;">Silakan masuk sesuai peran Anda</p>
@@ -855,16 +1088,27 @@
                 </div>
 
                 <div class="form-group" style="margin:0 0 16px;">
-                    <label>PIN / Kata Sandi</label>
-                    <input type="password" id="loginPin" class="form-control" placeholder="Masukkan PIN..."
-                        onkeydown="if(event.key==='Enter') handleLogin()">
+                    <label for="loginPin">PIN / Kata Sandi</label>
+                    <div class="pin-input-wrap">
+                        <input type="password" id="loginPin" class="form-control" placeholder="Masukkan PIN..."
+                            autocomplete="current-password" enterkeyhint="done"
+                            onkeydown="if(event.key==='Enter') handleLogin()">
+                        <button type="button" id="togglePinBtn" class="pin-toggle-btn" aria-pressed="false"
+                            aria-label="Tampilkan PIN" onclick="toggleLoginPinVisibility()">Lihat</button>
+                    </div>
                 </div>
-                <p id="loginError"
+                <p id="loginError" role="alert"
                     style="display:none; color:#DC2626; font-size:12px; font-weight:600; margin-bottom:14px; text-align:center;">
                 </p>
 
-                <button type="button" class="btn-submit" style="width:100%; margin:4px 0 0;"
+                <button type="button" id="btnLoginSubmit" class="btn-submit" style="width:100%; margin:4px 0 0;"
                     onclick="handleLogin()">Masuk →</button>
+            </div>
+
+            <div class="warga-lookup-card">
+                <button type="button" class="btn-outline-pill" onclick="bukaModalCekWarga()">
+                    🔍 Cek Status Rumah &amp; Kas RT (Warga)
+                </button>
             </div>
         </div>
 
@@ -876,6 +1120,9 @@
                     <div class="user-greeting" id="dashGreetingName">Petugas RT 24 👋</div>
                 </div>
                 <div style="display:flex; align-items:center; gap:8px;">
+                    <button type="button" id="btnAdminSettings" onclick="bukaModalPengaturan()"
+                        style="display:none; background:var(--primary-light); color:var(--primary); border:1px solid #D1E7DD; padding:7px 12px; border-radius:999px; font-size:12px; font-weight:700; cursor:pointer;"
+                        aria-label="Pengaturan Sistem">⚙️</button>
                     <div class="rt-badge" id="dashRoleBadge">RT 24</div>
                     <button type="button" onclick="handleLogout()"
                         style="background:#FEF2F2; color:#DC2626; border:1px solid #FECACA; padding:7px 12px; border-radius:999px; font-size:12px; font-weight:700; cursor:pointer;">Keluar</button>
@@ -885,9 +1132,12 @@
             <!-- ADMIN DASHBOARD CONTENT -->
             <div id="adminDashboardContent">
                 <div class="balance-card">
-                    <p>Total Saldo Terkumpul</p>
+                    <p>Saldo Kas Bersih RT 24</p>
                     <h1 id="dashSaldo">Rp 0</h1>
-                    <div class="balance-pill">● Kas Jimpitan Warga RT 24</div>
+                    <div class="balance-pills-row">
+                        <div class="balance-pill" id="dashPemasukanPill">● Masuk: Rp 0</div>
+                        <div class="balance-pill" id="dashPengeluaranPill">Keluar: Rp 0</div>
+                    </div>
                 </div>
 
                 <div class="piutang-card">
@@ -905,10 +1155,12 @@
                     <button type="button" class="btn-action" onclick="switchTab('InputView'); setInputMode('Bulanan');">
                         <span aria-hidden="true">💰</span>Bulanan
                     </button>
-                    <button type="button" class="btn-action" onclick="switchTab('LaporanView'); setLaporanMode('Tagihan');">
+                    <button type="button" class="btn-action"
+                        onclick="switchTab('LaporanView'); setLaporanMode('Tagihan');">
                         <span aria-hidden="true">📋</span>Tagihan
                     </button>
-                    <button type="button" class="btn-action" onclick="switchTab('LaporanView'); setLaporanMode('Harian');">
+                    <button type="button" class="btn-action"
+                        onclick="switchTab('LaporanView'); setLaporanMode('Harian');">
                         <span aria-hidden="true">📊</span>Rekap
                     </button>
                 </div>
@@ -949,6 +1201,14 @@
                     </div>
                     <button type="button" class="today-banner-btn" id="petugasTodayActionBtn"
                         onclick="switchTab('InputView'); setInputMode('Harian');">Input</button>
+                </div>
+
+                <div class="jadwal-card" id="petugasJadwalCard">
+                    <div class="today-banner-info">
+                        <div class="today-banner-title" id="petugasJadwalTitle">Jadwal Piket &amp; Blok Tugas</div>
+                        <div class="today-banner-sub" id="petugasJadwalSub">-</div>
+                    </div>
+                    <span class="jadwal-pill" id="petugasJadwalBadge">Jadwal</span>
                 </div>
 
                 <section class="kpi-grid" aria-label="Ringkasan kinerja petugas">
@@ -1074,6 +1334,7 @@
                         <div class="legend-box" style="background:#E5E7EB;"></div> Lunas Bulanan
                     </div>
                 </div>
+                <div id="sudahInputNotice" class="sudah-input-notice" role="status"></div>
                 <div class="house-grid" id="houseGrid"></div>
                 <button class="btn-submit" onclick="submitHarian()" id="btnSaveHarian">Simpan (<span
                         id="countHarian">0</span> Rumah)</button>
@@ -1130,7 +1391,10 @@
                             </tr>
                         </thead>
                         <tbody id="tblRiwayatPetugas">
-                            <tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Memuat riwayat...</td></tr>
+                            <tr>
+                                <td colspan="5" style="text-align:center; color:var(--text-muted);">Memuat riwayat...
+                                </td>
+                            </tr>
                         </tbody>
                     </table>
                 </div>
@@ -1148,24 +1412,26 @@
             </div>
 
             <div class="pill-tabs">
-                <button id="btnLapTagihan" class="pill-tab active" onclick="setLaporanMode('Tagihan')">Tagihan</button>
-                <button id="btnLapHarian" class="pill-tab" onclick="setLaporanMode('Harian')">Harian</button>
-                <button id="btnLapBulanan" class="pill-tab" onclick="setLaporanMode('Bulanan')">Bulanan</button>
+                <button type="button" id="btnLapTagihan" class="pill-tab active" onclick="setLaporanMode('Tagihan')">Tagihan</button>
+                <button type="button" id="btnLapHarian" class="pill-tab" onclick="setLaporanMode('Harian')">Harian</button>
+                <button type="button" id="btnLapBulanan" class="pill-tab" onclick="setLaporanMode('Bulanan')">Bulanan</button>
+                <button type="button" id="btnLapPengeluaran" class="pill-tab" onclick="setLaporanMode('Pengeluaran')">Kas Keluar</button>
             </div>
 
             <div id="lapTagihan">
                 <div class="section-title-padded">Daftar Tagihan Per Rumah</div>
-                <div class="table-wrapper">
+                <div class="table-wrapper" tabindex="0" role="region" aria-label="Daftar tagihan per rumah">
                     <table class="report-table">
                         <thead>
                             <tr>
                                 <th>Nomor Rumah</th>
                                 <th>Total Tagihan</th>
+                                <th>Aksi</th>
                             </tr>
                         </thead>
                         <tbody id="tblTagihanRumah">
                             <tr>
-                                <td colspan="2" style="text-align:center; color:var(--text-muted);">Memuat data
+                                <td colspan="3" style="text-align:center; color:var(--text-muted);">Memuat data
                                     tagihan...</td>
                             </tr>
                         </tbody>
@@ -1176,7 +1442,7 @@
             <!-- REKAP HARIAN -->
             <div id="lapHarian" style="display: none;">
                 <div class="section-title-padded">Rekap Laporan Harian</div>
-                <div class="table-wrapper">
+                <div class="table-wrapper" tabindex="0" role="region" aria-label="Rekap laporan harian">
                     <table class="report-table">
                         <thead>
                             <tr>
@@ -1199,12 +1465,12 @@
             <!-- REKAP BULANAN -->
             <div id="lapBulanan" style="display: none;">
                 <div class="section-title-padded">Rekap Laporan Bulanan</div>
-                <div class="table-wrapper">
+                <div class="table-wrapper" tabindex="0" role="region" aria-label="Rekap laporan bulanan">
                     <table class="report-table">
                         <thead>
                             <tr>
                                 <th>Bulan</th>
-                                <th>Total Pemasukan</th>
+                                <th>Masuk / Bersih</th>
                                 <th>Aksi</th>
                             </tr>
                         </thead>
@@ -1212,6 +1478,55 @@
                             <tr>
                                 <td colspan="3" style="text-align:center; color:var(--text-muted);">Memuat rekap
                                     bulanan...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- KAS KELUAR / PENGELUARAN -->
+            <div id="lapPengeluaran" style="display: none;">
+                <div class="section-title-padded">Catat Pengeluaran Kas</div>
+                <form id="formPengeluaran" onsubmit="submitPengeluaran(event)">
+                    <div class="form-group">
+                        <label for="inptKeluarTanggal">Tanggal Pengeluaran</label>
+                        <input type="date" id="inptKeluarTanggal" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="inptKeluarKategori">Kategori</label>
+                        <select id="inptKeluarKategori" class="form-control" required>
+                            <option value="Operasional">Operasional Jimpitan</option>
+                            <option value="Ronda">Konsumsi / Ronda</option>
+                            <option value="Sosial">Sosial / Warga</option>
+                            <option value="Kebersihan">Kebersihan / Lingkungan</option>
+                            <option value="Lainnya">Lainnya</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="inptKeluarKet">Keterangan</label>
+                        <input type="text" id="inptKeluarKet" class="form-control" placeholder="Contoh: Beli plastik &amp; konsumsi ronda" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="inptKeluarNominal">Nominal Keluar (Rp)</label>
+                        <input type="number" id="inptKeluarNominal" class="form-control" min="500" step="500" placeholder="Contoh: 25000" required>
+                    </div>
+                    <button type="submit" id="btnSavePengeluaran" class="btn-submit" style="margin-top:4px;">Catat Pengeluaran</button>
+                </form>
+
+                <div class="section-title-padded" style="margin-top:8px;">Riwayat Pengeluaran</div>
+                <div class="table-wrapper" tabindex="0" role="region" aria-label="Riwayat pengeluaran kas">
+                    <table class="report-table">
+                        <thead>
+                            <tr>
+                                <th>Tanggal</th>
+                                <th>Keterangan</th>
+                                <th>Nominal</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tblPengeluaran">
+                            <tr>
+                                <td colspan="4" style="text-align:center; color:var(--text-muted);">Memuat data pengeluaran...</td>
                             </tr>
                         </tbody>
                     </table>
@@ -1257,8 +1572,10 @@
     </div>
 
     <!-- MODAL EDIT TRANSAKSI PETUGAS -->
-    <div id="modalEditTrx" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center; padding:16px;">
-        <div style="background:#FFFFFF; width:100%; max-width:400px; border-radius:24px; padding:24px; box-shadow:0 20px 40px rgba(0,0,0,0.2);">
+    <div id="modalEditTrx"
+        style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center; padding:16px;">
+        <div
+            style="background:#FFFFFF; width:100%; max-width:400px; border-radius:24px; padding:24px; box-shadow:0 20px 40px rgba(0,0,0,0.2);">
             <h3 style="font-size:18px; font-weight:700; color:#111827; margin-bottom:4px;">Edit Data Jimpitan</h3>
             <p id="editTrxInfo" style="font-size:13px; color:var(--text-muted); margin-bottom:16px;"></p>
             <input type="hidden" id="editRowIndex">
@@ -1275,8 +1592,10 @@
                 <input type="number" id="editTrxNominal" class="form-control">
             </div>
             <div style="display:flex; gap:10px;">
-                <button onclick="tutupEditTrx()" style="flex:1; padding:14px; background:#F3F4F6; color:#4B5563; border:none; border-radius:999px; font-weight:600; font-size:14px; cursor:pointer;">Batal</button>
-                <button id="btnSimpanEdit" onclick="simpanEditTrx()" style="flex:1; padding:14px; background:var(--primary); color:white; border:none; border-radius:999px; font-weight:700; font-size:14px; cursor:pointer;">Simpan</button>
+                <button onclick="tutupEditTrx()"
+                    style="flex:1; padding:14px; background:#F3F4F6; color:#4B5563; border:none; border-radius:999px; font-weight:600; font-size:14px; cursor:pointer;">Batal</button>
+                <button id="btnSimpanEdit" onclick="simpanEditTrx()"
+                    style="flex:1; padding:14px; background:var(--primary); color:white; border:none; border-radius:999px; font-weight:700; font-size:14px; cursor:pointer;">Simpan</button>
             </div>
         </div>
     </div>
@@ -1351,13 +1670,17 @@
                     </tbody>
                 </table>
             </div>
-            <div style="display:flex; gap:12px; flex-shrink: 0; width: 100%;">
-                <button onclick="cetakMatriksLaporan()"
-                    style="flex:1; padding:14px; background:#25D366; color:white; border:none; border-radius:16px; font-weight:600; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
-                    🖨️ Cetak PDF Matriks
+            <div style="display:flex; gap:8px; flex-wrap:wrap; flex-shrink: 0; width: 100%;">
+                <button type="button" onclick="cetakMatriksLaporan()"
+                    style="flex:1 1 140px; padding:12px; background:#25D366; color:white; border:none; border-radius:14px; font-weight:600; font-size:13px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
+                    🖨️ PDF Matriks
                 </button>
-                <button onclick="tutupDetailBulanan()"
-                    style="padding:14px 20px; background:#F3F4F6; color:#4B5563; border:none; border-radius:16px; font-weight:600; font-size:14px; cursor:pointer;">
+                <button type="button" onclick="exportBulananCSV()"
+                    style="flex:1 1 120px; padding:12px; background:var(--primary); color:white; border:none; border-radius:14px; font-weight:600; font-size:13px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
+                    📥 Export CSV
+                </button>
+                <button type="button" onclick="tutupDetailBulanan()"
+                    style="flex:1 1 80px; padding:12px 16px; background:#F3F4F6; color:#4B5563; border:none; border-radius:14px; font-weight:600; font-size:13px; cursor:pointer;">
                     Tutup
                 </button>
             </div>
@@ -1391,14 +1714,92 @@
             style="background:#FFFFFF; width:100%; max-width:400px; border-radius:24px; padding:28px; text-align:center; box-shadow:0 20px 40px rgba(0,0,0,0.2);">
             <div style="font-size:56px; margin-bottom:16px;">💰</div>
             <h3 style="font-size:20px; font-weight:700; color:#111827; margin-bottom:8px;">Pembayaran Lunas!</h3>
-            <p id="txtDescBulanan" style="font-size:14px; color:#6B7280; margin-bottom:24px; line-height:1.5;">Data
+            <p id="txtDescBulanan" style="font-size:14px; color:#6B7280; margin-bottom:20px; line-height:1.5;">Data
                 pembayaran bulanan telah berhasil dicatat ke dalam sistem.</p>
-            <button onclick="closeSuccessBulananModal()"
-                style="width:100%; padding:14px; background:var(--primary); color:white; border:none; border-radius:16px; font-weight:600; font-size:15px; cursor:pointer; box-shadow:0 4px 12px rgba(107,33,168,0.3);">
+            <button type="button" id="btnWaBulanan"
+                style="width:100%; padding:14px; background:#25D366; color:white; border:none; border-radius:16px; font-weight:600; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:10px; box-shadow:0 4px 12px rgba(37,211,102,0.28);">
+                <span aria-hidden="true">💬</span> Kirim Kuitansi ke WhatsApp
+            </button>
+            <button type="button" onclick="closeSuccessBulananModal()"
+                style="width:100%; padding:14px; background:var(--primary); color:white; border:none; border-radius:16px; font-weight:600; font-size:15px; cursor:pointer;">
                 Kembali ke Beranda
             </button>
         </div>
     </div>
+
+    <!-- DIALOG PELUNASAN TAGIHAN HARIAN -->
+    <dialog id="modalLunasiTagihan" class="app-dialog" aria-labelledby="lunasiTitle">
+        <div class="dialog-header">
+            <h3 class="dialog-title" id="lunasiTitle">Lunasi Tunggakan Rumah</h3>
+            <button type="button" class="dialog-close-btn" onclick="tutupModalLunasi()">Tutup</button>
+        </div>
+        <p id="lunasiInfo" style="font-size:13px; color:var(--text-muted); margin-bottom:14px;"></p>
+        <form onsubmit="submitPelunasanTagihan(event)">
+            <input type="hidden" id="lunasiBlok">
+            <input type="hidden" id="lunasiNoRumah">
+            <div class="form-group" style="margin:0 0 14px;">
+                <label for="lunasiNominal">Nominal Pelunasan (Kelipatan Rp 500)</label>
+                <input type="number" id="lunasiNominal" class="form-control" min="500" step="500" required>
+            </div>
+            <button type="submit" id="btnSubmitLunasi" class="btn-submit" style="width:100%; margin:8px 0 0;">Konfirmasi Pelunasan</button>
+        </form>
+    </dialog>
+
+    <!-- DIALOG CEK STATUS WARGA (READ-ONLY) -->
+    <dialog id="modalCekWarga" class="app-dialog" aria-labelledby="cekWargaTitle">
+        <div class="dialog-header">
+            <h3 class="dialog-title" id="cekWargaTitle">Cek Status Rumah (RT 24)</h3>
+            <button type="button" class="dialog-close-btn" onclick="tutupModalCekWarga()">Tutup</button>
+        </div>
+        <form onsubmit="submitCekWarga(event)" style="margin-bottom:14px;">
+            <div class="settings-row-grid" style="margin-bottom:10px;">
+                <div>
+                    <label for="wargaBlok" style="display:block; font-size:12px; font-weight:600; color:var(--text-muted); margin-bottom:4px;">Blok</label>
+                    <select id="wargaBlok" class="form-control" required>
+                        <option value="J">Blok J</option>
+                        <option value="K">Blok K</option>
+                        <option value="L">Blok L</option>
+                        <option value="M">Blok M</option>
+                        <option value="N">Blok N</option>
+                        <option value="O">Blok O</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="wargaNoRumah" style="display:block; font-size:12px; font-weight:600; color:var(--text-muted); margin-bottom:4px;">No. Rumah</label>
+                    <input type="text" id="wargaNoRumah" class="form-control" placeholder="Contoh: 2 atau 5-6" required>
+                </div>
+            </div>
+            <button type="submit" id="btnCekWargaSubmit" class="btn-submit" style="width:100%; margin:4px 0 0; padding:12px;">Cek Data Rumah</button>
+        </form>
+        <div id="cekWargaResult" style="display:none;"></div>
+    </dialog>
+
+    <!-- DIALOG PENGATURAN ADMIN -->
+    <dialog id="modalPengaturanAdmin" class="app-dialog" aria-labelledby="settingsTitle">
+        <div class="dialog-header">
+            <h3 class="dialog-title" id="settingsTitle">Pengaturan RT 24</h3>
+            <button type="button" class="dialog-close-btn" onclick="tutupModalPengaturan()">Tutup</button>
+        </div>
+        <form onsubmit="simpanPengaturanAdmin(event)">
+            <div class="settings-card">
+                <label for="setAdminPin" style="display:block; font-size:12px; font-weight:700; margin-bottom:6px;">PIN Admin</label>
+                <input type="text" id="setAdminPin" class="form-control" minlength="3" required>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin:12px 0 8px;">
+                <strong style="font-size:13px;">Daftar Petugas &amp; Jadwal Piket</strong>
+                <button type="button" class="btn-table-detail" onclick="tambahBarisPetugasSetting()">+ Petugas</button>
+            </div>
+            <div id="settingsPetugasList"></div>
+
+            <div style="margin:12px 0 8px;">
+                <strong style="font-size:13px;">Konfigurasi Blok &amp; Rumah</strong>
+            </div>
+            <div id="settingsBlokList"></div>
+
+            <button type="submit" id="btnSimpanPengaturan" class="btn-submit" style="width:100%; margin:12px 0 0;">Simpan Pengaturan</button>
+        </form>
+    </dialog>
 
     <script>
         let currentMode = 'Harian';
@@ -1408,7 +1809,7 @@
         let memoriGlobalHarian = {};
         let bulanAktifDipilih = "";
 
-        const houseConfig = {
+        let houseConfig = {
             'J': { max: 14, kosong: [1, 9, 14], gabung: [] },
             'K': { max: 8, kosong: [4], gabung: [{ label: '5-6', ids: [5, 6] }] },
             'L': { max: 16, kosong: [1, 2, 4, 15], gabung: [{ label: '5-6', ids: [5, 6] }] },
@@ -1416,10 +1817,74 @@
             'N': { max: 15, kosong: [8, 11], gabung: [] },
             'O': { max: 13, kosong: [], gabung: [{ label: '5-6', ids: [5, 6] }, { label: '11-12', ids: [11, 12] }] }
         };
+        let appPetugasPublic = [
+            { nama: 'Petugas JK', jadwalHari: 'Senin, Kamis', blokTugas: 'J, K' },
+            { nama: 'Petugas LM', jadwalHari: 'Selasa, Jumat', blokTugas: 'L, M' },
+            { nama: 'Petugas MN', jadwalHari: 'Rabu, Sabtu', blokTugas: 'M, N' },
+            { nama: 'Petugas NO', jadwalHari: 'Minggu', blokTugas: 'N, O' }
+        ];
+        let memoriSudahInputHarian = {};
+        const OFFLINE_QUEUE_KEY = 'jimpitan_offline_queue';
+
+        function applyAppConfig(cfg) {
+            if (!cfg) return;
+            if (cfg.houseConfig && typeof cfg.houseConfig === 'object' && Object.keys(cfg.houseConfig).length > 0) {
+                houseConfig = cfg.houseConfig;
+            }
+            if (Array.isArray(cfg.petugasList) && cfg.petugasList.length > 0) {
+                appPetugasPublic = cfg.petugasList;
+            }
+            syncDynamicSelects();
+        }
+
+        function syncDynamicSelects() {
+            const bloks = Object.keys(houseConfig).sort();
+            ['inptBlokHarian', 'inptBlokBulanan', 'wargaBlok'].forEach(function (selId) {
+                const el = document.getElementById(selId);
+                if (!el) return;
+                const prev = el.value;
+                const includeEmpty = (selId !== 'wargaBlok');
+                let html = includeEmpty ? '<option value="">-- Pilih Blok --</option>' : '';
+                bloks.forEach(function (b) {
+                    html += '<option value="' + b + '">Blok ' + b + '</option>';
+                });
+                el.innerHTML = html;
+                if (prev && bloks.includes(prev)) el.value = prev;
+            });
+
+            const petugasSel = document.getElementById('inptPetugas');
+            if (petugasSel) {
+                const roleNow = sessionStorage.getItem('jimpitan_role');
+                const storedP = roleNow === 'petugas' ? (sessionStorage.getItem('jimpitan_petugas') || '') : '';
+                const prevP = petugasSel.value || storedP;
+                let pHtml = '<option value="">-- Pilih Petugas --</option>';
+                appPetugasPublic.forEach(function (p) {
+                    pHtml += '<option value="' + escapeHtml(p.nama) + '">' + escapeHtml(p.nama) + '</option>';
+                });
+                petugasSel.innerHTML = pHtml;
+                if (prevP) petugasSel.value = prevP;
+            }
+        }
 
         document.addEventListener("DOMContentLoaded", function () {
-            document.getElementById('inptTanggal').valueAsDate = new Date();
+            const tglEl = document.getElementById('inptTanggal');
+            if (tglEl) tglEl.valueAsDate = new Date();
+            const keluarTglEl = document.getElementById('inptKeluarTanggal');
+            if (keluarTglEl) keluarTglEl.valueAsDate = new Date();
             setInputMode('Harian');
+            syncDynamicSelects();
+            renderOfflineBar();
+
+            if (!IS_GAS_ENV && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+                navigator.serviceWorker.register('/sw.js').catch(function () {});
+            }
+            if (typeof window !== 'undefined' && window.addEventListener) {
+                window.addEventListener('online', function () {
+                    renderOfflineBar();
+                    syncOfflineQueue(true);
+                });
+                window.addEventListener('offline', renderOfflineBar);
+            }
         });
 
         function setInputMode(mode) {
@@ -1448,14 +1913,17 @@
         }
 
         function setLaporanMode(mode) {
-            const lapButtons = ['btnLapTagihan', 'btnLapHarian', 'btnLapBulanan'];
+            const lapButtons = ['btnLapTagihan', 'btnLapHarian', 'btnLapBulanan', 'btnLapPengeluaran'];
             lapButtons.forEach(function (id) {
-                document.getElementById(id).classList.remove('active');
+                const el = document.getElementById(id);
+                if (el) el.classList.remove('active');
             });
 
             document.getElementById('lapTagihan').style.display = 'none';
             document.getElementById('lapHarian').style.display = 'none';
             document.getElementById('lapBulanan').style.display = 'none';
+            const lapPeng = document.getElementById('lapPengeluaran');
+            if (lapPeng) lapPeng.style.display = 'none';
 
             if (mode === 'Tagihan') {
                 document.getElementById('btnLapTagihan').classList.add('active');
@@ -1466,6 +1934,9 @@
             } else if (mode === 'Bulanan') {
                 document.getElementById('btnLapBulanan').classList.add('active');
                 document.getElementById('lapBulanan').style.display = 'block';
+            } else if (mode === 'Pengeluaran' && lapPeng) {
+                document.getElementById('btnLapPengeluaran').classList.add('active');
+                lapPeng.style.display = 'block';
             }
         }
 
@@ -1641,6 +2112,63 @@
             }, 400);
         }
 
+        function exportBulananCSV() {
+            if (!bulanAktifDipilih || !memoriGlobalBulanan[bulanAktifDipilih]) return;
+            const [yy, mm] = bulanAktifDipilih.split('-');
+            const year = parseInt(yy, 10);
+            const month = parseInt(mm, 10);
+            const daysInMonth = new Date(year, month, 0).getDate();
+            const matrixData = memoriGlobalBulanan[bulanAktifDipilih].matrix || {};
+            const targetBulan = daysInMonth * 500;
+
+            const headers = ['Blok', 'NoRumah'];
+            for (let d = 1; d <= daysInMonth; d++) headers.push('Tgl_' + d);
+            headers.push('Total', 'Kekurangan', 'Keterangan');
+
+            const rows = [headers.join(',')];
+            Object.keys(houseConfig).forEach(function (blok) {
+                const cfg = houseConfig[blok];
+                for (let i = 1; i <= cfg.max; i++) {
+                    const isKosong = cfg.kosong.includes(i);
+                    const isGabung = cfg.gabung.find(function (g) { return g.ids.includes(i); });
+                    const labelNo = isGabung ? isGabung.label : i.toString();
+                    if (isGabung && i !== isGabung.ids[0]) continue;
+
+                    const line = [blok, '"' + labelNo + '"'];
+                    let total = 0;
+                    const isLunas = !!(matrixData[blok] && matrixData[blok][labelNo] && matrixData[blok][labelNo].isLunas);
+                    for (let d = 1; d <= daysInMonth; d++) {
+                        let val = '';
+                        if (!isKosong) {
+                            if (isLunas) {
+                                val = 500;
+                                total += 500;
+                            } else if (matrixData[blok] && matrixData[blok][labelNo] && matrixData[blok][labelNo][d] !== undefined) {
+                                val = matrixData[blok][labelNo][d];
+                                total += Number(val || 0);
+                            }
+                        }
+                        line.push(val);
+                    }
+                    const kek = isKosong ? '' : (targetBulan - total);
+                    const ket = isKosong ? 'Kosong Permanen' : (isLunas ? 'Lunas Bulanan' : '');
+                    line.push(isKosong ? '' : total, kek, '"' + ket + '"');
+                    rows.push(line.join(','));
+                }
+            });
+
+            const csvContent = '\uFEFF' + rows.join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'Jimpitan_RT24_' + bulanAktifDipilih + '.csv';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
         function cekLunasBulanan(blok, noRumah) {
             let tglHarian = document.getElementById('inptTanggal').value;
             if (!tglHarian) return false;
@@ -1653,18 +2181,36 @@
 
         function renderHouseCards() {
             const blok = document.getElementById("inptBlokHarian").value;
+            const tglHarian = document.getElementById("inptTanggal").value;
             const grid = document.getElementById("houseGrid");
             const legend = document.getElementById("legendHarian");
+            const noticeEl = document.getElementById("sudahInputNotice");
 
             grid.innerHTML = "";
             if (blok && !houseStatus[blok]) { houseStatus[blok] = {}; }
             updateCounter();
 
-            if (!blok) { legend.style.display = "none"; return; }
+            if (!blok || !houseConfig[blok]) {
+                legend.style.display = "none";
+                if (noticeEl) noticeEl.style.display = "none";
+                return;
+            }
             legend.style.display = "flex";
 
             const config = houseConfig[blok];
+            const existingMap = (tglHarian && memoriSudahInputHarian[tglHarian]) ? memoriSudahInputHarian[tglHarian] : {};
+            let existingCountInBlok = 0;
             let i = 1;
+
+            function applyExistingBadge(card, nomorKey) {
+                const exStatus = existingMap[(blok + "_" + nomorKey).toUpperCase()];
+                if (exStatus) {
+                    existingCountInBlok++;
+                    card.classList.add("has-existing");
+                    if (exStatus === "Kosong") card.classList.add("has-existing-kosong");
+                    card.title = "Sudah tercatat (" + exStatus + ") pada tanggal ini";
+                }
+            }
 
             while (i <= config.max) {
                 const card = document.createElement("div");
@@ -1690,6 +2236,7 @@
                         else if (savedStatus === 'kosong') card.className = "house-card kosong";
                         else card.className = "house-card oranye";
                         card.dataset.defaultClass = "oranye";
+                        applyExistingBadge(card, idGabungan);
                         card.onclick = function () { handleHouseClick(card, idGabungan); };
                     }
                     i = Math.max(...gabungan.ids) + 1;
@@ -1707,11 +2254,21 @@
                         else if (savedStatus === 'kosong') card.className = "house-card kosong";
                         else card.className = "house-card";
                         card.dataset.defaultClass = "";
+                        applyExistingBadge(card, nomor);
                         card.onclick = function () { handleHouseClick(card, nomor); };
                     }
                     i++;
                 }
                 grid.appendChild(card);
+            }
+
+            if (noticeEl) {
+                if (existingCountInBlok > 0) {
+                    noticeEl.innerText = "ℹ️ " + existingCountInBlok + " rumah di Blok " + blok + " sudah tercatat pada tanggal ini (bertanda ✓). Jika disimpan ulang, data akan diperbarui tanpa duplikasi.";
+                    noticeEl.style.display = "block";
+                } else {
+                    noticeEl.style.display = "none";
+                }
             }
         }
 
@@ -1790,6 +2347,96 @@
             switchTab('DashboardView');
         }
 
+        function getOfflineQueue() {
+            try {
+                if (typeof localStorage === 'undefined') return [];
+                const raw = localStorage.getItem(OFFLINE_QUEUE_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function setOfflineQueue(list) {
+            try {
+                if (typeof localStorage === 'undefined') return;
+                localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(list || []));
+            } catch (e) {}
+            renderOfflineBar();
+        }
+
+        function saveToOfflineQueue(action, payload, label) {
+            const q = getOfflineQueue();
+            q.push({ id: Date.now(), action: action, payload: payload, label: label || action });
+            setOfflineQueue(q);
+        }
+
+        function renderOfflineBar() {
+            const bar = document.getElementById('offlineBar');
+            const txt = document.getElementById('offlineBarText');
+            const btn = document.getElementById('offlineSyncBtn');
+            if (!bar || !txt || !btn) return;
+
+            const isOnline = (typeof navigator === 'undefined' || navigator.onLine !== false);
+            const q = getOfflineQueue();
+
+            if (!isOnline && q.length === 0) {
+                bar.className = 'offline-bar is-visible is-offline';
+                txt.innerText = '📡 Offline — data baru akan disimpan ke antrean lokal.';
+                btn.style.display = 'none';
+            } else if (!isOnline && q.length > 0) {
+                bar.className = 'offline-bar is-visible is-offline';
+                txt.innerText = '📡 Offline • ' + q.length + ' antrean menunggu sinyal.';
+                btn.style.display = 'none';
+            } else if (q.length > 0) {
+                bar.className = 'offline-bar is-visible';
+                txt.innerText = '📦 ' + q.length + ' antrean offline siap dikirim.';
+                btn.style.display = 'inline-block';
+            } else {
+                bar.className = 'offline-bar';
+                btn.style.display = 'none';
+            }
+        }
+
+        function syncOfflineQueue(silent) {
+            const q = getOfflineQueue();
+            if (q.length === 0) return;
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+                if (!silent) alert('Perangkat masih offline.');
+                return;
+            }
+            const syncBtn = document.getElementById('offlineSyncBtn');
+            if (syncBtn) { syncBtn.disabled = true; syncBtn.innerText = 'Mengirim...'; }
+
+            function processNext(remaining, sentCount) {
+                if (remaining.length === 0) {
+                    setOfflineQueue([]);
+                    if (syncBtn) { syncBtn.disabled = false; syncBtn.innerText = 'Kirim Antrean'; }
+                    loadDashboard();
+                    if (!silent || sentCount > 0) {
+                        alert('✅ ' + sentCount + ' data antrean offline berhasil disinkronkan!');
+                    }
+                    return;
+                }
+                const item = remaining[0];
+                callGAS(item.action, item.payload, function (res) {
+                    if (res && res.status === 'error') {
+                        setOfflineQueue(remaining);
+                        if (syncBtn) { syncBtn.disabled = false; syncBtn.innerText = 'Kirim Antrean'; }
+                        if (!silent) alert('Sinkronisasi terhenti: ' + res.message);
+                        return;
+                    }
+                    processNext(remaining.slice(1), sentCount + 1);
+                }, function () {
+                    setOfflineQueue(remaining);
+                    if (syncBtn) { syncBtn.disabled = false; syncBtn.innerText = 'Kirim Antrean'; }
+                    if (!silent) alert('Gagal menghubungi server saat sinkronisasi.');
+                });
+            }
+            processNext(q, 0);
+        }
+
         function submitHarian() {
             let presidentialPetugas = document.getElementById('inptPetugas').value;
             let tanggal = document.getElementById('inptTanggal').value;
@@ -1835,25 +2482,41 @@
                 return;
             }
 
+            const resetHarianForm = function () {
+                document.getElementById('inptBlokHarian').value = "";
+                houseStatus = {};
+                renderHouseCards();
+                btn.innerHTML = 'Simpan (<span id="countHarian">0</span> Rumah)';
+                btn.disabled = false;
+            };
+
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+                saveToOfflineQueue('simpanJimpitan', batchData, 'Harian ' + tanggal);
+                showSuccessModal(summaryData);
+                resetHarianForm();
+                alert('Perangkat offline: data disimpan di antrean lokal dan akan otomatis dikirim saat online.');
+                return;
+            }
+
             btn.innerText = "Menyimpan...";
             btn.disabled = true;
 
-            google.script.run.withSuccessHandler(function (res) {
-                if (res.status === 'error') {
+            callGAS('simpanJimpitan', batchData, function (res) {
+                if (res && res.status === 'error') {
                     alert("Error: " + res.message);
                     btn.innerHTML = 'Simpan (<span id="countHarian">' + batchData.length + '</span> Rumah)';
                     btn.disabled = false;
                     return;
                 }
                 showSuccessModal(summaryData);
-                document.getElementById('inptBlokHarian').value = "";
-                houseStatus = {};
-                renderHouseCards();
+                resetHarianForm();
                 loadDashboard();
                 switchTab('DashboardView');
-                btn.innerHTML = 'Simpan (<span id="countHarian">0</span> Rumah)';
-                btn.disabled = false;
-            }).simpanJimpitan(batchData);
+            }, function () {
+                saveToOfflineQueue('simpanJimpitan', batchData, 'Harian ' + tanggal);
+                resetHarianForm();
+                alert('Koneksi gagal! Data disimpan ke antrean offline dan siap dikirim ulang saat sinyal kembali.');
+            });
         }
 
         function submitBulanan() {
@@ -1871,30 +2534,59 @@
             btn.disabled = true;
 
             const role = sessionStorage.getItem('jimpitan_role');
-            const petugasAktif = role === 'petugas' ? (sessionStorage.getItem('jimpitan_petugas') || '-') : '-';
+            const petugasAktif = role === 'petugas' ? (sessionStorage.getItem('jimpitan_petugas') || '-') : 'Admin';
 
             let data = {
                 tipe: 'Bulanan', petugas: petugasAktif, blok: blok, noRumah: noRumah,
                 tanggal: bulan, nominal: nominal, status: 'Bayar'
             };
 
-            google.script.run.withSuccessHandler(function (res) {
-                if (res.status === 'error') {
-                    alert("Error: " + res.message);
-                } else {
-                    // MENGGANTI ALERT DENGAN MODAL SUKSES YANG MENARIK
-                    let deskripsiTeks = "Pembayaran bulanan (lunas) sebesar Rp " + parseInt(nominal).toLocaleString('id-ID') +
-                        " untuk Blok " + blok + " No. " + noRumah +
-                        " periode " + bulan + " telah berhasil dicatat.";
-                    document.getElementById('txtDescBulanan').innerText = deskripsiTeks;
-                    document.getElementById('modalSuccessBulanan').style.display = 'flex';
-
-                    document.getElementById('inptNoBulanan').value = "";
-                    loadDashboard();
+            const setupBulananModal = function () {
+                let deskripsiTeks = "Pembayaran bulanan (lunas) sebesar Rp " + parseInt(nominal, 10).toLocaleString('id-ID') +
+                    " untuk Blok " + blok + " No. " + noRumah +
+                    " periode " + bulan + " telah berhasil dicatat.";
+                document.getElementById('txtDescBulanan').innerText = deskripsiTeks;
+                const waBtn = document.getElementById('btnWaBulanan');
+                if (waBtn) {
+                    const waText = "✅ *BUKTI LUNAS JIMPITAN BULANAN RT 24*\n" +
+                        "🏘️ *PERUM BSB 2 • GAUM*\n\n" +
+                        "🏠 Rumah: Blok " + blok + " No. " + noRumah + "\n" +
+                        "🗓️ Periode: " + bulan + "\n" +
+                        "💰 Nominal: Rp " + parseInt(nominal, 10).toLocaleString('id-ID') + "\n" +
+                        "👮 Dicatat oleh: " + petugasAktif + "\n\n" +
+                        "🙏 Terima kasih atas partisipasi warga RT 24.";
+                    waBtn.onclick = function () {
+                        window.open("https://api.whatsapp.com/send?text=" + encodeURIComponent(waText), "_blank");
+                    };
                 }
-                btn.innerText = "Simpan Bayar Bulanan";
+                document.getElementById('modalSuccessBulanan').style.display = 'flex';
+                document.getElementById('inptNoBulanan').value = "";
+            };
+
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+                saveToOfflineQueue('simpanJimpitan', data, 'Bulanan ' + blok + '-' + noRumah);
+                btn.innerText = "Simpan";
                 btn.disabled = false;
-            }).simpanJimpitan(data);
+                setupBulananModal();
+                alert('Perangkat offline: pembayaran bulanan disimpan di antrean lokal.');
+                return;
+            }
+
+            callGAS('simpanJimpitan', data, function (res) {
+                btn.innerText = "Simpan";
+                btn.disabled = false;
+                if (res && res.status === 'error') {
+                    alert("Error: " + res.message);
+                    return;
+                }
+                setupBulananModal();
+                loadDashboard();
+            }, function () {
+                btn.innerText = "Simpan";
+                btn.disabled = false;
+                saveToOfflineQueue('simpanJimpitan', data, 'Bulanan ' + blok + '-' + noRumah);
+                alert('Koneksi gagal! Pembayaran bulanan disimpan ke antrean offline.');
+            });
         }
 
         function switchTab(tabId, btn) {
@@ -1916,65 +2608,219 @@
             }
         }
 
+        function escapeHtml(str) {
+            return String(str === null || str === undefined ? '' : str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function openAppDialog(dlgId) {
+            const dlg = document.getElementById(dlgId);
+            if (!dlg) return;
+            if (typeof dlg.showModal === 'function') {
+                if (!dlg.open) dlg.showModal();
+            } else {
+                dlg.setAttribute('open', '');
+            }
+        }
+
+        function closeAppDialog(dlgId) {
+            const dlg = document.getElementById(dlgId);
+            if (!dlg) return;
+            if (typeof dlg.close === 'function') {
+                if (dlg.open) dlg.close();
+            } else {
+                dlg.removeAttribute('open');
+            }
+        }
+
         function loadLaporanData() {
             if (typeof google === 'undefined' || !google.script) return;
 
-            google.script.run
-                .withSuccessHandler(function (res) {
-                    if (!res) return;
+            callGAS('getLaporanData', null, function (res) {
+                if (!res) return;
 
-                    memoriGlobalBulanan = res.rekapBulanan || {};
-                    memoriGlobalHarian = res.rekapHarian || {};
-                    document.getElementById('repTotalKosong').innerText = "Rp " + (res.totalKosongNominal || 0).toLocaleString('id-ID');
+                memoriGlobalBulanan = res.rekapBulanan || {};
+                memoriGlobalHarian = res.rekapHarian || {};
+                document.getElementById('repTotalKosong').innerText = "Rp " + (res.totalKosongNominal || 0).toLocaleString('id-ID');
 
-                    let htmlTagihan = "";
-                    let keysTagihan = Object.keys(res.tagihanPerRumah);
-                    if (keysTagihan.length === 0) {
-                        htmlTagihan = '<tr><td colspan="2" style="text-align:center; color:var(--text-muted);">Tidak ada tagihan tertunggak</td></tr>';
+                let htmlTagihan = "";
+                const detailMap = res.tagihanDetailPerRumah || {};
+                const keysTagihan = Object.keys(res.tagihanPerRumah || {});
+                if (keysTagihan.length === 0) {
+                    htmlTagihan = '<tr><td colspan="3" style="text-align:center; color:var(--text-muted);">Tidak ada tagihan tertunggak</td></tr>';
+                } else {
+                    keysTagihan.sort().forEach(function (key) {
+                        const totalVal = res.tagihanPerRumah[key] || 0;
+                        let det = detailMap[key];
+                        if (!det) {
+                            const match = key.match(/^Blok\s+(\S+)\s+No\.\s+(.+)$/i);
+                            det = match ? { blok: match[1], noRumah: match[2], total: totalVal } : null;
+                        }
+                        const actionHtml = det
+                            ? '<button type="button" class="btn-table-detail" onclick="bukaModalLunasi(\'' + escapeHtml(det.blok) + '\', \'' + escapeHtml(det.noRumah) + '\', ' + totalVal + ')">Lunasi</button>'
+                            : '-';
+                        htmlTagihan += '<tr>' +
+                            '<td><strong>' + escapeHtml(key) + '</strong></td>' +
+                            '<td style="color:#EF4444; font-weight:bold;">Rp ' + totalVal.toLocaleString('id-ID') + '</td>' +
+                            '<td>' + actionHtml + '</td>' +
+                            '</tr>';
+                    });
+                }
+                document.getElementById('tblTagihanRumah').innerHTML = htmlTagihan;
+
+                let htmlHarian = "";
+                let keysHarian = Object.keys(res.rekapHarian || {});
+                if (keysHarian.length === 0) {
+                    htmlHarian = '<tr><td colspan="4" style="text-align:center; color:var(--text-muted);">Belum ada rekap harian</td></tr>';
+                } else {
+                    keysHarian.sort().reverse().forEach(function (tgl) {
+                        let d = res.rekapHarian[tgl];
+                        htmlHarian += '<tr>' +
+                            '<td>' + escapeHtml(tgl) + '</td>' +
+                            '<td><span style="color:#10B981;">✅ ' + d.terisi + '</span> / <span style="color:#EF4444;">❌ ' + d.kosong + '</span></td>' +
+                            '<td style="color:#10B981; font-weight:bold;">Rp ' + d.total.toLocaleString('id-ID') + '</td>' +
+                            '<td><button type="button" class="btn-table-detail" onclick="bukaDetailHarian(\'' + escapeHtml(tgl) + '\')">🔍 Detail</button></td>' +
+                            '</tr>';
+                    });
+                }
+                document.getElementById('tblLaporanHarian').innerHTML = htmlHarian;
+
+                let htmlBulanan = "";
+                let keysBulanan = Object.keys(res.rekapBulanan || {});
+                if (keysBulanan.length === 0) {
+                    htmlBulanan = '<tr><td colspan="3" style="text-align:center; color:var(--text-muted);">Belum ada rekap bulanan</td></tr>';
+                } else {
+                    keysBulanan.sort().reverse().forEach(function (bln) {
+                        let d = res.rekapBulanan[bln];
+                        const keluarBln = d.pengeluaran || 0;
+                        const bersihBln = (d.total || 0) - keluarBln;
+                        const subText = keluarBln > 0
+                            ? '<div style="font-size:11px; color:var(--text-muted); font-weight:500;">Bersih: Rp ' + bersihBln.toLocaleString('id-ID') + '</div>'
+                            : '';
+                        htmlBulanan += '<tr>' +
+                            '<td><strong>' + escapeHtml(bln) + '</strong></td>' +
+                            '<td style="font-weight:bold; color:#111827;">Rp ' + (d.total || 0).toLocaleString('id-ID') + subText + '</td>' +
+                            '<td><button type="button" class="btn-table-detail" onclick="bukaDetailBulanan(\'' + escapeHtml(bln) + '\')">🔍 Detail</button></td>' +
+                            '</tr>';
+                    });
+                }
+                document.getElementById('tblLaporanBulanan').innerHTML = htmlBulanan;
+
+                const tblPeng = document.getElementById('tblPengeluaran');
+                if (tblPeng) {
+                    const listPeng = res.pengeluaranList || [];
+                    if (listPeng.length === 0) {
+                        tblPeng.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--text-muted);">Belum ada catatan pengeluaran</td></tr>';
                     } else {
-                        keysTagihan.sort().forEach(function (key) {
-                            htmlTagihan += '<tr>' +
-                                '<td><strong>' + key + '</strong></td>' +
-                                '<td style="color:#EF4444; font-weight:bold;">Rp ' + res.tagihanPerRumah[key].toLocaleString('id-ID') + '</td>' +
+                        let pHtml = '';
+                        listPeng.forEach(function (p) {
+                            pHtml += '<tr>' +
+                                '<td>' + escapeHtml(p.tanggal) + '</td>' +
+                                '<td style="white-space:normal;"><strong>' + escapeHtml(p.kategori) + '</strong><br><span style="font-size:11px; color:var(--text-muted);">' + escapeHtml(p.keterangan) + '</span></td>' +
+                                '<td style="color:#DC2626; font-weight:700;">-Rp ' + Number(p.nominal || 0).toLocaleString('id-ID') + '</td>' +
+                                '<td><button type="button" class="btn-table-detail" style="background:#FEF2F2; color:#DC2626;" onclick="hapusPengeluaranRow(' + p.rowIndex + ')">Hapus</button></td>' +
                                 '</tr>';
                         });
+                        tblPeng.innerHTML = pHtml;
                     }
-                    document.getElementById('tblTagihanRumah').innerHTML = htmlTagihan;
+                }
+            });
+        }
 
-                    let htmlHarian = "";
-                    let keysHarian = Object.keys(res.rekapHarian);
-                    if (keysHarian.length === 0) {
-                        htmlHarian = '<tr><td colspan="4" style="text-align:center; color:var(--text-muted);">Belum ada rekap harian</td></tr>';
-                    } else {
-                        keysHarian.sort().reverse().forEach(function (tgl) {
-                            let d = res.rekapHarian[tgl];
-                            htmlHarian += '<tr>' +
-                                '<td>' + tgl + '</td>' +
-                                '<td><span style="color:#10B981;">✅ ' + d.terisi + '</span> / <span style="color:#EF4444;">❌ ' + d.kosong + '</span></td>' +
-                                '<td style="color:#10B981; font-weight:bold;">Rp ' + d.total.toLocaleString('id-ID') + '</td>' +
-                                '<td><button class="btn-table-detail" onclick="bukaDetailHarian(\'' + tgl + '\')">🔍 Detail</button></td>' +
-                                '</tr>';
-                        });
-                    }
-                    document.getElementById('tblLaporanHarian').innerHTML = htmlHarian;
+        function bukaModalLunasi(blok, noRumah, totalTagihan) {
+            document.getElementById('lunasiBlok').value = blok;
+            document.getElementById('lunasiNoRumah').value = noRumah;
+            document.getElementById('lunasiNominal').value = totalTagihan;
+            document.getElementById('lunasiInfo').innerText = 'Blok ' + blok + ' No. ' + noRumah + ' • Total tunggakan saat ini: Rp ' + Number(totalTagihan || 0).toLocaleString('id-ID');
+            openAppDialog('modalLunasiTagihan');
+        }
 
-                    let htmlBulanan = "";
-                    let keysBulanan = Object.keys(res.rekapBulanan);
-                    if (keysBulanan.length === 0) {
-                        htmlBulanan = '<tr><td colspan="3" style="text-align:center; color:var(--text-muted);">Belum ada rekap bulanan</td></tr>';
-                    } else {
-                        keysBulanan.sort().reverse().forEach(function (bln) {
-                            let d = res.rekapBulanan[bln];
-                            htmlBulanan += '<tr>' +
-                                '<td><strong>' + bln + '</strong></td>' +
-                                '<td style="font-weight:bold; color:#111827;">Rp ' + d.total.toLocaleString('id-ID') + '</td>' +
-                                '<td><button class="btn-table-detail" onclick="bukaDetailBulanan(\'' + bln + '\')">🔍 Detail</button></td>' +
-                                '</tr>';
-                        });
-                    }
-                    document.getElementById('tblLaporanBulanan').innerHTML = htmlBulanan;
-                })
-                .getLaporanData();
+        function tutupModalLunasi() {
+            closeAppDialog('modalLunasiTagihan');
+        }
+
+        function submitPelunasanTagihan(e) {
+            if (e) e.preventDefault();
+            const btn = document.getElementById('btnSubmitLunasi');
+            btn.innerText = 'Memproses...';
+            btn.disabled = true;
+
+            const role = sessionStorage.getItem('jimpitan_role');
+            const petugasName = role === 'petugas' ? (sessionStorage.getItem('jimpitan_petugas') || 'Petugas') : 'Admin';
+            const payload = {
+                blok: document.getElementById('lunasiBlok').value,
+                noRumah: document.getElementById('lunasiNoRumah').value,
+                jumlahBayar: document.getElementById('lunasiNominal').value,
+                petugas: petugasName
+            };
+
+            callGAS('lunasiTagihan', payload, function (res) {
+                btn.innerText = 'Konfirmasi Pelunasan';
+                btn.disabled = false;
+                if (res && res.status === 'error') {
+                    alert('Gagal: ' + res.message);
+                    return;
+                }
+                tutupModalLunasi();
+                alert(res && res.message ? res.message : 'Pelunasan berhasil dicatat.');
+                loadLaporanData();
+                loadDashboard();
+            }, function () {
+                btn.innerText = 'Konfirmasi Pelunasan';
+                btn.disabled = false;
+                alert('Gagal menghubungi server. Pastikan Web App GAS sudah di-deploy ulang.');
+            });
+        }
+
+        function submitPengeluaran(e) {
+            if (e) e.preventDefault();
+            const btn = document.getElementById('btnSavePengeluaran');
+            btn.innerText = 'Menyimpan...';
+            btn.disabled = true;
+
+            const payload = {
+                tanggal: document.getElementById('inptKeluarTanggal').value,
+                kategori: document.getElementById('inptKeluarKategori').value,
+                keterangan: document.getElementById('inptKeluarKet').value.trim(),
+                nominal: document.getElementById('inptKeluarNominal').value,
+                petugas: 'Admin'
+            };
+
+            callGAS('simpanPengeluaran', payload, function (res) {
+                btn.innerText = 'Catat Pengeluaran';
+                btn.disabled = false;
+                if (res && res.status === 'error') {
+                    alert('Gagal: ' + res.message);
+                    return;
+                }
+                document.getElementById('inptKeluarKet').value = '';
+                document.getElementById('inptKeluarNominal').value = '';
+                alert(res && res.message ? res.message : 'Pengeluaran berhasil dicatat.');
+                loadLaporanData();
+                loadDashboard();
+            }, function () {
+                btn.innerText = 'Catat Pengeluaran';
+                btn.disabled = false;
+                alert('Gagal menyimpan pengeluaran.');
+            });
+        }
+
+        function hapusPengeluaranRow(rowIndex) {
+            if (!confirm('Hapus catatan pengeluaran ini?')) return;
+            callGAS('hapusPengeluaran', { rowIndex: rowIndex }, function (res) {
+                if (res && res.status === 'error') {
+                    alert('Gagal: ' + res.message);
+                    return;
+                }
+                loadLaporanData();
+                loadDashboard();
+            }, function () {
+                alert('Gagal menghapus pengeluaran.');
+            });
         }
 
         let memoriPetugasTodaySummary = null;
@@ -2006,17 +2852,24 @@
             items.forEach(function (trx) {
                 const tipeTrx = trx.tipe || 'Harian';
                 const isBulanan = (tipeTrx === 'Bulanan');
+                const isPelunasan = (tipeTrx === 'Pelunasan');
+                const isPengeluaran = (tipeTrx === 'Pengeluaran');
                 const nominalValue = parseInt(trx.nominal, 10) || 0;
-                const isKosong = (nominalValue === 0);
+                const isKosong = (nominalValue === 0 && !isPengeluaran);
 
-                const badgeColor = isBulanan ? "#A855F7" : (isKosong ? "#EF4444" : "#10B981");
-                const textNominal = isKosong ? "KOSONG" : "+Rp " + nominalValue.toLocaleString('id-ID');
+                const badgeColor = isPengeluaran ? "#F97316" : (isPelunasan ? "#0EA5E9" : (isBulanan ? "#A855F7" : (isKosong ? "#EF4444" : "#10B981")));
+                const textNominal = isPengeluaran
+                    ? "-Rp " + nominalValue.toLocaleString('id-ID')
+                    : (isKosong ? "KOSONG" : "+Rp " + nominalValue.toLocaleString('id-ID'));
                 const noRumah = trx.no || trx.noRumah || '-';
+                const titleText = isPengeluaran
+                    ? (escapeHtml(trx.blok || 'Pengeluaran') + ' • ' + escapeHtml(noRumah))
+                    : ('Blok ' + escapeHtml(trx.blok || '-') + ' No. ' + escapeHtml(noRumah));
 
                 html += '<div class="transaction-item">' +
                     '<div class="trx-details">' +
-                    '<h4>Blok ' + (trx.blok || '-') + ' No. ' + noRumah + ' <span style="font-size:10px; background:#F3F4F6; padding:2px 6px; border-radius:8px; color:#4B5563; font-weight:500;">' + tipeTrx + '</span></h4>' +
-                    '<p>Oleh: ' + (trx.petugas || '-') + ' | Tgl: ' + (trx.tanggal || '-') + '</p>' +
+                    '<h4>' + titleText + ' <span style="font-size:10px; background:#F3F4F6; padding:2px 6px; border-radius:8px; color:#4B5563; font-weight:500;">' + escapeHtml(tipeTrx) + '</span></h4>' +
+                    '<p>Oleh: ' + escapeHtml(trx.petugas || '-') + ' | Tgl: ' + escapeHtml(trx.tanggal || '-') + '</p>' +
                     '</div>' +
                     '<div class="trx-amount" style="color: ' + badgeColor + '; font-weight: 700;">' + textNominal + '</div>' +
                     '</div>';
@@ -2228,6 +3081,34 @@
             showSuccessModal(memoriPetugasTodaySummary);
         }
 
+        function renderPetugasJadwal(petugasName) {
+            const titleEl = document.getElementById('petugasJadwalTitle');
+            const subEl = document.getElementById('petugasJadwalSub');
+            const badgeEl = document.getElementById('petugasJadwalBadge');
+            if (!titleEl || !subEl || !badgeEl) return;
+
+            const info = appPetugasPublic.find(function (p) { return p.nama === petugasName; });
+            const hariNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+            const hariIniNama = hariNames[new Date().getDay()];
+
+            if (!info) {
+                titleEl.innerText = 'Jadwal Piket Petugas';
+                subEl.innerText = 'Belum ada jadwal piket terdaftar';
+                badgeEl.innerText = hariIniNama;
+                badgeEl.className = 'jadwal-pill';
+                return;
+            }
+
+            const jadwal = info.jadwalHari || '-';
+            const blokTugas = info.blokTugas || '-';
+            const isTodayDuty = jadwal.toLowerCase().indexOf(hariIniNama.toLowerCase()) !== -1;
+
+            titleEl.innerText = 'Jadwal: ' + jadwal;
+            subEl.innerText = 'Blok tugas: ' + blokTugas;
+            badgeEl.innerText = isTodayDuty ? ('Piket Hari Ini (' + hariIniNama + ')') : ('Hari ini: ' + hariIniNama);
+            badgeEl.className = isTodayDuty ? 'jadwal-pill is-today' : 'jadwal-pill';
+        }
+
         function loadDashboard() {
             if (typeof google === 'undefined' || !google.script) return;
             const role = sessionStorage.getItem('jimpitan_role');
@@ -2236,14 +3117,21 @@
             callGAS('getDashboardData', petugasName || null, function (res) {
                 if (!res) return;
 
+                if (res.appConfig) applyAppConfig(res.appConfig);
                 memoriLunasBulanan = res.daftarLunas || [];
+                memoriSudahInputHarian = res.sudahInputHarian || {};
                 renderHouseCards();
 
                 document.getElementById('dashSaldo').innerText = "Rp " + (res.totalSaldo || 0).toLocaleString('id-ID');
+                const pemEl = document.getElementById('dashPemasukanPill');
+                const pengEl = document.getElementById('dashPengeluaranPill');
+                if (pemEl) pemEl.innerText = "● Masuk: Rp " + (res.totalPemasukan !== undefined ? res.totalPemasukan : (res.totalSaldo || 0)).toLocaleString('id-ID');
+                if (pengEl) pengEl.innerText = "Keluar: Rp " + (res.totalPengeluaran || 0).toLocaleString('id-ID');
                 document.getElementById('dashPiutang').innerText = "Rp " + (res.totalPiutang || 0).toLocaleString('id-ID');
                 renderTransactionList('dashTrx', res.history, 'Belum ada transaksi');
 
                 if (role === 'petugas' && petugasName) {
+                    renderPetugasJadwal(petugasName);
                     if (res.petugasStats) {
                         renderPetugasDashboard(res.petugasStats, res.totalSaldo, res.totalPiutang);
                     } else {
@@ -2273,7 +3161,9 @@
             if (IS_GAS_ENV) {
                 let runner = google.script.run.withSuccessHandler(onSuccess);
                 if (onFailure) runner = runner.withFailureHandler(onFailure);
-                if (payload !== null && payload !== undefined) {
+                if (action === 'getCekWargaData' && payload) {
+                    runner.getCekWargaData(payload.blok, payload.noRumah);
+                } else if (payload !== null && payload !== undefined) {
                     runner[action](payload);
                 } else {
                     runner[action]();
@@ -2281,10 +3171,12 @@
                 return;
             }
 
-            const isGet = (action === 'getDashboardData' || action === 'getLaporanData' || action === 'getRiwayatPetugas');
+            const isGet = (action === 'getDashboardData' || action === 'getLaporanData' || action === 'getRiwayatPetugas' || action === 'getCekWargaData');
             let getUrl = GAS_API_URL + "?action=" + encodeURIComponent(action);
             if ((action === 'getRiwayatPetugas' || action === 'getDashboardData') && payload) {
                 getUrl += "&petugas=" + encodeURIComponent(payload);
+            } else if (action === 'getCekWargaData' && payload) {
+                getUrl += "&blok=" + encodeURIComponent(payload.blok || '') + "&noRumah=" + encodeURIComponent(payload.noRumah || '');
             }
             const fetchPromise = isGet
                 ? fetch(getUrl)
@@ -2306,7 +3198,14 @@
             const makeProxy = function (onSuccess, onFailure) {
                 return {
                     withFailureHandler: function (fn) { return makeProxy(onSuccess, fn); },
+                    verifyLogin: function (d) { callGAS('verifyLogin', d, onSuccess, onFailure); },
                     simpanJimpitan: function (d) { callGAS('simpanJimpitan', d, onSuccess, onFailure); },
+                    lunasiTagihan: function (d) { callGAS('lunasiTagihan', d, onSuccess, onFailure); },
+                    simpanPengeluaran: function (d) { callGAS('simpanPengeluaran', d, onSuccess, onFailure); },
+                    hapusPengeluaran: function (d) { callGAS('hapusPengeluaran', d, onSuccess, onFailure); },
+                    getAdminSettings: function (d) { callGAS('getAdminSettings', d, onSuccess, onFailure); },
+                    saveAdminSettings: function (d) { callGAS('saveAdminSettings', d, onSuccess, onFailure); },
+                    getCekWargaData: function (b, n) { callGAS('getCekWargaData', { blok: b, noRumah: n }, onSuccess, onFailure); },
                     getDashboardData: function (p) { callGAS('getDashboardData', p, onSuccess, onFailure); },
                     getLaporanData: function () { callGAS('getLaporanData', null, onSuccess, onFailure); },
                     resetSemuaData: function () { callGAS('resetSemuaData', null, onSuccess, onFailure); },
@@ -2340,10 +3239,17 @@
             document.getElementById('loginError').style.display = 'none';
         }
 
-        function handleLogin() {
-            const pin = document.getElementById('loginPin').value.trim().toLowerCase();
-            const errEl = document.getElementById('loginError');
+        function toggleLoginPinVisibility() {
+            const pinInput = document.getElementById('loginPin');
+            const toggleBtn = document.getElementById('togglePinBtn');
+            if (!pinInput || !toggleBtn) return;
+            const isHidden = (pinInput.type === 'password');
+            pinInput.type = isHidden ? 'text' : 'password';
+            toggleBtn.setAttribute('aria-pressed', isHidden ? 'true' : 'false');
+            toggleBtn.innerText = isHidden ? 'Tutup' : 'Lihat';
+        }
 
+        function localFallbackLogin(pin, errEl) {
             if (selectedLoginRole === 'admin') {
                 if (pin !== ADMIN_PIN) {
                     errEl.innerText = 'PIN salah untuk Admin!';
@@ -2351,6 +3257,7 @@
                     return;
                 }
                 sessionStorage.setItem('jimpitan_role', 'admin');
+                sessionStorage.setItem('jimpitan_admin_pin', pin);
                 sessionStorage.removeItem('jimpitan_petugas');
                 applyRoleUI('admin', '');
             } else {
@@ -2362,14 +3269,67 @@
                 }
                 sessionStorage.setItem('jimpitan_role', 'petugas');
                 sessionStorage.setItem('jimpitan_petugas', namaPetugas);
+                sessionStorage.removeItem('jimpitan_admin_pin');
                 applyRoleUI('petugas', namaPetugas);
             }
+        }
+
+        function handleLogin() {
+            const pin = document.getElementById('loginPin').value.trim().toLowerCase();
+            const errEl = document.getElementById('loginError');
+            const loginBtn = document.getElementById('btnLoginSubmit');
+            errEl.style.display = 'none';
+
+            if (!pin) {
+                errEl.innerText = 'Masukkan PIN terlebih dahulu.';
+                errEl.style.display = 'block';
+                return;
+            }
+
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+                localFallbackLogin(pin, errEl);
+                return;
+            }
+
+            if (loginBtn) { loginBtn.disabled = true; loginBtn.innerText = 'Memeriksa...'; }
+
+            callGAS('verifyLogin', { role: selectedLoginRole, pin: pin }, function (res) {
+                if (loginBtn) { loginBtn.disabled = false; loginBtn.innerText = 'Masuk →'; }
+                if (res && res.status === 'success') {
+                    if (res.appConfig) applyAppConfig(res.appConfig);
+                    if (res.role === 'admin') {
+                        sessionStorage.setItem('jimpitan_role', 'admin');
+                        sessionStorage.setItem('jimpitan_admin_pin', pin);
+                        sessionStorage.removeItem('jimpitan_petugas');
+                        applyRoleUI('admin', '');
+                    } else {
+                        sessionStorage.setItem('jimpitan_role', 'petugas');
+                        sessionStorage.setItem('jimpitan_petugas', res.petugasName);
+                        sessionStorage.removeItem('jimpitan_admin_pin');
+                        applyRoleUI('petugas', res.petugasName);
+                    }
+                    return;
+                }
+                if (res && res.message && (res.message.indexOf('tidak valid') !== -1 || res.message.indexOf('tidak dikenal') !== -1)) {
+                    // Server might not have verifyLogin deployed yet or PIN rejected
+                    if (res.message === 'Request tidak valid' || res.message === 'Action tidak dikenal') {
+                        localFallbackLogin(pin, errEl);
+                        return;
+                    }
+                }
+                errEl.innerText = (res && res.message) ? res.message : 'PIN tidak valid!';
+                errEl.style.display = 'block';
+            }, function () {
+                if (loginBtn) { loginBtn.disabled = false; loginBtn.innerText = 'Masuk →'; }
+                localFallbackLogin(pin, errEl);
+            });
         }
 
         function handleLogout() {
             memoriPetugasTodaySummary = null;
             sessionStorage.removeItem('jimpitan_role');
             sessionStorage.removeItem('jimpitan_petugas');
+            sessionStorage.removeItem('jimpitan_admin_pin');
             document.getElementById('loginPin').value = '';
             document.getElementById('loginError').style.display = 'none';
             document.getElementById('loginScreen').style.display = 'flex';
@@ -2385,11 +3345,13 @@
             const petugasDash = document.getElementById('petugasDashboardContent');
             const greetingName = document.getElementById('dashGreetingName');
             const roleBadge = document.getElementById('dashRoleBadge');
+            const btnAdminSet = document.getElementById('btnAdminSettings');
 
             if (role === 'admin') {
                 document.getElementById('navBeranda').style.display = 'flex';
                 document.getElementById('navLaporan').style.display = 'flex';
                 document.getElementById('adminResetSection').style.display = 'block';
+                if (btnAdminSet) btnAdminSet.style.display = 'inline-flex';
                 if (adminDash) adminDash.style.display = 'block';
                 if (petugasDash) petugasDash.style.display = 'none';
                 if (greetingName) greetingName.innerText = 'Admin RT 24 👋';
@@ -2401,6 +3363,7 @@
                 document.getElementById('navBeranda').style.display = 'flex';
                 document.getElementById('navLaporan').style.display = 'none';
                 document.getElementById('adminResetSection').style.display = 'none';
+                if (btnAdminSet) btnAdminSet.style.display = 'none';
                 if (adminDash) adminDash.style.display = 'none';
                 if (petugasDash) petugasDash.style.display = 'block';
                 if (greetingName) greetingName.innerText = (petugasName || 'Petugas RT 24') + ' 👋';
@@ -2409,6 +3372,7 @@
                     selectPetugas.value = petugasName;
                     selectPetugas.disabled = true;
                 }
+                renderPetugasJadwal(petugasName);
                 switchTab('DashboardView', document.getElementById('navBeranda'));
                 loadDashboard();
             }
@@ -2419,9 +3383,237 @@
             callGAS('resetSemuaData', null, function (res) {
                 alert(res.message || 'Semua data berhasil direset.');
                 if (typeof loadDashboard === 'function') loadDashboard();
-                if (typeof loadLaporan === 'function') loadLaporan();
+                if (typeof loadLaporanData === 'function') loadLaporanData();
             }, function (err) {
                 alert('Gagal mereset data: ' + (err && err.message ? err.message : err));
+            });
+        }
+
+        // ===== CEK STATUS WARGA (READ-ONLY) =====
+        function bukaModalCekWarga() {
+            syncDynamicSelects();
+            document.getElementById('cekWargaResult').style.display = 'none';
+            openAppDialog('modalCekWarga');
+        }
+
+        function tutupModalCekWarga() {
+            closeAppDialog('modalCekWarga');
+        }
+
+        function submitCekWarga(e) {
+            if (e) e.preventDefault();
+            const blok = document.getElementById('wargaBlok').value;
+            const noRumah = document.getElementById('wargaNoRumah').value.trim();
+            const btn = document.getElementById('btnCekWargaSubmit');
+            const box = document.getElementById('cekWargaResult');
+
+            btn.innerText = 'Memeriksa...';
+            btn.disabled = true;
+            box.style.display = 'block';
+            box.innerHTML = '<p style="font-size:12px; color:var(--text-muted); text-align:center;">Mengambil data rumah...</p>';
+
+            callGAS('getCekWargaData', { blok: blok, noRumah: noRumah }, function (res) {
+                btn.innerText = 'Cek Data Rumah';
+                btn.disabled = false;
+                if (!res || res.status === 'error') {
+                    box.innerHTML = '<p style="font-size:12px; color:#DC2626;">Gagal memuat data warga. Pastikan Web App GAS sudah di-deploy ulang.</p>';
+                    return;
+                }
+                const lunasTxt = (res.bulanLunasList && res.bulanLunasList.length > 0)
+                    ? res.bulanLunasList.slice(0, 4).join(', ')
+                    : 'Belum ada pembayaran bulanan';
+                const tunggakanColor = res.tunggakanNominal > 0 ? '#DC2626' : '#0E6E4E';
+                let html = '<div class="warga-stat-box">' +
+                    '<div style="display:flex; justify-content:space-between; margin-bottom:6px; font-size:12px;">' +
+                    '<span style="color:var(--text-muted);">Kas Bersih RT 24</span><strong>Rp ' + Number(res.totalSaldo || 0).toLocaleString('id-ID') + '</strong>' +
+                    '</div>' +
+                    '<div style="display:flex; justify-content:space-between; font-size:12px;">' +
+                    '<span style="color:var(--text-muted);">Total Piutang RT</span><strong style="color:#DC2626;">Rp ' + Number(res.totalPiutangRT || 0).toLocaleString('id-ID') + '</strong>' +
+                    '</div>' +
+                    '</div>' +
+                    '<div class="warga-stat-box">' +
+                    '<div style="font-size:13px; font-weight:800; margin-bottom:6px;">Blok ' + escapeHtml(res.blok) + ' No. ' + escapeHtml(res.noRumah) + '</div>' +
+                    '<div style="font-size:12px; margin-bottom:4px;">Tunggakan Harian: <strong style="color:' + tunggakanColor + ';">Rp ' + Number(res.tunggakanNominal || 0).toLocaleString('id-ID') + ' (' + (res.tunggakanCount || 0) + ' hari)</strong></div>' +
+                    '<div style="font-size:12px;">Lunas Bulanan: <strong>' + escapeHtml(lunasTxt) + '</strong></div>' +
+                    '</div>';
+
+                if (res.riwayatRumah && res.riwayatRumah.length > 0) {
+                    html += '<div style="font-size:12px; font-weight:700; margin-bottom:6px;">Riwayat Terakhir Rumah</div>';
+                    html += '<div style="max-height:180px; overflow-y:auto; border:1px solid var(--border-color); border-radius:12px; padding:6px 12px;">';
+                    res.riwayatRumah.forEach(function (item) {
+                        const isKosong = (Number(item.nominal) === 0);
+                        html += '<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #F1F5F3; font-size:12px;">' +
+                            '<span>' + escapeHtml(item.tanggal) + ' (' + escapeHtml(item.tipe) + ')</span>' +
+                            '<strong style="color:' + (isKosong ? '#DC2626' : '#0E6E4E') + ';">' + (isKosong ? 'Kosong' : 'Rp ' + Number(item.nominal).toLocaleString('id-ID')) + '</strong>' +
+                            '</div>';
+                    });
+                    html += '</div>';
+                }
+                box.innerHTML = html;
+            }, function () {
+                btn.innerText = 'Cek Data Rumah';
+                btn.disabled = false;
+                box.innerHTML = '<p style="font-size:12px; color:#DC2626;">Gagal terhubung ke server.</p>';
+            });
+        }
+
+        // ===== PENGATURAN ADMIN =====
+        let settingsEditPetugas = [];
+
+        function renderSettingsPetugasRows() {
+            const container = document.getElementById('settingsPetugasList');
+            if (!container) return;
+            let html = '';
+            settingsEditPetugas.forEach(function (p, idx) {
+                html += '<div class="settings-card">' +
+                    '<div class="settings-row-grid" style="margin-bottom:6px;">' +
+                    '<input type="text" class="form-control" data-p-idx="' + idx + '" data-p-field="nama" value="' + escapeHtml(p.nama || '') + '" placeholder="Nama Petugas" style="padding:10px;" required>' +
+                    '<input type="text" class="form-control" data-p-idx="' + idx + '" data-p-field="pin" value="' + escapeHtml(p.pin || '') + '" placeholder="PIN" style="padding:10px;" required>' +
+                    '</div>' +
+                    '<div class="settings-row-grid">' +
+                    '<input type="text" class="form-control" data-p-idx="' + idx + '" data-p-field="jadwalHari" value="' + escapeHtml(p.jadwalHari || '') + '" placeholder="Hari Piket (misal: Senin)" style="padding:10px;">' +
+                    '<div style="display:flex; gap:6px;">' +
+                    '<input type="text" class="form-control" data-p-idx="' + idx + '" data-p-field="blokTugas" value="' + escapeHtml(p.blokTugas || '') + '" placeholder="Blok (J, K)" style="padding:10px;">' +
+                    '<button type="button" class="dialog-close-btn" style="background:#FEF2F2; color:#DC2626;" onclick="hapusBarisPetugasSetting(' + idx + ')">×</button>' +
+                    '</div>' +
+                    '</div>' +
+                    '</div>';
+            });
+            container.innerHTML = html;
+        }
+
+        function syncSettingsPetugasFromDOM() {
+            document.querySelectorAll('#settingsPetugasList input[data-p-idx]').forEach(function (inp) {
+                const idx = parseInt(inp.getAttribute('data-p-idx'), 10);
+                const field = inp.getAttribute('data-p-field');
+                if (settingsEditPetugas[idx] && field) {
+                    settingsEditPetugas[idx][field] = inp.value.trim();
+                }
+            });
+        }
+
+        function tambahBarisPetugasSetting() {
+            syncSettingsPetugasFromDOM();
+            settingsEditPetugas.push({ nama: '', pin: '', jadwalHari: '', blokTugas: '' });
+            renderSettingsPetugasRows();
+        }
+
+        function hapusBarisPetugasSetting(idx) {
+            syncSettingsPetugasFromDOM();
+            if (settingsEditPetugas.length <= 1) {
+                alert('Minimal harus ada 1 petugas.');
+                return;
+            }
+            settingsEditPetugas.splice(idx, 1);
+            renderSettingsPetugasRows();
+        }
+
+        function renderSettingsBlokRows(cfgObj) {
+            const container = document.getElementById('settingsBlokList');
+            if (!container) return;
+            let html = '';
+            Object.keys(cfgObj).sort().forEach(function (blok) {
+                const c = cfgObj[blok];
+                const kosongStr = (c.kosong || []).join(', ');
+                const gabungStr = (c.gabung || []).map(function (g) { return g.label; }).join(', ');
+                html += '<div class="settings-card">' +
+                    '<div style="font-size:12px; font-weight:800; margin-bottom:6px;">Blok ' + escapeHtml(blok) + '</div>' +
+                    '<div class="settings-row-grid">' +
+                    '<div><label style="font-size:11px; color:var(--text-muted);">Jml Rumah</label><input type="number" class="form-control" data-b-key="' + escapeHtml(blok) + '" data-b-field="max" value="' + (c.max || 1) + '" min="1" style="padding:8px;"></div>' +
+                    '<div><label style="font-size:11px; color:var(--text-muted);">Kosong Permanen</label><input type="text" class="form-control" data-b-key="' + escapeHtml(blok) + '" data-b-field="kosong" value="' + escapeHtml(kosongStr) + '" placeholder="1, 9, 14" style="padding:8px;"></div>' +
+                    '</div>' +
+                    '<div style="margin-top:6px;"><label style="font-size:11px; color:var(--text-muted);">Rumah Gabung (opsional, contoh: 5-6, 11-12)</label><input type="text" class="form-control" data-b-key="' + escapeHtml(blok) + '" data-b-field="gabung" value="' + escapeHtml(gabungStr) + '" style="padding:8px;"></div>' +
+                    '</div>';
+            });
+            container.innerHTML = html;
+        }
+
+        function bukaModalPengaturan() {
+            const adminPin = sessionStorage.getItem('jimpitan_admin_pin') || ADMIN_PIN;
+            document.getElementById('setAdminPin').value = adminPin;
+            settingsEditPetugas = appPetugasPublic.map(function (p) {
+                return { nama: p.nama, pin: '', jadwalHari: p.jadwalHari || '', blokTugas: p.blokTugas || '' };
+            });
+            renderSettingsPetugasRows();
+            renderSettingsBlokRows(houseConfig);
+            openAppDialog('modalPengaturanAdmin');
+
+            callGAS('getAdminSettings', { adminPin: adminPin }, function (res) {
+                if (res && res.status === 'success' && res.settings) {
+                    document.getElementById('setAdminPin').value = res.settings.adminPin || adminPin;
+                    settingsEditPetugas = (res.settings.petugasList || []).map(function (p) {
+                        return { nama: p.nama || '', pin: p.pin || '', jadwalHari: p.jadwalHari || '', blokTugas: p.blokTugas || '' };
+                    });
+                    renderSettingsPetugasRows();
+                    if (res.settings.houseConfig) renderSettingsBlokRows(res.settings.houseConfig);
+                }
+            }, function () {});
+        }
+
+        function tutupModalPengaturan() {
+            closeAppDialog('modalPengaturanAdmin');
+        }
+
+        function simpanPengaturanAdmin(e) {
+            if (e) e.preventDefault();
+            syncSettingsPetugasFromDOM();
+
+            const newAdminPin = document.getElementById('setAdminPin').value.trim();
+            const currentAdminPin = sessionStorage.getItem('jimpitan_admin_pin') || ADMIN_PIN;
+            const validPetugas = settingsEditPetugas.filter(function (p) { return p.nama && p.pin; });
+            if (validPetugas.length === 0) {
+                alert('Pastikan minimal 1 petugas memiliki nama dan PIN.');
+                return;
+            }
+
+            const newHouseConfig = {};
+            document.querySelectorAll('#settingsBlokList input[data-b-key]').forEach(function (inp) {
+                const b = inp.getAttribute('data-b-key');
+                const f = inp.getAttribute('data-b-field');
+                if (!newHouseConfig[b]) newHouseConfig[b] = { max: 1, kosong: [], gabung: [] };
+                if (f === 'max') {
+                    newHouseConfig[b].max = Math.max(1, parseInt(inp.value, 10) || 1);
+                } else if (f === 'kosong') {
+                    newHouseConfig[b].kosong = inp.value.split(',')
+                        .map(function (s) { return parseInt(s.trim(), 10); })
+                        .filter(function (n) { return !isNaN(n) && n > 0; });
+                } else if (f === 'gabung') {
+                    newHouseConfig[b].gabung = inp.value.split(',')
+                        .map(function (s) { return s.trim(); })
+                        .filter(Boolean)
+                        .map(function (label) {
+                            const nums = label.split('-').map(function (x) { return parseInt(x.trim(), 10); }).filter(function (n) { return !isNaN(n); });
+                            return nums.length >= 2 ? { label: label, ids: nums } : null;
+                        })
+                        .filter(Boolean);
+                }
+            });
+
+            const btn = document.getElementById('btnSimpanPengaturan');
+            btn.innerText = 'Menyimpan...';
+            btn.disabled = true;
+
+            callGAS('saveAdminSettings', {
+                currentAdminPin: currentAdminPin,
+                adminPin: newAdminPin,
+                petugasList: validPetugas,
+                houseConfig: newHouseConfig
+            }, function (res) {
+                btn.innerText = 'Simpan Pengaturan';
+                btn.disabled = false;
+                if (res && res.status === 'error') {
+                    alert('Gagal: ' + res.message);
+                    return;
+                }
+                sessionStorage.setItem('jimpitan_admin_pin', newAdminPin);
+                if (res && res.appConfig) applyAppConfig(res.appConfig);
+                renderHouseCards();
+                tutupModalPengaturan();
+                alert(res && res.message ? res.message : 'Pengaturan berhasil disimpan.');
+            }, function () {
+                btn.innerText = 'Simpan Pengaturan';
+                btn.disabled = false;
+                alert('Gagal menyimpan pengaturan. Pastikan Web App GAS sudah di-deploy ulang.');
             });
         }
 

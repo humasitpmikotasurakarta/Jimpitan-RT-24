@@ -1,0 +1,20 @@
+{
+  "name": "Jimpitan RT 24",
+  "short_name": "Jimpitan 24",
+  "description": "Aplikasi pencatatan jimpitan harian, bulanan, tagihan, dan kas warga RT 24.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F6F8F7",
+  "theme_color": "#0E6E4E",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
