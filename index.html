@@ -1470,6 +1470,15 @@
                         <span aria-hidden="true">📊</span>Rekap
                     </button>
                 </div>
+                <div class="secondary-actions-row">
+                    <button type="button" class="secondary-action-pill"
+                        onclick="switchTab('InputView'); setInputMode('IuranLain');">
+                        <span aria-hidden="true">📦</span> Iuran Lain
+                    </button>
+                    <button type="button" class="secondary-action-pill" onclick="bukaModalPengaturan()">
+                        <span aria-hidden="true">⚙️</span> Pengaturan RT
+                    </button>
+                </div>
 
                 <div class="section-header">
                     <div class="section-title">Transaksi Terakhir</div>
@@ -1545,24 +1554,15 @@
                     <button type="button" class="btn-action" onclick="switchTab('InputView'); setInputMode('Harian');">
                         <span aria-hidden="true">📅</span>Harian
                     </button>
-                    <button type="button" class="btn-action" onclick="switchTab('InputView'); setInputMode('Bulanan');">
-                        <span aria-hidden="true">💰</span>Bulanan
-                    </button>
                     <button type="button" class="btn-action" onclick="switchTab('InputView'); setInputMode('Riwayat');">
                         <span aria-hidden="true">🕒</span>Riwayat
                     </button>
+                    <button type="button" class="btn-action"
+                        onclick="switchTab('LaporanView'); setLaporanMode('Tagihan');">
+                        <span aria-hidden="true">⚠️</span>Tunggakan
+                    </button>
                     <button type="button" class="btn-action" onclick="kirimWaHariIniPetugas()">
                         <span aria-hidden="true">💬</span>Rekap WA
-                    </button>
-                </div>
-                <div class="secondary-actions-row">
-                    <button type="button" class="secondary-action-pill"
-                        onclick="switchTab('LaporanView'); setLaporanMode('Tagihan');">
-                        <span aria-hidden="true">⚠️</span> Tunggakan
-                    </button>
-                    <button type="button" class="secondary-action-pill"
-                        onclick="switchTab('InputView'); setInputMode('IuranLain');">
-                        <span aria-hidden="true">📦</span> Iuran Lain
                     </button>
                 </div>
 
@@ -2720,6 +2720,11 @@
         }
 
         function setInputMode(mode) {
+            const roleNow = sessionStorage.getItem('jimpitan_role');
+            if ((mode === 'Bulanan' || mode === 'IuranLain') && roleNow !== 'admin') {
+                alert('Jimpitan Bulanan dan Iuran Lain hanya dapat diisi oleh Admin.');
+                mode = 'Harian';
+            }
             currentMode = mode;
             ['btnHarian', 'btnBulanan', 'btnIuranLain', 'btnRiwayat'].forEach(function (id) {
                 const el = document.getElementById(id);
@@ -3846,6 +3851,10 @@
         }
 
         function submitBulanan() {
+            if (sessionStorage.getItem('jimpitan_role') !== 'admin') {
+                alert('Jimpitan Bulanan hanya dapat diisi oleh Admin.');
+                return;
+            }
             let blok = document.getElementById('inptBlokBulanan').value;
             let bulan = document.getElementById('inptBulan').value;
             let nominalTotal = parseInt(document.getElementById('inptNominal').value, 10) || 0;
@@ -3859,15 +3868,15 @@
             btn.innerText = "Menyimpan...";
             btn.disabled = true;
 
-            const role = sessionStorage.getItem('jimpitan_role');
-            const petugasAktif = role === 'petugas' ? (sessionStorage.getItem('jimpitan_petugas') || '-') : 'Admin';
+            const adminPin = sessionStorage.getItem('jimpitan_admin_pin') || '';
+            const petugasAktif = 'Admin';
             const selectedCopy = bulananSelectedNos.slice();
             const perHouseNominal = Math.round(nominalTotal / selectedCopy.length);
 
             const payload = selectedCopy.length === 1
-                ? { tipe: 'Bulanan', petugas: petugasAktif, blok: blok, noRumah: selectedCopy[0], tanggal: bulan, nominal: nominalTotal, status: 'Bayar', jenisIuran: 'Jimpitan' }
+                ? { tipe: 'Bulanan', role: 'admin', adminPin: adminPin, petugas: petugasAktif, blok: blok, noRumah: selectedCopy[0], tanggal: bulan, nominal: nominalTotal, status: 'Bayar', jenisIuran: 'Jimpitan' }
                 : selectedCopy.map(function (no) {
-                    return { tipe: 'Bulanan', petugas: petugasAktif, blok: blok, noRumah: no, tanggal: bulan, nominal: perHouseNominal, status: 'Bayar', jenisIuran: 'Jimpitan' };
+                    return { tipe: 'Bulanan', role: 'admin', adminPin: adminPin, petugas: petugasAktif, blok: blok, noRumah: no, tanggal: bulan, nominal: perHouseNominal, status: 'Bayar', jenisIuran: 'Jimpitan' };
                 });
 
             const setupBulananModal = function () {
@@ -3925,6 +3934,10 @@
         }
 
         function submitIuranLain() {
+            if (sessionStorage.getItem('jimpitan_role') !== 'admin') {
+                alert('Iuran Lain hanya dapat diisi oleh Admin.');
+                return;
+            }
             const jenis = document.getElementById('inptJenisIuranLain').value;
             const tanggal = document.getElementById('inptTglIuranLain').value;
             const blok = document.getElementById('inptBlokIuranLain').value;
@@ -3941,11 +3954,13 @@
                 alert('Tanggal setor tidak boleh di masa depan.');
                 return;
             }
-            const role = sessionStorage.getItem('jimpitan_role');
-            const petugasAktif = role === 'petugas' ? (sessionStorage.getItem('jimpitan_petugas') || '-') : 'Admin';
+            const adminPin = sessionStorage.getItem('jimpitan_admin_pin') || '';
+            const petugasAktif = 'Admin';
 
             const payload = {
                 tipe: 'IuranLain',
+                role: 'admin',
+                adminPin: adminPin,
                 jenisIuran: jenis,
                 petugas: petugasAktif,
                 blok: blok,
@@ -4954,6 +4969,8 @@
             const roleBadge = document.getElementById('dashRoleBadge');
             const btnAdminSet = document.getElementById('btnAdminSettings');
             const btnLapPeng = document.getElementById('btnLapPengeluaran');
+            const btnTabBulanan = document.getElementById('btnBulanan');
+            const btnTabIuran = document.getElementById('btnIuranLain');
 
             if (role === 'admin') {
                 document.getElementById('navBeranda').style.display = 'flex';
@@ -4961,6 +4978,8 @@
                 document.getElementById('adminResetSection').style.display = 'block';
                 if (btnLapPeng) btnLapPeng.style.display = 'inline-block';
                 if (btnAdminSet) btnAdminSet.style.display = 'inline-flex';
+                if (btnTabBulanan) btnTabBulanan.style.display = '';
+                if (btnTabIuran) btnTabIuran.style.display = '';
                 if (adminDash) adminDash.style.display = 'block';
                 if (petugasDash) petugasDash.style.display = 'none';
                 if (greetingName) greetingName.innerText = 'Admin RT 24 👋';
@@ -4974,6 +4993,9 @@
                 document.getElementById('adminResetSection').style.display = 'none';
                 if (btnLapPeng) btnLapPeng.style.display = 'none';
                 if (btnAdminSet) btnAdminSet.style.display = 'none';
+                if (btnTabBulanan) btnTabBulanan.style.display = 'none';
+                if (btnTabIuran) btnTabIuran.style.display = 'none';
+                if (currentMode === 'Bulanan' || currentMode === 'IuranLain') setInputMode('Harian');
                 if (adminDash) adminDash.style.display = 'none';
                 if (petugasDash) petugasDash.style.display = 'block';
                 if (greetingName) greetingName.innerText = (petugasName || 'Petugas RT 24') + ' 👋';
