@@ -1302,8 +1302,8 @@
                 </div>
 
                 <div class="form-group">
-                    <label>Pilih Tanggal Keliling</label>
-                    <input type="date" id="inptTanggal" class="form-control" onchange="renderHouseCards()">
+                    <label for="inptTanggal">Pilih Tanggal Keliling</label>
+                    <input type="date" id="inptTanggal" class="form-control" onchange="onTanggalKelilingChange()">
                 </div>
                 <div class="form-group">
                     <label>Pilih Blok Rumah</label>
@@ -1375,11 +1375,16 @@
                     <div class="section-title">Riwayat Input Saya</div>
                     <button class="see-all-link" onclick="loadRiwayatPetugas()">↻ Muat Ulang</button>
                 </div>
-                <div class="form-group" style="margin-bottom: 14px;">
-                    <label>Filter Tanggal</label>
-                    <input type="date" id="filterTglRiwayat" class="form-control" onchange="renderRiwayatPetugas()">
+                <div class="form-group" style="margin-bottom: 10px;">
+                    <label for="filterTglRiwayat">Filter Tanggal</label>
+                    <div style="display:flex; gap:8px; align-items:center;">
+                        <input type="date" id="filterTglRiwayat" class="form-control" onchange="onFilterTglRiwayatChange()">
+                        <button type="button" class="btn-table-detail" style="padding:12px 14px; white-space:nowrap;"
+                            onclick="resetFilterTglRiwayat()">Semua</button>
+                    </div>
                 </div>
-                <div class="table-wrapper">
+                <div id="riwayatCountInfo" style="margin:0 24px 10px; font-size:12px; font-weight:600; color:var(--text-muted);"></div>
+                <div class="table-wrapper" style="margin-bottom:12px;">
                     <table class="report-table">
                         <thead>
                             <tr>
@@ -1397,6 +1402,9 @@
                             </tr>
                         </tbody>
                     </table>
+                </div>
+                <div id="riwayatLoadMoreWrap" style="display:none; margin:0 24px 20px;">
+                    <button type="button" id="btnLoadMoreRiwayat" class="btn-outline-pill" onclick="loadRiwayatPetugas(true)">Muat Lebih Banyak</button>
                 </div>
             </div>
         </div>
@@ -1687,25 +1695,48 @@
         </div>
     </div>
 
-    <!-- MODAL NOTIFIKASI SUKSES HARIAN (WA) -->
+    <!-- MODAL NOTIFIKASI SUKSES HARIAN / PRATINJAU REKAP WA -->
     <div id="customModal"
-        style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center; padding:24px;">
+        style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center; padding:16px;">
         <div
-            style="background:#FFFFFF; width:100%; max-width:400px; border-radius:24px; padding:28px; text-align:center; box-shadow:0 20px 40px rgba(0,0,0,0.2);">
-            <div style="font-size:56px; margin-bottom:16px;">🎉</div>
-            <h3 style="font-size:20px; font-weight:700; color:#111827; margin-bottom:8px;">Data Berhasil Disimpan!</h3>
-            <p style="font-size:14px; color:#6B7280; margin-bottom:24px; line-height:1.5;">Laporan keliling jimpitan
-                telah tercatat di sistem. Silakan bagikan rekap laporan ke grup WhatsApp warga.</p>
-            <button id="btnWaShare"
-                style="width:100%; padding:16px; background:#25D366; color:white; border:none; border-radius:16px; font-weight:600; font-size:15px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:12px; box-shadow:0 4px 12px rgba(37,211,102,0.3);">
-                <span>💬</span> Kirim Laporan ke WhatsApp
-            </button>
-            <button onclick="closeSuccessModal()"
-                style="width:100%; padding:14px; background:#F3F4F6; color:#4B5563; border:none; border-radius:16px; font-weight:600; font-size:14px; cursor:pointer;">
+            style="background:#FFFFFF; width:100%; max-width:420px; border-radius:24px; padding:24px; text-align:center; box-shadow:0 20px 40px rgba(0,0,0,0.2); max-height:90dvh; overflow-y:auto;">
+            <div id="waModalEmoji" style="font-size:44px; margin-bottom:8px;">🎉</div>
+            <h3 id="waModalTitle" style="font-size:19px; font-weight:700; color:#111827; margin-bottom:6px;">Data Berhasil Disimpan!</h3>
+            <p id="waModalDesc" style="font-size:13px; color:#6B7280; margin-bottom:12px; line-height:1.5;">Laporan keliling jimpitan
+                telah tercatat di sistem. Pratinjau teks WhatsApp:</p>
+            <textarea id="waPreviewText" readonly rows="8" aria-label="Pratinjau teks laporan WhatsApp"
+                style="width:100%; padding:12px; border-radius:14px; border:1px solid var(--border-color); background:#F9FAFB; font-size:12px; line-height:1.45; color:#111827; resize:vertical; margin-bottom:12px; font-family:monospace;"></textarea>
+            <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+                <button type="button" id="btnCopyWa" onclick="copyWaPreviewText()"
+                    style="flex:1 1 130px; padding:14px; background:var(--primary-light); color:var(--primary); border:1px solid #CFE3DA; border-radius:16px; font-weight:700; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
+                    <span aria-hidden="true">📋</span> Salin Teks
+                </button>
+                <button type="button" id="btnWaShare"
+                    style="flex:1 1 160px; padding:14px; background:#25D366; color:white; border:none; border-radius:16px; font-weight:700; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 4px 12px rgba(37,211,102,0.3);">
+                    <span aria-hidden="true">💬</span> Kirim ke WhatsApp
+                </button>
+            </div>
+            <button type="button" onclick="closeSuccessModal()"
+                style="width:100%; padding:13px; background:#F3F4F6; color:#4B5563; border:none; border-radius:16px; font-weight:600; font-size:14px; cursor:pointer;">
                 Tutup
             </button>
         </div>
     </div>
+
+    <!-- DIALOG KONFIRMASI TANGGAL SUDAH PERNAH DIISI -->
+    <dialog id="modalConfirmTanggal" class="app-dialog" aria-labelledby="confirmTanggalTitle">
+        <div class="dialog-header">
+            <h3 class="dialog-title" id="confirmTanggalTitle">Tanggal Sudah Pernah Diisi</h3>
+            <button type="button" class="dialog-close-btn" onclick="batalConfirmTanggal()">Batal</button>
+        </div>
+        <p id="confirmTanggalDesc" style="font-size:13px; color:var(--text-muted); line-height:1.5; margin-bottom:18px;"></p>
+        <div style="display:flex; gap:10px;">
+            <button type="button" onclick="batalConfirmTanggal()"
+                style="flex:1; padding:13px; background:#F3F4F6; color:#4B5563; border:none; border-radius:999px; font-weight:600; font-size:14px; cursor:pointer;">Batal</button>
+            <button type="button" onclick="lanjutConfirmTanggal()"
+                style="flex:1; padding:13px; background:var(--primary); color:white; border:none; border-radius:999px; font-weight:700; font-size:14px; cursor:pointer;">Lanjutkan Simpan</button>
+        </div>
+    </dialog>
 
     <!-- MODAL NOTIFIKASI SUKSES BULANAN (BARU) -->
     <div id="modalSuccessBulanan"
@@ -1866,11 +1897,75 @@
             }
         }
 
+        const BULAN_ID_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+        function formatTanggalID(val) {
+            if (!val) return '-';
+            const str = String(val).trim();
+            if (!str || str === '-') return '-';
+
+            // YYYY-MM-DD (optionally with time)
+            let m = str.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T\s]+(\d{2}:\d{2}))?/);
+            if (m) {
+                const idx = parseInt(m[2], 10) - 1;
+                const dNum = parseInt(m[3], 10);
+                const base = dNum + ' ' + (BULAN_ID_SHORT[idx] || m[2]) + ' ' + m[1];
+                return m[4] ? (base + ', ' + m[4]) : base;
+            }
+
+            // dd/MM/yyyy HH:mm or dd/MM/yyyy
+            m = str.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}:\d{2}))?/);
+            if (m) {
+                const idx = parseInt(m[2], 10) - 1;
+                const dNum = parseInt(m[1], 10);
+                const base = dNum + ' ' + (BULAN_ID_SHORT[idx] || m[2]) + ' ' + m[3];
+                return m[4] ? (base + ', ' + m[4]) : base;
+            }
+
+            // YYYY-MM
+            m = str.match(/^(\d{4})-(\d{2})$/);
+            if (m) {
+                const idx = parseInt(m[2], 10) - 1;
+                return (BULAN_ID_SHORT[idx] || m[2]) + ' ' + m[1];
+            }
+
+            return str;
+        }
+
+        function normalizeNoRumahClient(valNo, blok) {
+            if (valNo === null || valNo === undefined) return '-';
+            const str = String(valNo).replace(/^'/, '').trim();
+            if (!str) return '-';
+            if (/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+[A-Za-z]{3}\s+\d{1,2}\s+\d{4}/i.test(str) || /^\d{4}-\d{2}-\d{2}T/.test(str)) {
+                const dt = new Date(str);
+                if (!isNaN(dt.getTime())) {
+                    const m = dt.getMonth() + 1;
+                    const d = dt.getDate();
+                    const cleanBlok = (blok || '').toString().trim().toUpperCase();
+                    const cfg = houseConfig[cleanBlok];
+                    if (cfg && Array.isArray(cfg.gabung)) {
+                        const hit = cfg.gabung.find(function (g) {
+                            return Array.isArray(g.ids) && ((g.ids[0] === m && g.ids[1] === d) || (g.ids[0] === d && g.ids[1] === m));
+                        });
+                        if (hit) return hit.label;
+                    }
+                    const low = Math.min(m, d);
+                    const high = Math.max(m, d);
+                    return (high - low === 1) ? (low + '-' + high) : (d + '-' + m);
+                }
+            }
+            return str;
+        }
+
         document.addEventListener("DOMContentLoaded", function () {
+            const todayStr = getLocalDateStr();
             const tglEl = document.getElementById('inptTanggal');
-            if (tglEl) tglEl.valueAsDate = new Date();
+            if (tglEl) {
+                tglEl.value = todayStr;
+                tglEl.setAttribute('max', todayStr);
+            }
             const keluarTglEl = document.getElementById('inptKeluarTanggal');
-            if (keluarTglEl) keluarTglEl.valueAsDate = new Date();
+            if (keluarTglEl) keluarTglEl.value = todayStr;
             setInputMode('Harian');
             syncDynamicSelects();
             renderOfflineBar();
@@ -1941,7 +2036,7 @@
         }
 
         function bukaDetailHarian(tglKey) {
-            document.getElementById('txtTanggalDetail').innerText = "Tanggal Keliling: " + tglKey;
+            document.getElementById('txtTanggalDetail').innerText = "Tanggal Keliling: " + formatTanggalID(tglKey);
             let rincianData = (memoriGlobalHarian[tglKey] && memoriGlobalHarian[tglKey].rincian) ? memoriGlobalHarian[tglKey].rincian : [];
             let tbodyHtml = "";
 
@@ -1969,7 +2064,7 @@
 
         function bukaDetailBulanan(bulanKey) {
             bulanAktifDipilih = bulanKey;
-            document.getElementById('txtBulanDetail').innerText = "Periode Laporan: " + bulanKey;
+            document.getElementById('txtBulanDetail').innerText = "Periode Laporan: " + formatTanggalID(bulanKey);
 
             let rincianData = (memoriGlobalBulanan[bulanKey] && memoriGlobalBulanan[bulanKey].rincianRumah) ? memoriGlobalBulanan[bulanKey].rincianRumah : {};
             let tbodyHtml = "";
@@ -2179,6 +2274,17 @@
             });
         }
 
+        function onTanggalKelilingChange() {
+            const tglEl = document.getElementById("inptTanggal");
+            if (!tglEl) return;
+            const todayStr = getLocalDateStr();
+            if (tglEl.value && tglEl.value > todayStr) {
+                alert("Tanggal keliling tidak boleh di masa depan (" + formatTanggalID(tglEl.value) + "). Tanggal dikembalikan ke hari ini.");
+                tglEl.value = todayStr;
+            }
+            renderHouseCards();
+        }
+
         function renderHouseCards() {
             const blok = document.getElementById("inptBlokHarian").value;
             const tglHarian = document.getElementById("inptTanggal").value;
@@ -2190,15 +2296,24 @@
             if (blok && !houseStatus[blok]) { houseStatus[blok] = {}; }
             updateCounter();
 
+            const existingMap = (tglHarian && memoriSudahInputHarian[tglHarian]) ? memoriSudahInputHarian[tglHarian] : {};
+            const totalRecordedOnDate = Object.keys(existingMap).length;
+
             if (!blok || !houseConfig[blok]) {
                 legend.style.display = "none";
-                if (noticeEl) noticeEl.style.display = "none";
+                if (noticeEl) {
+                    if (totalRecordedOnDate > 0) {
+                        noticeEl.innerText = "⚠️ Tanggal " + formatTanggalID(tglHarian) + " sudah pernah diisi (" + totalRecordedOnDate + " rumah tercatat). Pilih blok untuk meninjau atau memperbarui.";
+                        noticeEl.style.display = "block";
+                    } else {
+                        noticeEl.style.display = "none";
+                    }
+                }
                 return;
             }
             legend.style.display = "flex";
 
             const config = houseConfig[blok];
-            const existingMap = (tglHarian && memoriSudahInputHarian[tglHarian]) ? memoriSudahInputHarian[tglHarian] : {};
             let existingCountInBlok = 0;
             let i = 1;
 
@@ -2264,7 +2379,10 @@
 
             if (noticeEl) {
                 if (existingCountInBlok > 0) {
-                    noticeEl.innerText = "ℹ️ " + existingCountInBlok + " rumah di Blok " + blok + " sudah tercatat pada tanggal ini (bertanda ✓). Jika disimpan ulang, data akan diperbarui tanpa duplikasi.";
+                    noticeEl.innerText = "⚠️ Tanggal " + formatTanggalID(tglHarian) + " di Blok " + blok + " sudah pernah diisi (" + existingCountInBlok + " rumah bertanda ✓). Menyimpan ulang akan memperbarui data.";
+                    noticeEl.style.display = "block";
+                } else if (totalRecordedOnDate > 0) {
+                    noticeEl.innerText = "⚠️ Tanggal " + formatTanggalID(tglHarian) + " sudah memiliki input (" + totalRecordedOnDate + " rumah di blok lain).";
                     noticeEl.style.display = "block";
                 } else {
                     noticeEl.style.display = "none";
@@ -2300,29 +2418,27 @@
             if (countEl) countEl.innerText = totalSemuaBlok;
         }
 
-        function showSuccessModal(summaryData) {
-            const modal = document.getElementById('customModal');
-            const waButton = document.getElementById('btnWaShare');
-
+        function buildWaReportText(summaryData) {
             let textWa = "📌 *LAPORAN JIMPITAN RT 24*\n" +
                 "🏘️ *PERUM BSB 2 • GAUM*\n\n" +
                 "━━━━━━━━━━\n\n" +
-                "📅 *Tanggal*\n" + summaryData.tanggal + "\n\n" +
+                "📅 *Tanggal*\n" + formatTanggalID(summaryData.tanggal) + "\n\n" +
                 "👮 *Petugas*\n" + summaryData.petugas + "\n\n" +
                 "━━━━━━━━━━\n\n" +
                 "💰 *TOTAL JIMPITAN HARIAN*\n" +
-                "🟢 Rp " + summaryData.totalNominal.toLocaleString('id-ID') + "\n\n" +
+                "🟢 Rp " + Number(summaryData.totalNominal || 0).toLocaleString('id-ID') + "\n\n" +
                 "🏠 *Rumah Terisi*\n" +
-                "✅ " + summaryData.terisi + " Rumah\n\n" +
+                "✅ " + (summaryData.terisi || 0) + " Rumah\n\n" +
                 "🏚️ *Rumah Kosong*\n" +
-                "❌ " + summaryData.kosong + " Rumah\n\n" +
+                "❌ " + (summaryData.kosong || 0) + " Rumah\n\n" +
                 "━━━━━━━━━━\n\n" +
                 "📋 *Daftar Rumah Kosong*\n\n";
 
-            if (summaryData.listKosong.length === 0) {
+            const listKosong = summaryData.listKosong || [];
+            if (listKosong.length === 0) {
                 textWa += "▫️ Tidak ada\n";
             } else {
-                summaryData.listKosong.forEach(function (item) {
+                listKosong.forEach(function (item) {
                     textWa += "▫️ " + item + "\n";
                 });
             }
@@ -2330,12 +2446,56 @@
             textWa += "\n━━━━━━━━━━\n\n" +
                 "🙏 Terima kasih atas partisipasi warga\n" +
                 "✨ RT 24 PERUM BSB 2";
+            return textWa;
+        }
+
+        function showSuccessModal(summaryData, opts) {
+            const modal = document.getElementById('customModal');
+            const waButton = document.getElementById('btnWaShare');
+            const previewEl = document.getElementById('waPreviewText');
+            const copyBtn = document.getElementById('btnCopyWa');
+            const emojiEl = document.getElementById('waModalEmoji');
+            const titleEl = document.getElementById('waModalTitle');
+            const descEl = document.getElementById('waModalDesc');
+
+            const options = opts || {};
+            if (emojiEl) emojiEl.innerText = options.emoji || '🎉';
+            if (titleEl) titleEl.innerText = options.title || 'Data Berhasil Disimpan!';
+            if (descEl) descEl.innerText = options.desc || 'Laporan keliling jimpitan telah tercatat di sistem. Pratinjau teks WhatsApp:';
+
+            const textWa = buildWaReportText(summaryData);
+            if (previewEl) previewEl.value = textWa;
+            if (copyBtn) copyBtn.innerHTML = '<span aria-hidden="true">📋</span> Salin Teks';
 
             waButton.onclick = function () {
                 const url = "https://api.whatsapp.com/send?text=" + encodeURIComponent(textWa);
-                window.open(url, '_blank');
+                const opened = window.open(url, '_blank', 'noopener');
+                if (!opened) {
+                    window.location.href = url;
+                }
             };
             modal.style.display = 'flex';
+        }
+
+        function copyWaPreviewText() {
+            const previewEl = document.getElementById('waPreviewText');
+            const copyBtn = document.getElementById('btnCopyWa');
+            if (!previewEl) return;
+            const text = previewEl.value;
+            const markCopied = function () {
+                if (copyBtn) copyBtn.innerHTML = '<span aria-hidden="true">✅</span> Tersalin!';
+            };
+            if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(markCopied).catch(function () {
+                    previewEl.select();
+                    if (document.execCommand) document.execCommand('copy');
+                    markCopied();
+                });
+            } else {
+                previewEl.select();
+                if (document.execCommand) document.execCommand('copy');
+                markCopied();
+            }
         }
 
         function closeSuccessModal() {
@@ -2437,6 +2597,20 @@
             processNext(q, 0);
         }
 
+        let pendingHarianAction = null;
+
+        function batalConfirmTanggal() {
+            pendingHarianAction = null;
+            closeAppDialog('modalConfirmTanggal');
+        }
+
+        function lanjutConfirmTanggal() {
+            const fn = pendingHarianAction;
+            pendingHarianAction = null;
+            closeAppDialog('modalConfirmTanggal');
+            if (typeof fn === 'function') fn();
+        }
+
         function submitHarian() {
             let presidentialPetugas = document.getElementById('inptPetugas').value;
             let tanggal = document.getElementById('inptTanggal').value;
@@ -2444,6 +2618,14 @@
 
             if (!presidentialPetugas || !tanggal) {
                 alert("Harap lengkapi Petugas dan Tanggal terlebih dahulu.");
+                return;
+            }
+
+            const todayStr = getLocalDateStr();
+            if (tanggal > todayStr) {
+                alert("Tanggal keliling tidak boleh di masa depan (" + formatTanggalID(tanggal) + ").");
+                document.getElementById('inptTanggal').value = todayStr;
+                renderHouseCards();
                 return;
             }
 
@@ -2490,33 +2672,49 @@
                 btn.disabled = false;
             };
 
-            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-                saveToOfflineQueue('simpanJimpitan', batchData, 'Harian ' + tanggal);
-                showSuccessModal(summaryData);
-                resetHarianForm();
-                alert('Perangkat offline: data disimpan di antrean lokal dan akan otomatis dikirim saat online.');
+            const executeSave = function () {
+                if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+                    saveToOfflineQueue('simpanJimpitan', batchData, 'Harian ' + tanggal);
+                    showSuccessModal(summaryData);
+                    resetHarianForm();
+                    alert('Perangkat offline: data disimpan di antrean lokal dan akan otomatis dikirim saat online.');
+                    return;
+                }
+
+                btn.innerText = "Menyimpan...";
+                btn.disabled = true;
+
+                callGAS('simpanJimpitan', batchData, function (res) {
+                    if (res && res.status === 'error') {
+                        alert("Error: " + res.message);
+                        btn.innerHTML = 'Simpan (<span id="countHarian">' + batchData.length + '</span> Rumah)';
+                        btn.disabled = false;
+                        return;
+                    }
+                    showSuccessModal(summaryData);
+                    resetHarianForm();
+                    loadDashboard();
+                    switchTab('DashboardView');
+                }, function () {
+                    saveToOfflineQueue('simpanJimpitan', batchData, 'Harian ' + tanggal);
+                    resetHarianForm();
+                    alert('Koneksi gagal! Data disimpan ke antrean offline dan siap dikirim ulang saat sinyal kembali.');
+                });
+            };
+
+            const existingMap = memoriSudahInputHarian[tanggal] || {};
+            const existingCount = Object.keys(existingMap).length;
+            if (existingCount > 0) {
+                pendingHarianAction = executeSave;
+                const descEl = document.getElementById('confirmTanggalDesc');
+                if (descEl) {
+                    descEl.innerText = 'Tanggal ' + formatTanggalID(tanggal) + ' sudah pernah diisi sebelumnya (' + existingCount + ' rumah tercatat). Lanjutkan menyimpan dan memperbarui data?';
+                }
+                openAppDialog('modalConfirmTanggal');
                 return;
             }
 
-            btn.innerText = "Menyimpan...";
-            btn.disabled = true;
-
-            callGAS('simpanJimpitan', batchData, function (res) {
-                if (res && res.status === 'error') {
-                    alert("Error: " + res.message);
-                    btn.innerHTML = 'Simpan (<span id="countHarian">' + batchData.length + '</span> Rumah)';
-                    btn.disabled = false;
-                    return;
-                }
-                showSuccessModal(summaryData);
-                resetHarianForm();
-                loadDashboard();
-                switchTab('DashboardView');
-            }, function () {
-                saveToOfflineQueue('simpanJimpitan', batchData, 'Harian ' + tanggal);
-                resetHarianForm();
-                alert('Koneksi gagal! Data disimpan ke antrean offline dan siap dikirim ulang saat sinyal kembali.');
-            });
+            executeSave();
         }
 
         function submitBulanan() {
@@ -2544,14 +2742,14 @@
             const setupBulananModal = function () {
                 let deskripsiTeks = "Pembayaran bulanan (lunas) sebesar Rp " + parseInt(nominal, 10).toLocaleString('id-ID') +
                     " untuk Blok " + blok + " No. " + noRumah +
-                    " periode " + bulan + " telah berhasil dicatat.";
+                    " periode " + formatTanggalID(bulan) + " telah berhasil dicatat.";
                 document.getElementById('txtDescBulanan').innerText = deskripsiTeks;
                 const waBtn = document.getElementById('btnWaBulanan');
                 if (waBtn) {
                     const waText = "✅ *BUKTI LUNAS JIMPITAN BULANAN RT 24*\n" +
                         "🏘️ *PERUM BSB 2 • GAUM*\n\n" +
                         "🏠 Rumah: Blok " + blok + " No. " + noRumah + "\n" +
-                        "🗓️ Periode: " + bulan + "\n" +
+                        "🗓️ Periode: " + formatTanggalID(bulan) + "\n" +
                         "💰 Nominal: Rp " + parseInt(nominal, 10).toLocaleString('id-ID') + "\n" +
                         "👮 Dicatat oleh: " + petugasAktif + "\n\n" +
                         "🙏 Terima kasih atas partisipasi warga RT 24.";
@@ -2680,7 +2878,7 @@
                     keysHarian.sort().reverse().forEach(function (tgl) {
                         let d = res.rekapHarian[tgl];
                         htmlHarian += '<tr>' +
-                            '<td>' + escapeHtml(tgl) + '</td>' +
+                            '<td>' + escapeHtml(formatTanggalID(tgl)) + '</td>' +
                             '<td><span style="color:#10B981;">✅ ' + d.terisi + '</span> / <span style="color:#EF4444;">❌ ' + d.kosong + '</span></td>' +
                             '<td style="color:#10B981; font-weight:bold;">Rp ' + d.total.toLocaleString('id-ID') + '</td>' +
                             '<td><button type="button" class="btn-table-detail" onclick="bukaDetailHarian(\'' + escapeHtml(tgl) + '\')">🔍 Detail</button></td>' +
@@ -2702,7 +2900,7 @@
                             ? '<div style="font-size:11px; color:var(--text-muted); font-weight:500;">Bersih: Rp ' + bersihBln.toLocaleString('id-ID') + '</div>'
                             : '';
                         htmlBulanan += '<tr>' +
-                            '<td><strong>' + escapeHtml(bln) + '</strong></td>' +
+                            '<td><strong>' + escapeHtml(formatTanggalID(bln)) + '</strong></td>' +
                             '<td style="font-weight:bold; color:#111827;">Rp ' + (d.total || 0).toLocaleString('id-ID') + subText + '</td>' +
                             '<td><button type="button" class="btn-table-detail" onclick="bukaDetailBulanan(\'' + escapeHtml(bln) + '\')">🔍 Detail</button></td>' +
                             '</tr>';
@@ -2719,7 +2917,7 @@
                         let pHtml = '';
                         listPeng.forEach(function (p) {
                             pHtml += '<tr>' +
-                                '<td>' + escapeHtml(p.tanggal) + '</td>' +
+                                '<td>' + escapeHtml(formatTanggalID(p.tanggal)) + '</td>' +
                                 '<td style="white-space:normal;"><strong>' + escapeHtml(p.kategori) + '</strong><br><span style="font-size:11px; color:var(--text-muted);">' + escapeHtml(p.keterangan) + '</span></td>' +
                                 '<td style="color:#DC2626; font-weight:700;">-Rp ' + Number(p.nominal || 0).toLocaleString('id-ID') + '</td>' +
                                 '<td><button type="button" class="btn-table-detail" style="background:#FEF2F2; color:#DC2626;" onclick="hapusPengeluaranRow(' + p.rowIndex + ')">Hapus</button></td>' +
@@ -2834,11 +3032,7 @@
         }
 
         function formatBulanLabel(yyyyMm) {
-            if (!yyyyMm || yyyyMm.length < 7) return '-';
-            const parts = yyyyMm.split('-');
-            const dt = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, 1);
-            if (isNaN(dt.getTime())) return yyyyMm;
-            return dt.toLocaleString('id-ID', { month: 'short', year: 'numeric' });
+            return formatTanggalID(yyyyMm);
         }
 
         function renderTransactionList(targetId, items, emptyMessage) {
@@ -2861,15 +3055,16 @@
                 const textNominal = isPengeluaran
                     ? "-Rp " + nominalValue.toLocaleString('id-ID')
                     : (isKosong ? "KOSONG" : "+Rp " + nominalValue.toLocaleString('id-ID'));
-                const noRumah = trx.no || trx.noRumah || '-';
+                const blokClean = (trx.blok || '-').toString().trim().toUpperCase();
+                const noRumah = isPengeluaran ? (trx.no || trx.noRumah || '-') : normalizeNoRumahClient(trx.no || trx.noRumah, blokClean);
                 const titleText = isPengeluaran
                     ? (escapeHtml(trx.blok || 'Pengeluaran') + ' • ' + escapeHtml(noRumah))
-                    : ('Blok ' + escapeHtml(trx.blok || '-') + ' No. ' + escapeHtml(noRumah));
+                    : ('Blok ' + escapeHtml(blokClean) + ' No. ' + escapeHtml(noRumah));
 
                 html += '<div class="transaction-item">' +
                     '<div class="trx-details">' +
                     '<h4>' + titleText + ' <span style="font-size:10px; background:#F3F4F6; padding:2px 6px; border-radius:8px; color:#4B5563; font-weight:500;">' + escapeHtml(tipeTrx) + '</span></h4>' +
-                    '<p>Oleh: ' + escapeHtml(trx.petugas || '-') + ' | Tgl: ' + escapeHtml(trx.tanggal || '-') + '</p>' +
+                    '<p>Oleh: ' + escapeHtml(trx.petugas || '-') + ' | Tgl: ' + escapeHtml(formatTanggalID(trx.tanggal)) + '</p>' +
                     '</div>' +
                     '<div class="trx-amount" style="color: ' + badgeColor + '; font-weight: 700;">' + textNominal + '</div>' +
                     '</div>';
@@ -2900,6 +3095,7 @@
                 terakhirNominal: 0,
                 terakhirBayar: 0,
                 terakhirKosong: 0,
+                terakhirListKosong: [],
                 perBlok: {},
                 history: []
             };
@@ -2912,16 +3108,20 @@
                 const status = r.status || (nominal > 0 ? 'Bayar' : 'Kosong');
                 const tglStr = (r.tanggal || '').toString();
                 const blok = (r.blok || '').toString().toUpperCase();
-                const noRumah = (r.noRumah || '').toString();
+                const noRumah = normalizeNoRumahClient(r.noRumah, blok);
 
                 stats.totalNominalAll += nominal;
                 stats.totalTrxAll++;
 
                 if (tipe === 'Harian' && tglStr.length >= 10) {
-                    if (!harianByDate[tglStr]) harianByDate[tglStr] = { nominal: 0, bayar: 0, kosong: 0 };
-                    harianByDate[tglStr].nominal += nominal;
-                    if (status === 'Bayar') harianByDate[tglStr].bayar++;
-                    else if (status === 'Kosong') harianByDate[tglStr].kosong++;
+                    const dk = tglStr.substring(0, 10);
+                    if (!harianByDate[dk]) harianByDate[dk] = { nominal: 0, bayar: 0, kosong: 0, listKosong: [] };
+                    harianByDate[dk].nominal += nominal;
+                    if (status === 'Bayar') harianByDate[dk].bayar++;
+                    else if (status === 'Kosong') {
+                        harianByDate[dk].kosong++;
+                        harianByDate[dk].listKosong.push(blok + '-' + noRumah);
+                    }
                 }
 
                 if (tglStr === todayStr) {
@@ -2967,6 +3167,7 @@
                 stats.terakhirNominal = harianByDate[latestKey].nominal;
                 stats.terakhirBayar = harianByDate[latestKey].bayar;
                 stats.terakhirKosong = harianByDate[latestKey].kosong;
+                stats.terakhirListKosong = harianByDate[latestKey].listKosong || [];
             }
             stats.history = (rows || []).slice(0, 10).map(function (r) {
                 return {
@@ -3005,6 +3206,7 @@
                 bannerBtn.innerText = "Tambah";
                 bannerBtn.onclick = function () { switchTab('InputView'); setInputMode('Harian'); };
                 memoriPetugasTodaySummary = {
+                    isToday: true,
                     tanggal: stats.todayStr || getLocalDateStr(),
                     petugas: stats.petugas || (sessionStorage.getItem('jimpitan_petugas') || '-'),
                     totalNominal: stats.hariIniNominal || 0,
@@ -3016,11 +3218,19 @@
                 banner.className = "today-banner is-pending";
                 bannerTitle.innerText = "Belum Input Keliling Hari Ini";
                 bannerSub.innerText = stats.terakhirTanggal
-                    ? "Keliling terakhir: " + stats.terakhirTanggal + " (" + stats.terakhirBayar + " bayar)"
+                    ? "Keliling terakhir: " + formatTanggalID(stats.terakhirTanggal) + " (" + stats.terakhirBayar + " bayar)"
                     : "Mulai catat jimpitan warga hari ini.";
                 bannerBtn.innerText = "Input →";
                 bannerBtn.onclick = function () { switchTab('InputView'); setInputMode('Harian'); };
-                memoriPetugasTodaySummary = null;
+                memoriPetugasTodaySummary = stats.terakhirTanggal ? {
+                    isToday: false,
+                    tanggal: stats.terakhirTanggal,
+                    petugas: stats.petugas || (sessionStorage.getItem('jimpitan_petugas') || '-'),
+                    totalNominal: stats.terakhirNominal || 0,
+                    terisi: stats.terakhirBayar || 0,
+                    kosong: stats.terakhirKosong || 0,
+                    listKosong: stats.terakhirListKosong || []
+                } : null;
             }
 
             const kpiHariVal = document.getElementById('petugasKpiHariIni');
@@ -3030,13 +3240,13 @@
                 kpiHariSub.innerText = "✅ " + stats.hariIniBayar + " Bayar • ❌ " + stats.hariIniKosong + " Kosong";
             } else {
                 kpiHariVal.innerText = "0 Rumah";
-                kpiHariSub.innerText = stats.terakhirTanggal ? "Terakhir: " + stats.terakhirTanggal : "Belum ada keliling";
+                kpiHariSub.innerText = stats.terakhirTanggal ? "Terakhir: " + formatTanggalID(stats.terakhirTanggal) : "Belum ada keliling";
             }
 
             const totalBulanHarian = (stats.bulanIniBayar || 0) + (stats.bulanIniKosong || 0);
             const pctTerisi = totalBulanHarian > 0 ? Math.round((stats.bulanIniBayar / totalBulanHarian) * 100) : 0;
-            document.getElementById('petugasKpiBulanIni').innerText = pctTerisi + "% Terisi";
-            document.getElementById('petugasKpiBulanIniSub').innerText = (stats.bulanIniHariAktif || 0) + " hari aktif • " + totalBulanHarian + " rumah";
+            document.getElementById('petugasKpiBulanIni').innerText = pctTerisi + "%";
+            document.getElementById('petugasKpiBulanIniSub').innerText = pctTerisi + "% rumah terisi bulan ini (" + (stats.bulanIniBayar || 0) + "/" + totalBulanHarian + " • " + (stats.bulanIniHariAktif || 0) + " hari aktif)";
 
             const blokListEl = document.getElementById('petugasBlokList');
             const perBlok = stats.perBlok || {};
@@ -3075,10 +3285,14 @@
 
         function kirimWaHariIniPetugas() {
             if (!memoriPetugasTodaySummary) {
-                alert('Belum ada data keliling hari ini untuk dikirim ke WhatsApp.');
+                alert('Belum ada data keliling yang tercatat untuk dikirim ke WhatsApp.');
                 return;
             }
-            showSuccessModal(memoriPetugasTodaySummary);
+            const labelTanggal = formatTanggalID(memoriPetugasTodaySummary.tanggal);
+            const opts = memoriPetugasTodaySummary.isToday
+                ? { emoji: '📲', title: 'Rekap WhatsApp Hari Ini', desc: 'Pratinjau laporan keliling tanggal ' + labelTanggal + ':' }
+                : { emoji: '📲', title: 'Rekap WhatsApp Keliling Terakhir', desc: 'Hari ini belum ada input. Menampilkan keliling terakhir (' + labelTanggal + '):' };
+            showSuccessModal(memoriPetugasTodaySummary, opts);
         }
 
         function renderPetugasJadwal(petugasName) {
@@ -3163,6 +3377,8 @@
                 if (onFailure) runner = runner.withFailureHandler(onFailure);
                 if (action === 'getCekWargaData' && payload) {
                     runner.getCekWargaData(payload.blok, payload.noRumah);
+                } else if (action === 'getRiwayatPetugas' && payload && typeof payload === 'object') {
+                    runner.getRiwayatPetugas(payload.petugas || '', payload.tanggal || '', payload.limit, payload.offset, !!payload.paginated);
                 } else if (payload !== null && payload !== undefined) {
                     runner[action](payload);
                 } else {
@@ -3173,8 +3389,18 @@
 
             const isGet = (action === 'getDashboardData' || action === 'getLaporanData' || action === 'getRiwayatPetugas' || action === 'getCekWargaData');
             let getUrl = GAS_API_URL + "?action=" + encodeURIComponent(action);
-            if ((action === 'getRiwayatPetugas' || action === 'getDashboardData') && payload) {
+            if (action === 'getDashboardData' && payload) {
                 getUrl += "&petugas=" + encodeURIComponent(payload);
+            } else if (action === 'getRiwayatPetugas') {
+                if (payload && typeof payload === 'object') {
+                    if (payload.petugas) getUrl += "&petugas=" + encodeURIComponent(payload.petugas);
+                    if (payload.tanggal) getUrl += "&tanggal=" + encodeURIComponent(payload.tanggal);
+                    if (payload.limit !== undefined && payload.limit !== null) getUrl += "&limit=" + encodeURIComponent(payload.limit);
+                    if (payload.offset !== undefined && payload.offset !== null) getUrl += "&offset=" + encodeURIComponent(payload.offset);
+                    if (payload.paginated) getUrl += "&paginated=1";
+                } else if (payload) {
+                    getUrl += "&petugas=" + encodeURIComponent(payload);
+                }
             } else if (action === 'getCekWargaData' && payload) {
                 getUrl += "&blok=" + encodeURIComponent(payload.blok || '') + "&noRumah=" + encodeURIComponent(payload.noRumah || '');
             }
@@ -3420,9 +3646,10 @@
                     return;
                 }
                 const lunasTxt = (res.bulanLunasList && res.bulanLunasList.length > 0)
-                    ? res.bulanLunasList.slice(0, 4).join(', ')
+                    ? res.bulanLunasList.slice(0, 4).map(formatTanggalID).join(', ')
                     : 'Belum ada pembayaran bulanan';
                 const tunggakanColor = res.tunggakanNominal > 0 ? '#DC2626' : '#0E6E4E';
+                const cleanNo = normalizeNoRumahClient(res.noRumah, res.blok);
                 let html = '<div class="warga-stat-box">' +
                     '<div style="display:flex; justify-content:space-between; margin-bottom:6px; font-size:12px;">' +
                     '<span style="color:var(--text-muted);">Kas Bersih RT 24</span><strong>Rp ' + Number(res.totalSaldo || 0).toLocaleString('id-ID') + '</strong>' +
@@ -3432,7 +3659,7 @@
                     '</div>' +
                     '</div>' +
                     '<div class="warga-stat-box">' +
-                    '<div style="font-size:13px; font-weight:800; margin-bottom:6px;">Blok ' + escapeHtml(res.blok) + ' No. ' + escapeHtml(res.noRumah) + '</div>' +
+                    '<div style="font-size:13px; font-weight:800; margin-bottom:6px;">Blok ' + escapeHtml(res.blok) + ' No. ' + escapeHtml(cleanNo) + '</div>' +
                     '<div style="font-size:12px; margin-bottom:4px;">Tunggakan Harian: <strong style="color:' + tunggakanColor + ';">Rp ' + Number(res.tunggakanNominal || 0).toLocaleString('id-ID') + ' (' + (res.tunggakanCount || 0) + ' hari)</strong></div>' +
                     '<div style="font-size:12px;">Lunas Bulanan: <strong>' + escapeHtml(lunasTxt) + '</strong></div>' +
                     '</div>';
@@ -3442,10 +3669,10 @@
                     html += '<div style="max-height:180px; overflow-y:auto; border:1px solid var(--border-color); border-radius:12px; padding:6px 12px;">';
                     res.riwayatRumah.forEach(function (item) {
                         const isKosong = (Number(item.nominal) === 0);
-                        html += '<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #F1F5F3; font-size:12px;">' +
-                            '<span>' + escapeHtml(item.tanggal) + ' (' + escapeHtml(item.tipe) + ')</span>' +
-                            '<strong style="color:' + (isKosong ? '#DC2626' : '#0E6E4E') + ';">' + (isKosong ? 'Kosong' : 'Rp ' + Number(item.nominal).toLocaleString('id-ID')) + '</strong>' +
-                            '</div>';
+                    html += '<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #F1F5F3; font-size:12px;">' +
+                        '<span>' + escapeHtml(formatTanggalID(item.tanggal)) + ' (' + escapeHtml(item.tipe) + ')</span>' +
+                        '<strong style="color:' + (isKosong ? '#DC2626' : '#0E6E4E') + ';">' + (isKosong ? 'Kosong' : 'Rp ' + Number(item.nominal).toLocaleString('id-ID')) + '</strong>' +
+                        '</div>';
                     });
                     html += '</div>';
                 }
@@ -3618,36 +3845,108 @@
         }
 
         let memoriRiwayatPetugas = [];
+        let riwayatOffset = 0;
+        let riwayatTotal = 0;
+        let riwayatHasMore = false;
+        const RIWAYAT_PAGE_SIZE = 100;
 
-        function loadRiwayatPetugas() {
+        function onFilterTglRiwayatChange() {
+            loadRiwayatPetugas(false);
+        }
+
+        function resetFilterTglRiwayat() {
+            const tglInput = document.getElementById('filterTglRiwayat');
+            if (tglInput) tglInput.value = '';
+            loadRiwayatPetugas(false);
+        }
+
+        function loadRiwayatPetugas(append) {
             const tbody = document.getElementById('tblRiwayatPetugas');
-            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Memuat riwayat...</td></tr>';
+            const loadMoreWrap = document.getElementById('riwayatLoadMoreWrap');
+            const loadMoreBtn = document.getElementById('btnLoadMoreRiwayat');
+            const countInfo = document.getElementById('riwayatCountInfo');
+            const tglInput = document.getElementById('filterTglRiwayat');
+            const filterTgl = tglInput ? tglInput.value : '';
+
+            if (!append) {
+                riwayatOffset = 0;
+                memoriRiwayatPetugas = [];
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Memuat riwayat...</td></tr>';
+                if (loadMoreWrap) loadMoreWrap.style.display = 'none';
+                if (countInfo) countInfo.innerText = '';
+            } else if (loadMoreBtn) {
+                loadMoreBtn.disabled = true;
+                loadMoreBtn.innerText = 'Memuat...';
+            }
+
             const role = sessionStorage.getItem('jimpitan_role');
             const namaPetugas = role === 'petugas' ? (sessionStorage.getItem('jimpitan_petugas') || '') : '';
+            const limitVal = filterTgl ? 0 : RIWAYAT_PAGE_SIZE;
 
-            callGAS('getRiwayatPetugas', namaPetugas, function (rows) {
-                if (!Array.isArray(rows)) {
-                    const msg = (rows && rows.message) ? rows.message : 'Deploy ulang Web App GAS Anda (New version).';
-                    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#DC2626;">' + msg + '</td></tr>';
+            callGAS('getRiwayatPetugas', {
+                petugas: namaPetugas,
+                tanggal: filterTgl,
+                limit: limitVal,
+                offset: riwayatOffset,
+                paginated: true
+            }, function (res) {
+                if (loadMoreBtn) {
+                    loadMoreBtn.disabled = false;
+                    loadMoreBtn.innerText = 'Muat Lebih Banyak';
+                }
+
+                let rows = [];
+                if (Array.isArray(res)) {
+                    rows = res;
+                    riwayatTotal = rows.length;
+                    riwayatHasMore = false;
+                } else if (res && Array.isArray(res.rows)) {
+                    rows = res.rows;
+                    riwayatTotal = Number(res.total) || rows.length;
+                    riwayatHasMore = !!res.hasMore;
+                } else {
+                    const msg = (res && res.message) ? res.message : 'Deploy ulang Web App GAS Anda (New version).';
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#DC2626;">' + escapeHtml(msg) + '</td></tr>';
                     return;
                 }
-                memoriRiwayatPetugas = rows;
-                const tglInput = document.getElementById('filterTglRiwayat');
-                if (tglInput && !tglInput.value && rows.length > 0) {
-                    tglInput.value = rows[0].tanggal;
+
+                if (append) {
+                    memoriRiwayatPetugas = memoriRiwayatPetugas.concat(rows);
+                } else {
+                    memoriRiwayatPetugas = rows;
+                }
+                riwayatOffset = memoriRiwayatPetugas.length;
+
+                if (loadMoreWrap) {
+                    loadMoreWrap.style.display = riwayatHasMore ? 'block' : 'none';
                 }
                 renderRiwayatPetugas();
             }, function () {
+                if (loadMoreBtn) {
+                    loadMoreBtn.disabled = false;
+                    loadMoreBtn.innerText = 'Muat Lebih Banyak';
+                }
                 tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#DC2626;">Gagal memuat riwayat.</td></tr>';
             });
         }
 
         function renderRiwayatPetugas() {
             const tbody = document.getElementById('tblRiwayatPetugas');
+            const countInfo = document.getElementById('riwayatCountInfo');
             const filterTgl = document.getElementById('filterTglRiwayat').value;
             const filtered = filterTgl
-                ? memoriRiwayatPetugas.filter(function (r) { return r.tanggal === filterTgl; })
+                ? memoriRiwayatPetugas.filter(function (r) { return (r.tanggal || '').substring(0, 10) === filterTgl; })
                 : memoriRiwayatPetugas;
+
+            if (countInfo) {
+                if (filtered.length > 0) {
+                    countInfo.innerText = filterTgl
+                        ? ('Menampilkan seluruh ' + filtered.length + ' entri pada ' + formatTanggalID(filterTgl))
+                        : ('Menampilkan ' + filtered.length + ' dari ' + Math.max(riwayatTotal, filtered.length) + ' entri');
+                } else {
+                    countInfo.innerText = '';
+                }
+            }
 
             if (filtered.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Tidak ada data pada tanggal ini.</td></tr>';
@@ -3655,15 +3954,18 @@
             }
             let html = '';
             filtered.forEach(function (r) {
-                const rumah = 'Blok ' + r.blok + ' No. ' + r.noRumah;
+                const blokClean = (r.blok || '').toString().trim().toUpperCase();
+                const noClean = normalizeNoRumahClient(r.noRumah, blokClean);
+                const rumah = 'Blok ' + blokClean + ' No. ' + noClean;
+                const tglLabel = formatTanggalID(r.tanggal);
                 const safeStatus = (r.status || '').replace(/'/g, "\\'");
                 const safeRumah = rumah.replace(/'/g, "\\'");
                 html += '<tr>' +
-                    '<td>' + r.tanggal + '</td>' +
-                    '<td>' + rumah + '</td>' +
-                    '<td>' + r.status + '</td>' +
+                    '<td>' + escapeHtml(tglLabel) + '</td>' +
+                    '<td>' + escapeHtml(rumah) + '</td>' +
+                    '<td>' + escapeHtml(r.status) + '</td>' +
                     '<td>Rp ' + Number(r.nominal).toLocaleString('id-ID') + '</td>' +
-                    '<td><button class="btn-table-detail" onclick="bukaEditTrx(' + r.rowIndex + ', \'' + safeRumah + '\', \'' + r.tanggal + '\', \'' + safeStatus + '\', ' + r.nominal + ')">Edit</button></td>' +
+                    '<td><button type="button" class="btn-table-detail" onclick="bukaEditTrx(' + r.rowIndex + ', \'' + safeRumah + '\', \'' + escapeHtml(r.tanggal) + '\', \'' + safeStatus + '\', ' + r.nominal + ')">Edit</button></td>' +
                     '</tr>';
             });
             tbody.innerHTML = html;
@@ -3681,7 +3983,7 @@
 
         function bukaEditTrx(rowIndex, rumah, tanggal, status, nominal) {
             document.getElementById('editRowIndex').value = rowIndex;
-            document.getElementById('editTrxInfo').innerText = rumah + ' • ' + tanggal;
+            document.getElementById('editTrxInfo').innerText = rumah + ' • ' + formatTanggalID(tanggal);
             document.getElementById('editTrxStatus').value = status || 'Bayar';
             document.getElementById('editTrxNominal').value = nominal;
             document.getElementById('modalEditTrx').style.display = 'flex';
