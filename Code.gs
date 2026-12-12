@@ -3,7 +3,7 @@ function doGet(e) {
     const action = e.parameter.action;
     let result = { status: "error", message: "Action tidak dikenal" };
     if (action === "getDashboardData") {
-      result = getDashboardData();
+      result = getDashboardData(e.parameter.petugas || "");
     } else if (action === "getLaporanData") {
       result = getLaporanData();
     } else if (action === "getRiwayatPetugas") {
@@ -100,7 +100,165 @@ function simpanJimpitan(data) {
   }
 }
 
-function getDashboardData() {
+/**
+ * Normalizes a spreadsheet cell date/string to "yyyy-MM-dd" (or "yyyy-MM") in GMT+7.
+ */
+function normalizeTanggalStr(valTanggal, fallbackTs) {
+  if (valTanggal instanceof Date || Object.prototype.toString.call(valTanggal) === '[object Date]') {
+    return Utilities.formatDate(valTanggal, "GMT+7", "yyyy-MM-dd");
+  }
+  const str = (valTanggal || "").toString().replace(/'/g, "").trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.substring(0, 10);
+  if (/^\d{4}-\d{2}$/.test(str)) return str;
+  if (str) {
+    const parsed = new Date(str);
+    if (!isNaN(parsed.getTime())) {
+      return Utilities.formatDate(parsed, "GMT+7", "yyyy-MM-dd");
+    }
+  }
+  if (fallbackTs instanceof Date) {
+    return Utilities.formatDate(fallbackTs, "GMT+7", "yyyy-MM-dd");
+  }
+  return "";
+}
+
+/**
+ * Computes dashboard summary for Admin and, when namaPetugas is set, per-petugas metrics.
+ */
+function buildPetugasStats(dataTrx, namaPetugas) {
+  const now = new Date();
+  const todayStr = Utilities.formatDate(now, "GMT+7", "yyyy-MM-dd");
+  const currentMonthStr = todayStr.substring(0, 7);
+
+  const stats = {
+    petugas: namaPetugas,
+    todayStr: todayStr,
+    currentMonth: currentMonthStr,
+    totalNominalAll: 0,
+    totalTrxAll: 0,
+    hariIniNominal: 0,
+    hariIniTotalRumah: 0,
+    hariIniBayar: 0,
+    hariIniKosong: 0,
+    hariIniListKosong: [],
+    bulanIniNominal: 0,
+    bulanIniBayar: 0,
+    bulanIniKosong: 0,
+    bulanIniBulanan: 0,
+    bulanIniHariAktif: 0,
+    terakhirTanggal: "",
+    terakhirNominal: 0,
+    terakhirBayar: 0,
+    terakhirKosong: 0,
+    perBlok: {},
+    history: []
+  };
+
+  const hariAktifSet = {};
+  const harianByDate = {};
+
+  for (let i = 1; i < dataTrx.length; i++) {
+    const row = dataTrx[i];
+    const rowPetugas = (row[1] || "").toString().trim();
+    if (rowPetugas !== namaPetugas) continue;
+
+    const ts = row[0];
+    const blok = (row[2] || "").toString().trim().toUpperCase();
+    const noRumah = (typeof row[3] === "number") ? Math.round(row[3]).toString() : (row[3] || "").toString().trim();
+    const tglStr = normalizeTanggalStr(row[4], ts);
+    const nominal = Number(row[5] || 0);
+    const tipe = (row[6] || "Harian").toString().trim();
+    const status = (row[7] || (nominal > 0 ? "Bayar" : "Kosong")).toString().trim();
+
+    stats.totalNominalAll += nominal;
+    stats.totalTrxAll++;
+
+    if (tipe === "Harian" && tglStr.length >= 10) {
+      if (!harianByDate[tglStr]) {
+        harianByDate[tglStr] = { nominal: 0, bayar: 0, kosong: 0 };
+      }
+      harianByDate[tglStr].nominal += nominal;
+      if (status === "Bayar") harianByDate[tglStr].bayar++;
+      else if (status === "Kosong") harianByDate[tglStr].kosong++;
+    }
+
+    if (tglStr === todayStr) {
+      stats.hariIniNominal += nominal;
+      if (tipe === "Harian") {
+        stats.hariIniTotalRumah++;
+        if (status === "Bayar") {
+          stats.hariIniBayar++;
+        } else if (status === "Kosong") {
+          stats.hariIniKosong++;
+          stats.hariIniListKosong.push(blok + "-" + noRumah);
+        }
+      }
+    }
+
+    if (tglStr.substring(0, 7) === currentMonthStr) {
+      stats.bulanIniNominal += nominal;
+      if (tipe === "Harian") {
+        if (tglStr.length >= 10) hariAktifSet[tglStr] = true;
+        if (status === "Bayar") stats.bulanIniBayar++;
+        else if (status === "Kosong") stats.bulanIniKosong++;
+      } else if (tipe === "Bulanan") {
+        stats.bulanIniBulanan++;
+      }
+
+      if (blok) {
+        if (!stats.perBlok[blok]) {
+          stats.perBlok[blok] = { nominal: 0, bayar: 0, kosong: 0, total: 0 };
+        }
+        stats.perBlok[blok].nominal += nominal;
+        stats.perBlok[blok].total++;
+        if (tipe === "Harian") {
+          if (status === "Bayar") stats.perBlok[blok].bayar++;
+          else if (status === "Kosong") stats.perBlok[blok].kosong++;
+        } else if (tipe === "Bulanan") {
+          stats.perBlok[blok].bayar++;
+        }
+      }
+    }
+  }
+
+  stats.bulanIniHariAktif = Object.keys(hariAktifSet).length;
+
+  const dateKeys = Object.keys(harianByDate).sort().reverse();
+  if (dateKeys.length > 0) {
+    const latestKey = dateKeys[0];
+    stats.terakhirTanggal = latestKey;
+    stats.terakhirNominal = harianByDate[latestKey].nominal;
+    stats.terakhirBayar = harianByDate[latestKey].bayar;
+    stats.terakhirKosong = harianByDate[latestKey].kosong;
+  }
+
+  for (let i = dataTrx.length - 1; i >= 1 && stats.history.length < 10; i--) {
+    const row = dataTrx[i];
+    const rowPetugas = (row[1] || "").toString().trim();
+    if (rowPetugas !== namaPetugas) continue;
+
+    const tanggalMentah = row[0];
+    let tanggalFormated = "-";
+    if (tanggalMentah instanceof Date) {
+      tanggalFormated = Utilities.formatDate(tanggalMentah, "GMT+7", "dd/MM/yyyy HH:mm");
+    } else if (tanggalMentah) {
+      tanggalFormated = tanggalMentah.toString();
+    }
+    stats.history.push({
+      petugas: rowPetugas,
+      blok: row[2],
+      no: row[3],
+      nominal: row[5],
+      tipe: row[6],
+      status: row[7],
+      tanggal: tanggalFormated
+    });
+  }
+
+  return stats;
+}
+
+function getDashboardData(namaPetugas) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheetTrx = getSheetSafe(ss, "Transaksi");
   const sheetTagihan = getSheetSafe(ss, "Tagihan");
@@ -161,7 +319,11 @@ function getDashboardData() {
       });
     }
   }
-  return { totalSaldo, totalPiutang, history, daftarLunas };
+
+  const petugasClean = (namaPetugas || "").toString().trim();
+  const petugasStats = petugasClean ? buildPetugasStats(dataTrx, petugasClean) : null;
+
+  return { totalSaldo, totalPiutang, history, daftarLunas, petugasStats };
 }
 
 function getLaporanData() {
