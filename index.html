@@ -660,6 +660,7 @@
             <div class="pill-tabs">
                 <button id="btnHarian" class="pill-tab active" onclick="setInputMode('Harian')">Harian</button>
                 <button id="btnBulanan" class="pill-tab" onclick="setInputMode('Bulanan')">Bulanan</button>
+                <button id="btnRiwayat" class="pill-tab" onclick="setInputMode('Riwayat')">Riwayat</button>
             </div>
 
             <!-- FORM HARIAN -->
@@ -740,6 +741,30 @@
                     <input type="number" id="inptNominal" class="form-control" value="15000">
                 </div>
                 <button class="btn-submit" onclick="submitBulanan()" id="btnSaveBulanan">Simpan</button>
+            </div>
+
+            <!-- RIWAYAT INPUT PETUGAS -->
+            <div id="formRiwayat" style="display: none;">
+                <div class="section-header">
+                    <div class="section-title">Riwayat Input Saya</div>
+                    <button class="see-all-link" onclick="loadRiwayatPetugas()">↻ Muat Ulang</button>
+                </div>
+                <div class="table-wrapper">
+                    <table class="report-table">
+                        <thead>
+                            <tr>
+                                <th>Tanggal</th>
+                                <th>Rumah</th>
+                                <th>Status</th>
+                                <th>Nominal</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tblRiwayatPetugas">
+                            <tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Memuat riwayat...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
 
@@ -859,6 +884,31 @@
                 </svg>
                 Laporan
             </button>
+        </div>
+    </div>
+
+    <!-- MODAL EDIT TRANSAKSI PETUGAS -->
+    <div id="modalEditTrx" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center; padding:16px;">
+        <div style="background:#FFFFFF; width:100%; max-width:400px; border-radius:24px; padding:24px; box-shadow:0 20px 40px rgba(0,0,0,0.2);">
+            <h3 style="font-size:18px; font-weight:700; color:#111827; margin-bottom:4px;">Edit Data Jimpitan</h3>
+            <p id="editTrxInfo" style="font-size:13px; color:var(--text-muted); margin-bottom:16px;"></p>
+            <input type="hidden" id="editRowIndex">
+            <div class="form-group" style="margin:0 0 14px;">
+                <label>Status</label>
+                <select id="editTrxStatus" class="form-control">
+                    <option value="Bayar">Bayar</option>
+                    <option value="Kosong">Kosong</option>
+                    <option value="Lunas">Lunas</option>
+                </select>
+            </div>
+            <div class="form-group" style="margin:0 0 20px;">
+                <label>Nominal (Rp)</label>
+                <input type="number" id="editTrxNominal" class="form-control">
+            </div>
+            <div style="display:flex; gap:10px;">
+                <button onclick="tutupEditTrx()" style="flex:1; padding:14px; background:#F3F4F6; color:#4B5563; border:none; border-radius:999px; font-weight:600; font-size:14px; cursor:pointer;">Batal</button>
+                <button id="btnSimpanEdit" onclick="simpanEditTrx()" style="flex:1; padding:14px; background:var(--primary); color:white; border:none; border-radius:999px; font-weight:700; font-size:14px; cursor:pointer;">Simpan</button>
+            </div>
         </div>
     </div>
 
@@ -1008,18 +1058,24 @@
             currentMode = mode;
             document.getElementById('btnHarian').classList.remove('active');
             document.getElementById('btnBulanan').classList.remove('active');
+            document.getElementById('btnRiwayat').classList.remove('active');
+            document.getElementById('formHarian').style.display = 'none';
+            document.getElementById('formBulanan').style.display = 'none';
+            document.getElementById('formRiwayat').style.display = 'none';
 
             if (mode === 'Harian') {
                 document.getElementById('btnHarian').classList.add('active');
                 document.getElementById('formHarian').style.display = 'block';
-                document.getElementById('formBulanan').style.display = 'none';
-            } else {
+            } else if (mode === 'Bulanan') {
                 document.getElementById('btnBulanan').classList.add('active');
-                document.getElementById('formHarian').style.display = 'none';
                 document.getElementById('formBulanan').style.display = 'block';
                 let date = new Date();
                 let month = ("0" + (date.getMonth() + 1)).slice(-2);
                 document.getElementById('inptBulan').value = date.getFullYear() + "-" + month;
+            } else if (mode === 'Riwayat') {
+                document.getElementById('btnRiwayat').classList.add('active');
+                document.getElementById('formRiwayat').style.display = 'block';
+                loadRiwayatPetugas();
             }
         }
 
@@ -1607,9 +1663,13 @@
                 return;
             }
 
-            const isGet = (action === 'getDashboardData' || action === 'getLaporanData');
+            const isGet = (action === 'getDashboardData' || action === 'getLaporanData' || action === 'getRiwayatPetugas');
+            let getUrl = GAS_API_URL + "?action=" + encodeURIComponent(action);
+            if (action === 'getRiwayatPetugas' && payload) {
+                getUrl += "&petugas=" + encodeURIComponent(payload);
+            }
             const fetchPromise = isGet
-                ? fetch(GAS_API_URL + "?action=" + encodeURIComponent(action))
+                ? fetch(getUrl)
                 : fetch(GAS_API_URL, {
                     method: "POST",
                     body: JSON.stringify({ action: action, data: payload })
@@ -1631,7 +1691,9 @@
                     simpanJimpitan: function (d) { callGAS('simpanJimpitan', d, onSuccess, onFailure); },
                     getDashboardData: function () { callGAS('getDashboardData', null, onSuccess, onFailure); },
                     getLaporanData: function () { callGAS('getLaporanData', null, onSuccess, onFailure); },
-                    resetSemuaData: function () { callGAS('resetSemuaData', null, onSuccess, onFailure); }
+                    resetSemuaData: function () { callGAS('resetSemuaData', null, onSuccess, onFailure); },
+                    getRiwayatPetugas: function (p) { callGAS('getRiwayatPetugas', p, onSuccess, onFailure); },
+                    updateTransaksi: function (d) { callGAS('updateTransaksi', d, onSuccess, onFailure); }
                 };
             };
             window.google = {
@@ -1727,6 +1789,73 @@
                 if (typeof loadLaporan === 'function') loadLaporan();
             }, function (err) {
                 alert('Gagal mereset data: ' + (err && err.message ? err.message : err));
+            });
+        }
+
+        function loadRiwayatPetugas() {
+            const tbody = document.getElementById('tblRiwayatPetugas');
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Memuat riwayat...</td></tr>';
+            const role = sessionStorage.getItem('jimpitan_role');
+            const namaPetugas = role === 'petugas' ? (sessionStorage.getItem('jimpitan_petugas') || '') : '';
+
+            callGAS('getRiwayatPetugas', namaPetugas, function (rows) {
+                if (!rows || rows.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Belum ada data yang diinput.</td></tr>';
+                    return;
+                }
+                let html = '';
+                rows.forEach(function (r) {
+                    const rumah = 'Blok ' + r.blok + ' No. ' + r.noRumah;
+                    const safeStatus = (r.status || '').replace(/'/g, "\\'");
+                    const safeRumah = rumah.replace(/'/g, "\\'");
+                    html += '<tr>' +
+                        '<td>' + r.tanggal + '</td>' +
+                        '<td>' + rumah + '</td>' +
+                        '<td>' + r.status + '</td>' +
+                        '<td>Rp ' + Number(r.nominal).toLocaleString('id-ID') + '</td>' +
+                        '<td><button class="btn-table-detail" onclick="bukaEditTrx(' + r.rowIndex + ', \'' + safeRumah + '\', \'' + r.tanggal + '\', \'' + safeStatus + '\', ' + r.nominal + ')">Edit</button></td>' +
+                        '</tr>';
+                });
+                tbody.innerHTML = html;
+            }, function () {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#DC2626;">Gagal memuat riwayat.</td></tr>';
+            });
+        }
+
+        function bukaEditTrx(rowIndex, rumah, tanggal, status, nominal) {
+            document.getElementById('editRowIndex').value = rowIndex;
+            document.getElementById('editTrxInfo').innerText = rumah + ' • ' + tanggal;
+            document.getElementById('editTrxStatus').value = status || 'Bayar';
+            document.getElementById('editTrxNominal').value = nominal;
+            document.getElementById('modalEditTrx').style.display = 'flex';
+        }
+
+        function tutupEditTrx() {
+            document.getElementById('modalEditTrx').style.display = 'none';
+        }
+
+        function simpanEditTrx() {
+            const btn = document.getElementById('btnSimpanEdit');
+            btn.innerText = 'Menyimpan...';
+            btn.disabled = true;
+            const payload = {
+                rowIndex: document.getElementById('editRowIndex').value,
+                status: document.getElementById('editTrxStatus').value,
+                nominal: document.getElementById('editTrxNominal').value
+            };
+            callGAS('updateTransaksi', payload, function (res) {
+                btn.innerText = 'Simpan';
+                btn.disabled = false;
+                if (res && res.status === 'error') {
+                    alert('Gagal: ' + res.message);
+                    return;
+                }
+                tutupEditTrx();
+                loadRiwayatPetugas();
+            }, function (err) {
+                btn.innerText = 'Simpan';
+                btn.disabled = false;
+                alert('Gagal menyimpan perubahan.');
             });
         }
 
