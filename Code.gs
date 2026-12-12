@@ -229,6 +229,24 @@ function simpanJimpitan(data) {
   const batchToken = "B" + timestamp.getTime();
 
   try {
+    const itemsToCheck = Array.isArray(data) ? data : [data];
+    const hasAdminOnlyItem = itemsToCheck.some(function(item) {
+      if (!item) return false;
+      const t = (item.tipe || "").toString().trim();
+      const ji = (item.jenisIuran || "Jimpitan").toString().trim();
+      return (t === "Bulanan" || t === "IuranLain" || ji !== "Jimpitan");
+    });
+    if (hasAdminOnlyItem) {
+      const authorizedAdmin = itemsToCheck.every(function(item) {
+        const pinInput = (item && item.adminPin !== undefined && item.adminPin !== null) ? item.adminPin.toString().trim().toLowerCase() : "";
+        const roleOk = item && (item.role === "admin" || item.petugas === "Admin");
+        return roleOk && pinInput && pinInput === settings.adminPin.toLowerCase();
+      });
+      if (!authorizedAdmin) {
+        return { status: "error", message: "Akses ditolak: Jimpitan Bulanan dan Iuran Lain hanya dapat diisi oleh Admin." };
+      }
+    }
+
     if (Array.isArray(data)) {
       const existingData = sheetTrx.getDataRange().getValues();
       const existingHarianMap = {};
@@ -269,7 +287,7 @@ function simpanJimpitan(data) {
         const catatan = (item.catatan || "").toString().trim();
         const jenisIuran = (item.jenisIuran || "Jimpitan").toString().trim();
         const key = cleanTgl + "_" + cleanBlok + "_" + cleanNo;
-        const existing = (jenisIuran === "Jimpitan") ? existingHarianMap[key] : null;
+        const existing = (item.tipe === "Harian" && jenisIuran === "Jimpitan") ? existingHarianMap[key] : null;
 
         if (existing) {
           sheetTrx.getRange(existing.rowIndex, 1, 1, 10).setValues([[
@@ -302,9 +320,21 @@ function simpanJimpitan(data) {
             tanggal: cleanTgl,
             status: item.status
           });
-          if (item.status === "Kosong" && jenisIuran === "Jimpitan") {
+          if (item.tipe === "Harian" && item.status === "Kosong" && jenisIuran === "Jimpitan") {
             const bulanTagihan = "'" + cleanTgl.substring(0, 7);
             sheetTagihan.appendRow([cleanBlok, sheetNo, bulanTagihan, 500, "Unpaid"]);
+          } else if (item.tipe === "Bulanan" && jenisIuran === "Jimpitan") {
+            sheetLunas.appendRow(["'" + cleanTgl.substring(0, 7), cleanBlok, sheetNo]);
+            const dataTagihan = sheetTagihan.getDataRange().getValues();
+            for (let t = dataTagihan.length - 1; t >= 1; t--) {
+              const tBlok = (dataTagihan[t][0] || "").toString().trim().toUpperCase();
+              const tNo = normalizeNoRumah(dataTagihan[t][1], tBlok, houseConfig);
+              const tStatus = (dataTagihan[t][4] || "").toString().trim();
+              const tBulan = normalizeTanggalStr(dataTagihan[t][2], null).substring(0, 7);
+              if (tBlok === cleanBlok && tNo === cleanNo && tBulan === cleanTgl.substring(0, 7) && tStatus === "Unpaid") {
+                sheetTagihan.getRange(t + 1, 5).setValue("Paid");
+              }
+            }
           }
           insertedCount++;
         }
