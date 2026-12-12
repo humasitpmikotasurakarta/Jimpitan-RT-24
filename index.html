@@ -1645,9 +1645,12 @@
 
         // ===== LOGIN & ROLE ACCESS =====
         let selectedLoginRole = 'petugas';
-        const ROLE_PINS = {
-            admin: 'admin24',
-            petugas: 'petugas24'
+        const ADMIN_PIN = 'admin24';
+        const PETUGAS_PINS = {
+            'jk24': 'Petugas JK',
+            'lm24': 'Petugas LM',
+            'mn24': 'Petugas MN',
+            'no24': 'Petugas NO'
         };
 
         function selectLoginRole(role) {
@@ -1658,19 +1661,34 @@
         }
 
         function handleLogin() {
-            const pin = document.getElementById('loginPin').value.trim();
+            const pin = document.getElementById('loginPin').value.trim().toLowerCase();
             const errEl = document.getElementById('loginError');
-            if (pin !== ROLE_PINS[selectedLoginRole]) {
-                errEl.innerText = 'PIN salah untuk ' + (selectedLoginRole === 'admin' ? 'Admin' : 'Petugas') + '!';
-                errEl.style.display = 'block';
-                return;
+
+            if (selectedLoginRole === 'admin') {
+                if (pin !== ADMIN_PIN) {
+                    errEl.innerText = 'PIN salah untuk Admin!';
+                    errEl.style.display = 'block';
+                    return;
+                }
+                sessionStorage.setItem('jimpitan_role', 'admin');
+                sessionStorage.removeItem('jimpitan_petugas');
+                applyRoleUI('admin', '');
+            } else {
+                const namaPetugas = PETUGAS_PINS[pin];
+                if (!namaPetugas) {
+                    errEl.innerText = 'PIN Petugas tidak valid!';
+                    errEl.style.display = 'block';
+                    return;
+                }
+                sessionStorage.setItem('jimpitan_role', 'petugas');
+                sessionStorage.setItem('jimpitan_petugas', namaPetugas);
+                applyRoleUI('petugas', namaPetugas);
             }
-            sessionStorage.setItem('jimpitan_role', selectedLoginRole);
-            applyRoleUI(selectedLoginRole);
         }
 
         function handleLogout() {
             sessionStorage.removeItem('jimpitan_role');
+            sessionStorage.removeItem('jimpitan_petugas');
             document.getElementById('loginPin').value = '';
             document.getElementById('loginError').style.display = 'none';
             document.getElementById('loginScreen').style.display = 'flex';
@@ -1678,19 +1696,25 @@
             document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
         }
 
-        function applyRoleUI(role) {
+        function applyRoleUI(role, petugasName) {
             document.getElementById('loginScreen').style.display = 'none';
             document.getElementById('bottomNav').style.display = 'flex';
+            const selectPetugas = document.getElementById('inptPetugas');
 
             if (role === 'admin') {
                 document.getElementById('navBeranda').style.display = 'flex';
                 document.getElementById('navLaporan').style.display = 'flex';
                 document.getElementById('adminResetSection').style.display = 'block';
+                if (selectPetugas) selectPetugas.disabled = false;
                 switchTab('DashboardView', document.getElementById('navBeranda'));
             } else {
                 document.getElementById('navBeranda').style.display = 'none';
                 document.getElementById('navLaporan').style.display = 'none';
                 document.getElementById('adminResetSection').style.display = 'none';
+                if (selectPetugas && petugasName) {
+                    selectPetugas.value = petugasName;
+                    selectPetugas.disabled = true;
+                }
                 switchTab('InputView', document.getElementById('navInput'));
             }
         }
@@ -1708,8 +1732,9 @@
 
         (function initAuth() {
             const savedRole = sessionStorage.getItem('jimpitan_role');
+            const savedPetugas = sessionStorage.getItem('jimpitan_petugas') || '';
             if (savedRole === 'admin' || savedRole === 'petugas') {
-                applyRoleUI(savedRole);
+                applyRoleUI(savedRole, savedPetugas);
             } else {
                 document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
                 document.getElementById('loginScreen').style.display = 'flex';
