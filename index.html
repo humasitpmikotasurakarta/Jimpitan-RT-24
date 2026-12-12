@@ -20,6 +20,17 @@
             --text-muted: #6B7280;
             --border-color: #E8EEEC;
             --border-radius: 20px;
+            --target-size: 24px;
+        }
+
+        @media (pointer: coarse) {
+            :root {
+                --target-size: 44px;
+            }
+        }
+
+        html {
+            scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
         }
 
         * {
@@ -29,11 +40,24 @@
             font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         }
 
+        h1, h2, h3, .user-greeting {
+            text-wrap: balance;
+        }
+
+        p {
+            text-wrap: pretty;
+        }
+
+        :where(button, select, input:not([type="checkbox"], [type="radio"])) {
+            min-block-size: var(--target-size);
+        }
+
         body {
             background-color: #EBF0EE;
             color: var(--text-main);
             display: flex;
             justify-content: center;
+            overflow-wrap: break-word;
         }
 
         .app-container {
@@ -41,8 +65,10 @@
             max-width: 480px;
             background-color: var(--bg-color);
             min-height: 100vh;
+            min-height: 100dvh;
+            container: app / inline-size;
             position: relative;
-            padding-bottom: 96px;
+            padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
             box-shadow: 0 0 30px rgba(14, 110, 78, 0.06);
         }
 
@@ -315,10 +341,258 @@
             background: var(--card-bg);
             display: flex;
             justify-content: space-around;
-            padding: 10px 8px 14px;
+            padding: 10px 8px max(14px, env(safe-area-inset-bottom, 0px));
             border-top: 1px solid var(--border-color);
             box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.04);
             z-index: 10;
+        }
+
+        /* Petugas Dashboard Components */
+        .petugas-dashboard {
+            container: petugas-dash / inline-size;
+        }
+
+        .balance-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+            flex-wrap: wrap;
+        }
+
+        .balance-card-top p {
+            margin-bottom: 0;
+        }
+
+        .balance-month-tag {
+            background: rgba(255, 255, 255, 0.16);
+            color: #ECFDF5;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 999px;
+        }
+
+        .balance-pills-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .today-banner {
+            margin: 14px 24px 0;
+            padding: 14px 16px;
+            border-radius: 18px;
+            border: 1px solid var(--border-color);
+            background: var(--card-bg);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+        }
+
+        .today-banner.is-done {
+            border-color: #A7F3D0;
+            background: #ECFDF5;
+        }
+
+        .today-banner.is-pending {
+            border-color: #FDE68A;
+            background: #FFFBEB;
+        }
+
+        .today-banner-info {
+            min-inline-size: 0;
+            flex: 1;
+        }
+
+        .today-banner-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .today-banner-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .today-banner-btn {
+            flex-shrink: 0;
+            border: none;
+            background: var(--primary);
+            color: #FFFFFF;
+            padding: 8px 14px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+
+        .today-banner-btn:active {
+            transform: scale(0.97);
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            margin: 14px 24px 0;
+        }
+
+        @container petugas-dash (inline-size < 300px) {
+            .kpi-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .kpi-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            padding: 14px 16px;
+            min-inline-size: 0;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .kpi-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .kpi-value {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--text-main);
+            letter-spacing: -0.3px;
+        }
+
+        .kpi-sub {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .kas-mini-strip {
+            margin: 12px 24px 0;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .kas-mini-item {
+            min-inline-size: 0;
+        }
+
+        .kas-mini-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .kas-mini-val {
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .kas-mini-val.is-danger {
+            color: #DC2626;
+        }
+
+        .blok-list {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+            margin: 0 24px 20px;
+        }
+
+        @container petugas-dash (inline-size >= 380px) {
+            .blok-list {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        .blok-card-btn {
+            width: 100%;
+            text-align: left;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 14px 16px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+            transition: border-color 0.2s ease, transform 0.15s ease;
+        }
+
+        .blok-card-btn:hover {
+            border-color: var(--primary);
+        }
+
+        .blok-card-btn:active {
+            transform: scale(0.98);
+        }
+
+        .blok-card-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .blok-card-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .blok-card-nominal {
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--primary);
+        }
+
+        .blok-progress-track {
+            width: 100%;
+            height: 7px;
+            background: #E8EEEC;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .blok-progress-fill {
+            height: 100%;
+            width: var(--pct, 0%);
+            background: var(--primary);
+            border-radius: 999px;
+            transition: width 0.35s ease;
+        }
+
+        .blok-card-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 600;
+            width: 100%;
         }
 
         .nav-item {
@@ -598,53 +872,144 @@
         <div id="DashboardView" class="view-section active">
             <div class="header">
                 <div>
-                    <div class="user-greeting-sub">Selamat Datang,</div>
-                    <div class="user-greeting">Petugas RT 24 👋</div>
+                    <div class="user-greeting-sub" id="dashGreetingSub">Selamat Datang,</div>
+                    <div class="user-greeting" id="dashGreetingName">Petugas RT 24 👋</div>
                 </div>
                 <div style="display:flex; align-items:center; gap:8px;">
-                    <div class="rt-badge">RT 24</div>
-                    <button onclick="handleLogout()"
+                    <div class="rt-badge" id="dashRoleBadge">RT 24</div>
+                    <button type="button" onclick="handleLogout()"
                         style="background:#FEF2F2; color:#DC2626; border:1px solid #FECACA; padding:7px 12px; border-radius:999px; font-size:12px; font-weight:700; cursor:pointer;">Keluar</button>
                 </div>
             </div>
 
-            <div class="balance-card">
-                <p>Total Saldo Terkumpul</p>
-                <h1 id="dashSaldo">Rp 0</h1>
-                <div class="balance-pill">● Kas Jimpitan Warga RT 24</div>
-            </div>
-
-            <div class="piutang-card">
-                <div>
-                    <p>Total Piutang Harian</p>
-                    <h3 id="dashPiutang">Rp 0</h3>
+            <!-- ADMIN DASHBOARD CONTENT -->
+            <div id="adminDashboardContent">
+                <div class="balance-card">
+                    <p>Total Saldo Terkumpul</p>
+                    <h1 id="dashSaldo">Rp 0</h1>
+                    <div class="balance-pill">● Kas Jimpitan Warga RT 24</div>
                 </div>
-                <div class="piutang-icon">⚠️</div>
+
+                <div class="piutang-card">
+                    <div>
+                        <p>Total Piutang Harian</p>
+                        <h3 id="dashPiutang">Rp 0</h3>
+                    </div>
+                    <div class="piutang-icon" aria-hidden="true">⚠️</div>
+                </div>
+
+                <div class="actions">
+                    <button type="button" class="btn-action" onclick="switchTab('InputView'); setInputMode('Harian');">
+                        <span aria-hidden="true">📅</span>Harian
+                    </button>
+                    <button type="button" class="btn-action" onclick="switchTab('InputView'); setInputMode('Bulanan');">
+                        <span aria-hidden="true">💰</span>Bulanan
+                    </button>
+                    <button type="button" class="btn-action" onclick="switchTab('LaporanView'); setLaporanMode('Tagihan');">
+                        <span aria-hidden="true">📋</span>Tagihan
+                    </button>
+                    <button type="button" class="btn-action" onclick="switchTab('LaporanView'); setLaporanMode('Harian');">
+                        <span aria-hidden="true">📊</span>Rekap
+                    </button>
+                </div>
+
+                <div class="section-header">
+                    <div class="section-title">Transaksi Terakhir</div>
+                    <button type="button" class="see-all-link" onclick="switchTab('LaporanView')">Lihat Semua →</button>
+                </div>
+                <div class="transaction-list" id="dashTrx">
+                    <div class="transaction-item">
+                        <div class="trx-details">
+                            <p>Memuat data...</p>
+                        </div>
+                    </div>
+                </div>
             </div>
 
-            <div class="actions">
-                <button class="btn-action" onclick="switchTab('InputView'); setInputMode('Harian');">
-                    <span>📅</span>Harian
-                </button>
-                <button class="btn-action" onclick="switchTab('InputView'); setInputMode('Bulanan');">
-                    <span>💰</span>Bulanan
-                </button>
-                <button class="btn-action" onclick="switchTab('LaporanView'); setLaporanMode('Tagihan');">
-                    <span>📋</span>Tagihan
-                </button>
-                <button class="btn-action" onclick="switchTab('LaporanView'); setLaporanMode('Harian');">
-                    <span>📊</span>Rekap
-                </button>
-            </div>
+            <!-- PETUGAS DASHBOARD CONTENT -->
+            <div id="petugasDashboardContent" class="petugas-dashboard" style="display:none;">
+                <section aria-label="Ringkasan setoran petugas">
+                    <div class="balance-card">
+                        <div class="balance-card-top">
+                            <p>Setoran Anda Bulan Ini</p>
+                            <span class="balance-month-tag" id="petugasBulanTag">-</span>
+                        </div>
+                        <h1 id="petugasBulanNominal">Rp 0</h1>
+                        <div class="balance-pills-row">
+                            <div class="balance-pill" id="petugasHariIniPill">● Hari Ini: Rp 0</div>
+                            <div class="balance-pill" id="petugasTotalAllPill">Total Semua: Rp 0</div>
+                        </div>
+                    </div>
+                </section>
 
-            <div class="section-header">
-                <div class="section-title">Transaksi Terakhir</div>
-                <button class="see-all-link" onclick="switchTab('LaporanView')">Lihat Semua →</button>
-            </div>
-            <div class="transaction-list" id="dashTrx">
-                <div class="transaction-item">
-                    <div class="trx-details">
-                        <p>Memuat data...</p>
+                <div class="today-banner is-pending" id="petugasTodayBanner">
+                    <div class="today-banner-info">
+                        <div class="today-banner-title" id="petugasTodayTitle">Status Keliling Hari Ini</div>
+                        <div class="today-banner-sub" id="petugasTodaySub">Memeriksa data keliling hari ini...</div>
+                    </div>
+                    <button type="button" class="today-banner-btn" id="petugasTodayActionBtn"
+                        onclick="switchTab('InputView'); setInputMode('Harian');">Input</button>
+                </div>
+
+                <section class="kpi-grid" aria-label="Ringkasan kinerja petugas">
+                    <div class="kpi-card">
+                        <div class="kpi-label">Keliling Hari Ini</div>
+                        <div class="kpi-value" id="petugasKpiHariIni">0 Rumah</div>
+                        <div class="kpi-sub" id="petugasKpiHariIniSub">Belum ada input hari ini</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Kinerja Bulan Ini</div>
+                        <div class="kpi-value" id="petugasKpiBulanIni">0% Terisi</div>
+                        <div class="kpi-sub" id="petugasKpiBulanIniSub">0 hari aktif • 0 rumah</div>
+                    </div>
+                </section>
+
+                <div class="kas-mini-strip">
+                    <div class="kas-mini-item">
+                        <div class="kas-mini-label">Kas Jimpitan RT 24</div>
+                        <div class="kas-mini-val" id="petugasKasRT">Rp 0</div>
+                    </div>
+                    <div class="kas-mini-item" style="text-align:right;">
+                        <div class="kas-mini-label">Total Piutang Harian RT</div>
+                        <div class="kas-mini-val is-danger" id="petugasPiutangRT">Rp 0</div>
+                    </div>
+                </div>
+
+                <div class="actions">
+                    <button type="button" class="btn-action" onclick="switchTab('InputView'); setInputMode('Harian');">
+                        <span aria-hidden="true">📅</span>Harian
+                    </button>
+                    <button type="button" class="btn-action" onclick="switchTab('InputView'); setInputMode('Bulanan');">
+                        <span aria-hidden="true">💰</span>Bulanan
+                    </button>
+                    <button type="button" class="btn-action" onclick="switchTab('InputView'); setInputMode('Riwayat');">
+                        <span aria-hidden="true">🕒</span>Riwayat
+                    </button>
+                    <button type="button" class="btn-action" onclick="kirimWaHariIniPetugas()">
+                        <span aria-hidden="true">💬</span>Rekap WA
+                    </button>
+                </div>
+
+                <div class="section-header">
+                    <div class="section-title">Rekap Blok Bulan Ini</div>
+                    <button type="button" class="see-all-link" onclick="loadDashboard()">↻ Segarkan</button>
+                </div>
+                <div class="blok-list" id="petugasBlokList">
+                    <div class="kpi-card" style="grid-column: 1 / -1;">
+                        <p style="font-size:12px; color:var(--text-muted);">Memuat rekap per blok...</p>
+                    </div>
+                </div>
+
+                <div class="section-header">
+                    <div class="section-title">Input Terakhir Saya</div>
+                    <button type="button" class="see-all-link"
+                        onclick="switchTab('InputView'); setInputMode('Riwayat');">Lihat Semua →</button>
+                </div>
+                <div class="transaction-list" id="petugasDashTrx">
+                    <div class="transaction-item">
+                        <div class="trx-details">
+                            <p>Memuat aktivitas...</p>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1055,7 +1420,6 @@
         document.addEventListener("DOMContentLoaded", function () {
             document.getElementById('inptTanggal').valueAsDate = new Date();
             setInputMode('Harian');
-            loadDashboard();
         });
 
         function setInputMode(mode) {
@@ -1506,8 +1870,11 @@
             btn.innerText = "Menyimpan...";
             btn.disabled = true;
 
+            const role = sessionStorage.getItem('jimpitan_role');
+            const petugasAktif = role === 'petugas' ? (sessionStorage.getItem('jimpitan_petugas') || '-') : '-';
+
             let data = {
-                tipe: 'Bulanan', petugas: '-', blok: blok, noRumah: noRumah,
+                tipe: 'Bulanan', petugas: petugasAktif, blok: blok, noRumah: noRumah,
                 tanggal: bulan, nominal: nominal, status: 'Bayar'
             };
 
@@ -1610,47 +1977,291 @@
                 .getLaporanData();
         }
 
+        let memoriPetugasTodaySummary = null;
+
+        function getLocalDateStr() {
+            const d = new Date();
+            const yy = d.getFullYear();
+            const mm = ('0' + (d.getMonth() + 1)).slice(-2);
+            const dd = ('0' + d.getDate()).slice(-2);
+            return yy + '-' + mm + '-' + dd;
+        }
+
+        function formatBulanLabel(yyyyMm) {
+            if (!yyyyMm || yyyyMm.length < 7) return '-';
+            const parts = yyyyMm.split('-');
+            const dt = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, 1);
+            if (isNaN(dt.getTime())) return yyyyMm;
+            return dt.toLocaleString('id-ID', { month: 'short', year: 'numeric' });
+        }
+
+        function renderTransactionList(targetId, items, emptyMessage) {
+            const target = document.getElementById(targetId);
+            if (!target) return;
+            if (!items || items.length === 0) {
+                target.innerHTML = "<div class='transaction-item'><div class='trx-details'><p style='font-size:13px;'>" + emptyMessage + "</p></div></div>";
+                return;
+            }
+            let html = "";
+            items.forEach(function (trx) {
+                const tipeTrx = trx.tipe || 'Harian';
+                const isBulanan = (tipeTrx === 'Bulanan');
+                const nominalValue = parseInt(trx.nominal, 10) || 0;
+                const isKosong = (nominalValue === 0);
+
+                const badgeColor = isBulanan ? "#A855F7" : (isKosong ? "#EF4444" : "#10B981");
+                const textNominal = isKosong ? "KOSONG" : "+Rp " + nominalValue.toLocaleString('id-ID');
+                const noRumah = trx.no || trx.noRumah || '-';
+
+                html += '<div class="transaction-item">' +
+                    '<div class="trx-details">' +
+                    '<h4>Blok ' + (trx.blok || '-') + ' No. ' + noRumah + ' <span style="font-size:10px; background:#F3F4F6; padding:2px 6px; border-radius:8px; color:#4B5563; font-weight:500;">' + tipeTrx + '</span></h4>' +
+                    '<p>Oleh: ' + (trx.petugas || '-') + ' | Tgl: ' + (trx.tanggal || '-') + '</p>' +
+                    '</div>' +
+                    '<div class="trx-amount" style="color: ' + badgeColor + '; font-weight: 700;">' + textNominal + '</div>' +
+                    '</div>';
+            });
+            target.innerHTML = html;
+        }
+
+        function computePetugasStatsFromRows(rows, namaPetugas) {
+            const todayStr = getLocalDateStr();
+            const currentMonthStr = todayStr.substring(0, 7);
+            const stats = {
+                petugas: namaPetugas,
+                todayStr: todayStr,
+                currentMonth: currentMonthStr,
+                totalNominalAll: 0,
+                totalTrxAll: 0,
+                hariIniNominal: 0,
+                hariIniTotalRumah: 0,
+                hariIniBayar: 0,
+                hariIniKosong: 0,
+                hariIniListKosong: [],
+                bulanIniNominal: 0,
+                bulanIniBayar: 0,
+                bulanIniKosong: 0,
+                bulanIniBulanan: 0,
+                bulanIniHariAktif: 0,
+                terakhirTanggal: "",
+                terakhirNominal: 0,
+                terakhirBayar: 0,
+                terakhirKosong: 0,
+                perBlok: {},
+                history: []
+            };
+            const hariAktifSet = {};
+            const harianByDate = {};
+
+            (rows || []).forEach(function (r) {
+                const nominal = Number(r.nominal || 0);
+                const tipe = r.tipe || 'Harian';
+                const status = r.status || (nominal > 0 ? 'Bayar' : 'Kosong');
+                const tglStr = (r.tanggal || '').toString();
+                const blok = (r.blok || '').toString().toUpperCase();
+                const noRumah = (r.noRumah || '').toString();
+
+                stats.totalNominalAll += nominal;
+                stats.totalTrxAll++;
+
+                if (tipe === 'Harian' && tglStr.length >= 10) {
+                    if (!harianByDate[tglStr]) harianByDate[tglStr] = { nominal: 0, bayar: 0, kosong: 0 };
+                    harianByDate[tglStr].nominal += nominal;
+                    if (status === 'Bayar') harianByDate[tglStr].bayar++;
+                    else if (status === 'Kosong') harianByDate[tglStr].kosong++;
+                }
+
+                if (tglStr === todayStr) {
+                    stats.hariIniNominal += nominal;
+                    if (tipe === 'Harian') {
+                        stats.hariIniTotalRumah++;
+                        if (status === 'Bayar') stats.hariIniBayar++;
+                        else if (status === 'Kosong') {
+                            stats.hariIniKosong++;
+                            stats.hariIniListKosong.push(blok + '-' + noRumah);
+                        }
+                    }
+                }
+
+                if (tglStr.substring(0, 7) === currentMonthStr) {
+                    stats.bulanIniNominal += nominal;
+                    if (tipe === 'Harian') {
+                        if (tglStr.length >= 10) hariAktifSet[tglStr] = true;
+                        if (status === 'Bayar') stats.bulanIniBayar++;
+                        else if (status === 'Kosong') stats.bulanIniKosong++;
+                    } else if (tipe === 'Bulanan') {
+                        stats.bulanIniBulanan++;
+                    }
+                    if (blok) {
+                        if (!stats.perBlok[blok]) stats.perBlok[blok] = { nominal: 0, bayar: 0, kosong: 0, total: 0 };
+                        stats.perBlok[blok].nominal += nominal;
+                        stats.perBlok[blok].total++;
+                        if (tipe === 'Harian') {
+                            if (status === 'Bayar') stats.perBlok[blok].bayar++;
+                            else if (status === 'Kosong') stats.perBlok[blok].kosong++;
+                        } else {
+                            stats.perBlok[blok].bayar++;
+                        }
+                    }
+                }
+            });
+
+            stats.bulanIniHariAktif = Object.keys(hariAktifSet).length;
+            const dateKeys = Object.keys(harianByDate).sort().reverse();
+            if (dateKeys.length > 0) {
+                const latestKey = dateKeys[0];
+                stats.terakhirTanggal = latestKey;
+                stats.terakhirNominal = harianByDate[latestKey].nominal;
+                stats.terakhirBayar = harianByDate[latestKey].bayar;
+                stats.terakhirKosong = harianByDate[latestKey].kosong;
+            }
+            stats.history = (rows || []).slice(0, 10).map(function (r) {
+                return {
+                    petugas: r.petugas,
+                    blok: r.blok,
+                    no: r.noRumah,
+                    nominal: r.nominal,
+                    tipe: r.tipe,
+                    status: r.status,
+                    tanggal: r.tanggal
+                };
+            });
+            return stats;
+        }
+
+        function renderPetugasDashboard(stats, totalSaldo, totalPiutang) {
+            document.getElementById('petugasKasRT').innerText = "Rp " + (totalSaldo || 0).toLocaleString('id-ID');
+            document.getElementById('petugasPiutangRT').innerText = "Rp " + (totalPiutang || 0).toLocaleString('id-ID');
+
+            if (!stats) return;
+
+            document.getElementById('petugasBulanTag').innerText = formatBulanLabel(stats.currentMonth);
+            document.getElementById('petugasBulanNominal').innerText = "Rp " + (stats.bulanIniNominal || 0).toLocaleString('id-ID');
+            document.getElementById('petugasHariIniPill').innerText = "● Hari Ini: Rp " + (stats.hariIniNominal || 0).toLocaleString('id-ID');
+            document.getElementById('petugasTotalAllPill').innerText = "Total Semua: Rp " + (stats.totalNominalAll || 0).toLocaleString('id-ID');
+
+            const banner = document.getElementById('petugasTodayBanner');
+            const bannerTitle = document.getElementById('petugasTodayTitle');
+            const bannerSub = document.getElementById('petugasTodaySub');
+            const bannerBtn = document.getElementById('petugasTodayActionBtn');
+
+            if (stats.hariIniTotalRumah > 0) {
+                banner.className = "today-banner is-done";
+                bannerTitle.innerText = "Keliling Hari Ini Tercatat ✅";
+                bannerSub.innerText = stats.hariIniBayar + " rumah bayar, " + stats.hariIniKosong + " kosong (Rp " + (stats.hariIniNominal || 0).toLocaleString('id-ID') + ")";
+                bannerBtn.innerText = "Tambah";
+                bannerBtn.onclick = function () { switchTab('InputView'); setInputMode('Harian'); };
+                memoriPetugasTodaySummary = {
+                    tanggal: stats.todayStr || getLocalDateStr(),
+                    petugas: stats.petugas || (sessionStorage.getItem('jimpitan_petugas') || '-'),
+                    totalNominal: stats.hariIniNominal || 0,
+                    terisi: stats.hariIniBayar || 0,
+                    kosong: stats.hariIniKosong || 0,
+                    listKosong: stats.hariIniListKosong || []
+                };
+            } else {
+                banner.className = "today-banner is-pending";
+                bannerTitle.innerText = "Belum Input Keliling Hari Ini";
+                bannerSub.innerText = stats.terakhirTanggal
+                    ? "Keliling terakhir: " + stats.terakhirTanggal + " (" + stats.terakhirBayar + " bayar)"
+                    : "Mulai catat jimpitan warga hari ini.";
+                bannerBtn.innerText = "Input →";
+                bannerBtn.onclick = function () { switchTab('InputView'); setInputMode('Harian'); };
+                memoriPetugasTodaySummary = null;
+            }
+
+            const kpiHariVal = document.getElementById('petugasKpiHariIni');
+            const kpiHariSub = document.getElementById('petugasKpiHariIniSub');
+            if (stats.hariIniTotalRumah > 0) {
+                kpiHariVal.innerText = stats.hariIniTotalRumah + " Rumah";
+                kpiHariSub.innerText = "✅ " + stats.hariIniBayar + " Bayar • ❌ " + stats.hariIniKosong + " Kosong";
+            } else {
+                kpiHariVal.innerText = "0 Rumah";
+                kpiHariSub.innerText = stats.terakhirTanggal ? "Terakhir: " + stats.terakhirTanggal : "Belum ada keliling";
+            }
+
+            const totalBulanHarian = (stats.bulanIniBayar || 0) + (stats.bulanIniKosong || 0);
+            const pctTerisi = totalBulanHarian > 0 ? Math.round((stats.bulanIniBayar / totalBulanHarian) * 100) : 0;
+            document.getElementById('petugasKpiBulanIni').innerText = pctTerisi + "% Terisi";
+            document.getElementById('petugasKpiBulanIniSub').innerText = (stats.bulanIniHariAktif || 0) + " hari aktif • " + totalBulanHarian + " rumah";
+
+            const blokListEl = document.getElementById('petugasBlokList');
+            const perBlok = stats.perBlok || {};
+            const blokKeys = Object.keys(perBlok).sort();
+            if (blokKeys.length === 0) {
+                blokListEl.innerHTML = '<div class="kpi-card" style="grid-column: 1 / -1;"><p style="font-size:12px; color:var(--text-muted);">Belum ada catatan blok bulan ini. Ketuk tombol Harian untuk mulai keliling.</p></div>';
+            } else {
+                let blokHtml = "";
+                blokKeys.forEach(function (b) {
+                    const info = perBlok[b];
+                    const pct = info.total > 0 ? Math.round((info.bayar / info.total) * 100) : 0;
+                    blokHtml += '<button type="button" class="blok-card-btn" onclick="bukaInputBlok(\'' + b + '\')">' +
+                        '<div class="blok-card-head">' +
+                        '<span class="blok-card-title">Blok ' + b + '</span>' +
+                        '<span class="blok-card-nominal">Rp ' + (info.nominal || 0).toLocaleString('id-ID') + '</span>' +
+                        '</div>' +
+                        '<div class="blok-progress-track"><div class="blok-progress-fill" style="--pct: ' + pct + '%;"></div></div>' +
+                        '<div class="blok-card-meta"><span>✅ ' + info.bayar + ' • ❌ ' + info.kosong + '</span><span>' + pct + '% terisi</span></div>' +
+                        '</button>';
+                });
+                blokListEl.innerHTML = blokHtml;
+            }
+
+            renderTransactionList('petugasDashTrx', stats.history, 'Belum ada aktivitas input Anda');
+        }
+
+        function bukaInputBlok(blok) {
+            switchTab('InputView', document.getElementById('navInput'));
+            setInputMode('Harian');
+            const blokSelect = document.getElementById('inptBlokHarian');
+            if (blokSelect) {
+                blokSelect.value = blok;
+                renderHouseCards();
+            }
+        }
+
+        function kirimWaHariIniPetugas() {
+            if (!memoriPetugasTodaySummary) {
+                alert('Belum ada data keliling hari ini untuk dikirim ke WhatsApp.');
+                return;
+            }
+            showSuccessModal(memoriPetugasTodaySummary);
+        }
+
         function loadDashboard() {
             if (typeof google === 'undefined' || !google.script) return;
+            const role = sessionStorage.getItem('jimpitan_role');
+            const petugasName = role === 'petugas' ? (sessionStorage.getItem('jimpitan_petugas') || '') : '';
 
-            google.script.run
-                .withSuccessHandler(function (res) {
-                    if (!res) return;
+            callGAS('getDashboardData', petugasName || null, function (res) {
+                if (!res) return;
 
-                    memoriLunasBulanan = res.daftarLunas || [];
-                    renderHouseCards();
+                memoriLunasBulanan = res.daftarLunas || [];
+                renderHouseCards();
 
-                    document.getElementById('dashSaldo').innerText = "Rp " + (res.totalSaldo || 0).toLocaleString('id-ID');
-                    document.getElementById('dashPiutang').innerText = "Rp " + (res.totalPiutang || 0).toLocaleString('id-ID');
+                document.getElementById('dashSaldo').innerText = "Rp " + (res.totalSaldo || 0).toLocaleString('id-ID');
+                document.getElementById('dashPiutang').innerText = "Rp " + (res.totalPiutang || 0).toLocaleString('id-ID');
+                renderTransactionList('dashTrx', res.history, 'Belum ada transaksi');
 
-                    let html = "";
-                    if (!res.history || res.history.length === 0) {
-                        html = "<div class='transaction-item'><div class='trx-details'><p style='font-size:13px;'>Belum ada transaksi</p></div></div>";
+                if (role === 'petugas' && petugasName) {
+                    if (res.petugasStats) {
+                        renderPetugasDashboard(res.petugasStats, res.totalSaldo, res.totalPiutang);
                     } else {
-                        res.history.forEach(function (trx) {
-                            let tipeTrx = trx.tipe || 'Harian';
-                            let isBulanan = (tipeTrx === 'Bulanan');
-                            let nominalValue = parseInt(trx.nominal) || 0;
-                            let isKosong = (nominalValue === 0);
-
-                            let badgeColor = isBulanan ? "#A855F7" : (isKosong ? "#EF4444" : "#10B981");
-                            let textNominal = isKosong ? "KOSONG" : "+Rp " + nominalValue.toLocaleString('id-ID');
-
-                            html += '<div class="transaction-item">' +
-                                '<div class="trx-details">' +
-                                '<h4>Blok ' + (trx.blok || '-') + ' No. ' + (trx.no || '-') + ' <span style="font-size:10px; background:#F3F4F6; padding:2px 6px; border-radius:8px; color:#4B5563; font-weight:500;">' + tipeTrx + '</span></h4>' +
-                                '<p>Oleh: ' + (trx.petugas || '-') + ' | Tgl: ' + (trx.tanggal || '-') + '</p>' +
-                                '</div>' +
-                                '<div class="trx-amount" style="color: ' + badgeColor + '; font-weight: 700;">' + textNominal + '</div>' +
-                                '</div>';
+                        // Fallback when GAS Web App hasn't been redeployed with petugasStats yet
+                        callGAS('getRiwayatPetugas', petugasName, function (rows) {
+                            const fallbackStats = computePetugasStatsFromRows(Array.isArray(rows) ? rows : [], petugasName);
+                            renderPetugasDashboard(fallbackStats, res.totalSaldo, res.totalPiutang);
+                        }, function () {
+                            renderPetugasDashboard(computePetugasStatsFromRows([], petugasName), res.totalSaldo, res.totalPiutang);
                         });
                     }
-                    document.getElementById('dashTrx').innerHTML = html;
-                })
-                .withFailureHandler(function (err) {
-                    document.getElementById('dashTrx').innerHTML = "<p style='color:red; font-size:12px; padding: 12px;'>Gagal memuat data spreadsheet.</p>";
-                })
-                .getDashboardData();
+                }
+            }, function () {
+                const errHtml = "<p style='color:red; font-size:12px; padding: 12px;'>Gagal memuat data spreadsheet.</p>";
+                document.getElementById('dashTrx').innerHTML = errHtml;
+                const petugasTrx = document.getElementById('petugasDashTrx');
+                if (petugasTrx) petugasTrx.innerHTML = errHtml;
+            });
         }
         // ===== KONEKSI VERCEL <-> GOOGLE APPS SCRIPT =====
         // Ganti URL di bawah ini dengan URL Web App Google Apps Script Anda (Deploy -> New deployment -> Web app)
@@ -1672,7 +2283,7 @@
 
             const isGet = (action === 'getDashboardData' || action === 'getLaporanData' || action === 'getRiwayatPetugas');
             let getUrl = GAS_API_URL + "?action=" + encodeURIComponent(action);
-            if (action === 'getRiwayatPetugas' && payload) {
+            if ((action === 'getRiwayatPetugas' || action === 'getDashboardData') && payload) {
                 getUrl += "&petugas=" + encodeURIComponent(payload);
             }
             const fetchPromise = isGet
@@ -1696,7 +2307,7 @@
                 return {
                     withFailureHandler: function (fn) { return makeProxy(onSuccess, fn); },
                     simpanJimpitan: function (d) { callGAS('simpanJimpitan', d, onSuccess, onFailure); },
-                    getDashboardData: function () { callGAS('getDashboardData', null, onSuccess, onFailure); },
+                    getDashboardData: function (p) { callGAS('getDashboardData', p, onSuccess, onFailure); },
                     getLaporanData: function () { callGAS('getLaporanData', null, onSuccess, onFailure); },
                     resetSemuaData: function () { callGAS('resetSemuaData', null, onSuccess, onFailure); },
                     getRiwayatPetugas: function (p) { callGAS('getRiwayatPetugas', p, onSuccess, onFailure); },
@@ -1756,6 +2367,7 @@
         }
 
         function handleLogout() {
+            memoriPetugasTodaySummary = null;
             sessionStorage.removeItem('jimpitan_role');
             sessionStorage.removeItem('jimpitan_petugas');
             document.getElementById('loginPin').value = '';
@@ -1769,22 +2381,36 @@
             document.getElementById('loginScreen').style.display = 'none';
             document.getElementById('bottomNav').style.display = 'flex';
             const selectPetugas = document.getElementById('inptPetugas');
+            const adminDash = document.getElementById('adminDashboardContent');
+            const petugasDash = document.getElementById('petugasDashboardContent');
+            const greetingName = document.getElementById('dashGreetingName');
+            const roleBadge = document.getElementById('dashRoleBadge');
 
             if (role === 'admin') {
                 document.getElementById('navBeranda').style.display = 'flex';
                 document.getElementById('navLaporan').style.display = 'flex';
                 document.getElementById('adminResetSection').style.display = 'block';
+                if (adminDash) adminDash.style.display = 'block';
+                if (petugasDash) petugasDash.style.display = 'none';
+                if (greetingName) greetingName.innerText = 'Admin RT 24 👋';
+                if (roleBadge) roleBadge.innerText = 'ADMIN RT 24';
                 if (selectPetugas) selectPetugas.disabled = false;
                 switchTab('DashboardView', document.getElementById('navBeranda'));
+                loadDashboard();
             } else {
-                document.getElementById('navBeranda').style.display = 'none';
+                document.getElementById('navBeranda').style.display = 'flex';
                 document.getElementById('navLaporan').style.display = 'none';
                 document.getElementById('adminResetSection').style.display = 'none';
+                if (adminDash) adminDash.style.display = 'none';
+                if (petugasDash) petugasDash.style.display = 'block';
+                if (greetingName) greetingName.innerText = (petugasName || 'Petugas RT 24') + ' 👋';
+                if (roleBadge) roleBadge.innerText = 'PETUGAS RT 24';
                 if (selectPetugas && petugasName) {
                     selectPetugas.value = petugasName;
                     selectPetugas.disabled = true;
                 }
-                switchTab('InputView', document.getElementById('navInput'));
+                switchTab('DashboardView', document.getElementById('navBeranda'));
+                loadDashboard();
             }
         }
 
@@ -1891,6 +2517,7 @@
                 }
                 tutupEditTrx();
                 loadRiwayatPetugas();
+                loadDashboard();
             }, function (err) {
                 btn.innerText = 'Simpan';
                 btn.disabled = false;
