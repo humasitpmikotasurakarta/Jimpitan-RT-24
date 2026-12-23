@@ -472,4 +472,67 @@ check('pusat perhatian: admin dan petugas, tanpa token ditolak', () => {
 });
 
 
+
+check('saldo setoran: nominal otomatis dari diambil dikurangi terkonfirmasi dan pending', () => {
+  context.__ss = makeSpreadsheet(); resetRateLimit();
+  // Tambah petugas kedua agar terbukti saldo tidak tercampur antarpetugas.
+  context.__ss.sheets.Pengaturan.rows[2][1] = JSON.stringify([
+    { nama: 'Petugas NO', pin: 'pin-no', jadwalHari: 'Minggu', blokTugas: 'N, O' },
+    { nama: 'Petugas JK', pin: 'pin-jk', jadwalHari: 'Senin, Kamis', blokTugas: 'J, K' }
+  ]);
+  const trx = context.__ss.sheets.Transaksi.rows;
+  const ts = new Date('2026-12-23T12:00:00Z');
+  trx.push([ts, 'Petugas NO', 'N', '3', '2026-12-22', 500, 'Harian', 'Bayar', '', 'Jimpitan']);
+  trx.push([ts, 'Petugas NO', 'N', '4', '2026-12-22', 0, 'Harian', 'Kosong', '', 'Jimpitan']);
+  trx.push([ts, 'Petugas NO', 'N', '5', '2026-12', 15000, 'Bulanan', 'Bayar', '', 'Jimpitan']);
+  trx.push([ts, 'Petugas NO', 'N', '6', '2026-12-20', 10000, 'IuranLain', 'Bayar', '', 'Sumbangan']);
+  trx.push([ts, 'Petugas NO', 'N', '7', '2026-12-20', 2000, 'Pelunasan', 'Lunas', '', 'Jimpitan']);
+  trx.push([ts, 'Admin', 'O', '1', '2026-12-23', 500, 'Harian', 'Bayar', '', 'Jimpitan']);
+  trx.push([ts, 'Petugas JK', 'J', '1', '2026-12-23', 500, 'Harian', 'Bayar', '', 'Jimpitan']);
+  // Duplikat harian rumah/tanggal yang sama tidak boleh menghitung dua kali.
+  trx.push([ts, 'Petugas NO', 'N', '1', '2026-12-23', 500, 'Harian', 'Bayar', '', 'Jimpitan']);
+
+  const adminToken = loginAdmin();
+  const petugasToken = loginPetugas();
+  assert.strictEqual(context.getSaldoSetoran({}).code, 'AUTH_REQUIRED');
+  assert.strictEqual(context.getSaldoSetoran({ authToken: adminToken, petugas: 'Tidak Ada' }).status, 'error');
+
+  // Setoran terkonfirmasi 10.000 dan pending 6.000 untuk Petugas NO.
+  assert.strictEqual(context.simpanSetoran({ authToken: adminToken, tanggal: '2026-12-23', petugas: 'Petugas NO', nominal: 10000 }).status, 'success');
+  const rowKonfirmasi = context.__ss.sheets.Setoran.rows.length;
+  assert.strictEqual(context.konfirmasiSetoran({ authToken: adminToken, rowIndex: rowKonfirmasi }).status, 'success');
+  assert.strictEqual(context.simpanSetoran({ authToken: adminToken, tanggal: '2026-12-23', petugas: 'Petugas NO', nominal: 6000 }).status, 'success');
+
+  // Total diambil NO: 500 (N1) + 500 (N3) + 15.000 bulanan + 10.000 iuran lain.
+  // Kosong, Pelunasan, dan transaksi Admin/Petugas JK tidak dihitung.
+  const saldo = context.getSaldoSetoran({ authToken: adminToken, petugas: 'Petugas NO' });
+  assert.strictEqual(saldo.status, 'success');
+  assert.strictEqual(saldo.saldo.totalDiambil, 26000);
+  assert.strictEqual(saldo.saldo.rincian.harian.nominal, 1000);
+  assert.strictEqual(saldo.saldo.rincian.bulanan.nominal, 15000);
+  assert.strictEqual(saldo.saldo.rincian.iuranLain.nominal, 10000);
+  assert.strictEqual(saldo.saldo.sudahDisetorTerkonfirmasi, 10000);
+  assert.strictEqual(saldo.saldo.setoranPending, 6000);
+  assert.strictEqual(saldo.saldo.sisaWajibSetor, 10000);
+  assert.strictEqual(saldo.saldo.kelebihanSetor, 0);
+  assert.strictEqual(saldo.saldo.tanggalSetoranTerakhir, '2026-12-23');
+
+  // Petugas meminta saldo petugas lain tetap dipaksa ke saldonya sendiri.
+  const saldoPetugas = context.getSaldoSetoran({ authToken: petugasToken, petugas: 'Petugas JK' });
+  assert.strictEqual(saldoPetugas.saldo.petugas, 'Petugas NO');
+  assert.strictEqual(saldoPetugas.saldo.sisaWajibSetor, 10000);
+  // Admin boleh melihat petugas lain, saldonya terpisah.
+  const saldoJK = context.getSaldoSetoran({ authToken: adminToken, petugas: 'Petugas JK' });
+  assert.strictEqual(saldoJK.saldo.totalDiambil, 500);
+  assert.strictEqual(saldoJK.saldo.sisaWajibSetor, 500);
+
+  // Setor lebih dari sisa tetap sah; sisa jadi 0 dan kelebihan tampil terpisah.
+  const lebih = context.simpanSetoran({ authToken: petugasToken, tanggal: '2026-12-23', nominal: 15000 });
+  assert.strictEqual(lebih.status, 'success');
+  assert.strictEqual(lebih.saldo.sisaWajibSetor, 0);
+  assert.strictEqual(lebih.saldo.kelebihanSetor, 5000);
+  const auditJson = JSON.stringify(context.__ss.sheets.AuditLog.rows);
+  assert.ok(auditJson.includes('sisaWajibSetorSebelum'));
+});
+
 console.log('\n' + passed + ' tes lulus');
