@@ -275,4 +275,85 @@ check('token gugur setelah PIN Admin diganti', () => {
   assert.strictEqual(context.verifyLogin({ role: 'admin', pin: 'pin-admin-baru' }).status, 'success');
 });
 
+check('pengumuman: CRUD Admin, petugas hanya lihat aktif', () => {
+  context.__ss = makeSpreadsheet(); resetRateLimit();
+  const adminToken = loginAdmin();
+  const petugasToken = loginPetugas();
+  assert.strictEqual(context.simpanPengumuman({ authToken: petugasToken, tanggal: '2026-12-24', judul: 'X', isi: 'Y' }).code, 'AUTH_FORBIDDEN');
+  assert.strictEqual(context.simpanPengumuman({ authToken: adminToken, tanggal: '2026-12-24', judul: 'Kerja Bakti', isi: 'Minggu pagi' }).status, 'success');
+  assert.strictEqual(context.simpanPengumuman({ authToken: adminToken, tanggal: '2026-12-24', judul: 'x'.repeat(121), isi: 'Y' }).status, 'error');
+  let list = context.getPengumumanList({ authToken: petugasToken, includeArchived: true });
+  assert.strictEqual(list.rows.length, 1);
+  const rowIndex = list.rows[0].rowIndex;
+  assert.strictEqual(context.ubahStatusPengumuman({ authToken: petugasToken, rowIndex, status: 'Arsip' }).code, 'AUTH_FORBIDDEN');
+  assert.strictEqual(context.ubahStatusPengumuman({ authToken: adminToken, rowIndex, status: 'Arsip' }).status, 'success');
+  assert.strictEqual(context.getPengumumanList({ authToken: petugasToken, includeArchived: true }).rows.length, 0);
+  assert.strictEqual(context.getPengumumanList({ authToken: adminToken, includeArchived: true }).rows.length, 1);
+  assert.strictEqual(context.hapusPengumuman({ authToken: adminToken, rowIndex }).status, 'success');
+  assert.strictEqual(context.getPengumumanList({ authToken: adminToken, includeArchived: true }).rows.length, 0);
+});
+
+check('setoran: identitas petugas dipaksa, list petugas hanya miliknya, konfirmasi idempotent', () => {
+  context.__ss = makeSpreadsheet(); resetRateLimit();
+  const adminToken = loginAdmin();
+  const petugasToken = loginPetugas();
+  const foto = 'data:image/jpeg;base64,' + Buffer.from('foto').toString('base64');
+  assert.strictEqual(context.simpanSetoran({ authToken: petugasToken, tanggal: '2026-12-23', petugas: 'Petugas Lain', nominal: 25000, catatan: 'tunai', fotoData: foto }).status, 'success');
+  assert.strictEqual(context.__ss.sheets.Setoran.rows[1][2], 'Petugas NO');
+  assert.strictEqual(context.simpanSetoran({ authToken: adminToken, tanggal: '2026-12-23', petugas: 'Petugas NO', nominal: 10000 }).status, 'success');
+  assert.strictEqual(context.simpanSetoran({ authToken: adminToken, tanggal: '2026-12-23', petugas: 'Tidak Ada', nominal: 10000 }).status, 'error');
+  const mine = context.getSetoranList({ authToken: petugasToken, petugas: 'Petugas Lain' });
+  assert.strictEqual(mine.rows.length, 2);
+  assert.ok(mine.rows.every(r => r.petugas === 'Petugas NO'));
+  const rowIndex = mine.rows[0].rowIndex;
+  assert.strictEqual(context.konfirmasiSetoran({ authToken: petugasToken, rowIndex }).code, 'AUTH_FORBIDDEN');
+  assert.strictEqual(context.konfirmasiSetoran({ authToken: adminToken, rowIndex }).status, 'success');
+  const again = context.konfirmasiSetoran({ authToken: adminToken, rowIndex });
+  assert.strictEqual(again.status, 'success');
+  assert.strictEqual(again.alreadyConfirmed, true);
+  const auditJson = JSON.stringify(context.__ss.sheets.AuditLog.rows);
+  assert.ok(!auditJson.includes('data:image'));
+});
+
+check('setoran: foto invalid dan terlalu besar ditolak', () => {
+  context.__ss = makeSpreadsheet(); resetRateLimit();
+  const petugasToken = loginPetugas();
+  assert.strictEqual(context.simpanSetoran({ authToken: petugasToken, tanggal: '2026-12-23', nominal: 5000, fotoData: 'data:text/html;base64,PHNjcmlwdD4=' }).status, 'error');
+  const big = 'data:image/jpeg;base64,' + 'A'.repeat(46000);
+  assert.strictEqual(context.simpanSetoran({ authToken: petugasToken, tanggal: '2026-12-23', nominal: 5000, fotoData: big }).status, 'error');
+});
+
+check('getAuditLog Admin saja dan filter pelaku/tanggal bekerja', () => {
+  context.__ss = makeSpreadsheet(); resetRateLimit();
+  const adminToken = loginAdmin();
+  const petugasToken = loginPetugas();
+  assert.strictEqual(context.getAuditLog({ authToken: petugasToken }).code, 'AUTH_FORBIDDEN');
+  const all = context.getAuditLog({ authToken: adminToken });
+  assert.strictEqual(all.status, 'success');
+  assert.ok(all.rows.length >= 2);
+  assert.ok(all.rows[0].aksi && all.rows[0].pelaku !== undefined && all.rows[0].waktu);
+  const onlyAdmin = context.getAuditLog({ authToken: adminToken, pelaku: 'Admin' });
+  assert.ok(onlyAdmin.rows.every(r => r.pelaku === 'Admin'));
+  const none = context.getAuditLog({ authToken: adminToken, tanggal: '2000-01-01' });
+  assert.strictEqual(none.rows.length, 0);
+});
+
+check('reset mengarsipkan setoran dan pulihkan mengembalikannya; pengumuman/audit tidak direset', () => {
+  context.__ss = makeSpreadsheet(); resetRateLimit();
+  const adminToken = loginAdmin();
+  context.simpanSetoran({ authToken: adminToken, tanggal: '2026-12-23', petugas: 'Petugas NO', nominal: 15000 });
+  context.simpanPengumuman({ authToken: adminToken, tanggal: '2026-12-24', judul: 'Info', isi: 'Tetap ada' });
+  const auditBefore = context.__ss.sheets.AuditLog.rows.length;
+  const reset = context.resetSemuaData({ authToken: adminToken, confirmText: 'RESET' });
+  assert.strictEqual(reset.status, 'success');
+  assert.strictEqual(context.__ss.sheets.Setoran.rows.length, 1);
+  assert.strictEqual(context.__ss.sheets.Pengumuman.rows.length, 2);
+  assert.ok(context.__ss.sheets.AuditLog.rows.length > auditBefore);
+  const restore = context.pulihkanResetData({ authToken: adminToken });
+  assert.strictEqual(restore.status, 'success');
+  assert.strictEqual(context.__ss.sheets.Setoran.rows.length, 2);
+  assert.strictEqual(context.__ss.sheets.Setoran.rows[1][2], 'Petugas NO');
+});
+
+
 console.log('\n' + passed + ' tes lulus');
