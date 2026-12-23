@@ -4,6 +4,7 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const crypto = require('crypto');
 
 class FakeRange {
   constructor(sheet, row, col, numRows, numCols) {
@@ -54,11 +55,29 @@ class FakeSpreadsheet {
 }
 
 let uuidCounter = 0;
+const scriptProps = {};
+const scriptCache = {};
 const context = {
   console,
   SpreadsheetApp: { getActiveSpreadsheet: () => context.__ss },
   LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+  PropertiesService: { getScriptProperties: () => ({
+    getProperty: (k) => scriptProps[k] || null,
+    setProperty: (k, v) => { scriptProps[k] = v; }
+  }) },
+  CacheService: { getScriptCache: () => ({
+    get: (k) => scriptCache[k] || null,
+    put: (k, v) => { scriptCache[k] = v; },
+    remove: (k) => { delete scriptCache[k]; }
+  }) },
   Utilities: {
+    DigestAlgorithm: { SHA_256: 'SHA_256' },
+    Charset: { UTF_8: 'UTF_8' },
+    computeDigest: (algo, text) => Array.from(crypto.createHash('sha256').update(text).digest()).map(b => b > 127 ? b - 256 : b),
+    computeHmacSha256Signature: (value, key) => Array.from(crypto.createHmac('sha256', key).update(value).digest()).map(b => b > 127 ? b - 256 : b),
+    base64EncodeWebSafe: (input) => Buffer.from(Array.isArray(input) ? input.map(b => b & 0xff) : input).toString('base64url'),
+    base64DecodeWebSafe: (input) => Array.from(Buffer.from(input, 'base64url')),
+    newBlob: (bytes) => ({ getDataAsString: () => Buffer.from(bytes).toString('utf8') }),
     getUuid: () => 'uuid-' + (++uuidCounter),
     formatDate(date, tz, format) {
       const jakarta = new Date(date.getTime() + 7 * 60 * 60 * 1000);
@@ -99,6 +118,19 @@ function makeSpreadsheet() {
   });
 }
 
+function loginAdmin() {
+  const res = context.verifyLogin({ role: 'admin', pin: 'rahasia-admin', remember: true });
+  assert.strictEqual(res.status, 'success');
+  assert.ok(res.authToken);
+  return res.authToken;
+}
+function loginPetugas() {
+  const res = context.verifyLogin({ role: 'petugas', pin: 'pin-no', remember: true });
+  assert.strictEqual(res.status, 'success');
+  return res.authToken;
+}
+function resetRateLimit() { Object.keys(scriptCache).forEach(k => delete scriptCache[k]); }
+
 let passed = 0;
 function check(name, fn) { fn(); passed++; console.log('ok -', name); }
 
@@ -111,71 +143,136 @@ check('jam batas dari Date 1899 dinormalisasi menjadi 21:00', () => {
   assert.strictEqual('qrisConfig' in settings, false);
 });
 
-check('getAdminSettings wajib PIN benar dan tidak mengirim PIN', () => {
-  context.__ss = makeSpreadsheet();
+check('getAdminSettings wajib token Admin dan tidak mengirim PIN', () => {
+  context.__ss = makeSpreadsheet(); resetRateLimit();
   assert.strictEqual(context.getAdminSettings({}).status, 'error');
-  assert.strictEqual(context.getAdminSettings({ adminPin: 'salah' }).status, 'error');
-  const ok = context.getAdminSettings({ adminPin: 'rahasia-admin' });
+  assert.strictEqual(context.getAdminSettings({ authToken: loginPetugas() }).code, 'AUTH_FORBIDDEN');
+  const ok = context.getAdminSettings({ authToken: loginAdmin() });
   assert.strictEqual(ok.status, 'success');
   assert.strictEqual(ok.settings.adminPin, '');
   assert.strictEqual(ok.settings.petugasList[0].pin, '');
 });
 
-check('saveAdminSettings: PIN kosong mempertahankan PIN petugas lama', () => {
-  context.__ss = makeSpreadsheet();
-  assert.strictEqual(context.saveAdminSettings({ currentAdminPin: 'salah' }).status, 'error');
+check('saveAdminSettings: PIN kosong mempertahankan PIN petugas lama (ter-hash)', () => {
+  context.__ss = makeSpreadsheet(); resetRateLimit();
+  const token = loginAdmin();
+  assert.strictEqual(context.saveAdminSettings({}).status, 'error');
   const ok = context.saveAdminSettings({
-    currentAdminPin: 'rahasia-admin',
+    authToken: token,
     adminPin: '',
     petugasList: [{ nama: 'Petugas NO', pin: '', jadwalHari: 'Senin', blokTugas: 'N' }],
     jamBatasInput: '20:30'
   });
   assert.strictEqual(ok.status, 'success');
   const settings = context.getPengaturanData(context.__ss);
-  assert.strictEqual(settings.petugasList[0].pin, 'pin-no');
-  assert.strictEqual(settings.adminPin, 'rahasia-admin');
+  assert.ok(context.isPinHashed(settings.petugasList[0].pin));
+  assert.ok(context.verifyPin(settings.petugasList[0].pin, 'pin-no'));
+  assert.ok(context.isPinHashed(settings.adminPin));
+  assert.ok(context.verifyPin(settings.adminPin, 'rahasia-admin'));
   assert.strictEqual(settings.jamBatasInput, '20:30');
   const baru = context.saveAdminSettings({
-    currentAdminPin: 'rahasia-admin',
+    authToken: token,
     petugasList: [{ nama: 'Petugas Baru', pin: '', jadwalHari: '', blokTugas: '' }]
   });
   assert.strictEqual(baru.status, 'error');
 });
 
-check('reset wajib Admin + ketik RESET, lalu dapat dipulihkan', () => {
-  context.__ss = makeSpreadsheet();
-  assert.strictEqual(context.resetSemuaData({ adminPin: 'rahasia-admin' }).status, 'error');
+check('reset wajib token Admin + ketik RESET, lalu dapat dipulihkan', () => {
+  context.__ss = makeSpreadsheet(); resetRateLimit();
+  const token = loginAdmin();
+  assert.strictEqual(context.resetSemuaData({ authToken: token }).status, 'error');
   assert.strictEqual(context.resetSemuaData({ confirmText: 'RESET' }).status, 'error');
-  const reset = context.resetSemuaData({ adminPin: 'rahasia-admin', confirmText: 'RESET' });
+  assert.strictEqual(context.resetSemuaData({ authToken: loginPetugas(), confirmText: 'RESET' }).code, 'AUTH_FORBIDDEN');
+  const reset = context.resetSemuaData({ authToken: token, confirmText: 'RESET' });
   assert.strictEqual(reset.status, 'success');
   assert.strictEqual(reset.archivedRows, 3);
   assert.strictEqual(context.__ss.sheets.Transaksi.rows.length, 1);
   assert.strictEqual(context.__ss.sheets.Tagihan.rows.length, 1);
-  const restore = context.pulihkanResetData({ adminPin: 'rahasia-admin' });
+  const restore = context.pulihkanResetData({ authToken: token });
   assert.strictEqual(restore.status, 'success');
   assert.strictEqual(restore.restoredRows, 3);
   assert.strictEqual(context.__ss.sheets.Transaksi.rows.length, 3);
   assert.strictEqual(Object.prototype.toString.call(context.__ss.sheets.Transaksi.rows[1][0]), '[object Date]');
-  assert.strictEqual(context.pulihkanResetData({ adminPin: 'rahasia-admin' }).status, 'error');
+  assert.strictEqual(context.pulihkanResetData({ authToken: token }).status, 'error');
 });
 
 check('arsip lewat 90 hari tidak dapat dipulihkan dan dibersihkan', () => {
-  context.__ss = makeSpreadsheet();
-  context.resetSemuaData({ adminPin: 'rahasia-admin', confirmText: 'RESET' });
+  context.__ss = makeSpreadsheet(); resetRateLimit();
+  const token = loginAdmin();
+  context.resetSemuaData({ authToken: token, confirmText: 'RESET' });
   const arsip = context.__ss.sheets.ArsipHapus;
   arsip.rows.forEach((r, i) => { if (i > 0) r[2] = new Date(Date.now() - 1000); });
-  const restore = context.pulihkanResetData({ adminPin: 'rahasia-admin' });
+  const restore = context.pulihkanResetData({ authToken: token });
   assert.strictEqual(restore.status, 'error');
   assert.strictEqual(arsip.rows.length, 1);
 });
 
-check('hapus pengeluaran wajib Admin dan terarsip', () => {
-  context.__ss = makeSpreadsheet();
+check('hapus pengeluaran wajib token Admin dan terarsip', () => {
+  context.__ss = makeSpreadsheet(); resetRateLimit();
   assert.strictEqual(context.hapusPengeluaran({ rowIndex: 3 }).status, 'error');
-  const ok = context.hapusPengeluaran({ rowIndex: 3, adminPin: 'rahasia-admin' });
+  assert.strictEqual(context.hapusPengeluaran({ rowIndex: 3, authToken: loginPetugas() }).code, 'AUTH_FORBIDDEN');
+  const ok = context.hapusPengeluaran({ rowIndex: 3, authToken: loginAdmin() });
   assert.strictEqual(ok.status, 'success');
   assert.strictEqual(context.__ss.sheets.Transaksi.rows.length, 2);
   assert.strictEqual(context.__ss.sheets.ArsipHapus.rows.length, 2);
+});
+
+check('endpoint data wajib token; petugas tidak bisa endpoint Admin', () => {
+  context.__ss = makeSpreadsheet(); resetRateLimit();
+  assert.strictEqual(context.getDashboardData('').code, 'AUTH_REQUIRED');
+  assert.strictEqual(context.getLaporanData('token-palsu').code, 'AUTH_REQUIRED');
+  const petugasToken = loginPetugas();
+  assert.strictEqual(typeof context.getDashboardData('Petugas NO', petugasToken).totalSaldo, 'number');
+  assert.strictEqual(context.lunasiTagihan({ authToken: petugasToken, blok: 'N', noRumah: '2', jumlahBayar: 500 }).code, 'AUTH_FORBIDDEN');
+  assert.strictEqual(context.simpanPengeluaran({ authToken: petugasToken, tanggal: '2026-12-23', keterangan: 'X', nominal: 1000 }).code, 'AUTH_FORBIDDEN');
+  assert.strictEqual(context.updateTransaksi({ authToken: petugasToken, rowIndex: 2, status: 'Kosong', nominal: 0 }).code, 'AUTH_FORBIDDEN');
+});
+
+check('simpan petugas tercatat atas nama sendiri; Admin boleh atas nama petugas', () => {
+  context.__ss = makeSpreadsheet(); resetRateLimit();
+  const petugasToken = loginPetugas();
+  const batch = [{ tipe: 'Harian', petugas: 'Petugas Lain', blok: 'N', noRumah: '3', tanggal: '2026-12-23', nominal: 500, status: 'Bayar', jenisIuran: 'Jimpitan' }];
+  batch.authToken = petugasToken;
+  assert.strictEqual(context.simpanJimpitan(batch).status, 'success');
+  const rows = context.__ss.sheets.Transaksi.rows;
+  assert.strictEqual(rows[rows.length - 1][1], 'Petugas NO');
+  const bulananPetugas = [{ tipe: 'Bulanan', petugas: 'Petugas NO', blok: 'N', noRumah: '3', tanggal: '2026-12', nominal: 15000, status: 'Bayar', jenisIuran: 'Jimpitan' }];
+  bulananPetugas.authToken = petugasToken;
+  assert.strictEqual(context.simpanJimpitan(bulananPetugas).code, 'AUTH_FORBIDDEN');
+  const adminToken = loginAdmin();
+  const atasNama = [{ tipe: 'Harian', petugas: 'Petugas NO', blok: 'O', noRumah: '1', tanggal: '2026-12-23', nominal: 500, status: 'Bayar', jenisIuran: 'Jimpitan' }];
+  atasNama.authToken = adminToken;
+  assert.strictEqual(context.simpanJimpitan(atasNama).status, 'success');
+  assert.strictEqual(rows[rows.length - 1][1], 'Petugas NO');
+});
+
+check('login gagal berulang dikunci sementara', () => {
+  context.__ss = makeSpreadsheet(); resetRateLimit();
+  for (let i = 0; i < 8; i++) context.verifyLogin({ role: 'admin', pin: 'salah' });
+  const locked = context.verifyLogin({ role: 'admin', pin: 'rahasia-admin' });
+  assert.strictEqual(locked.code, 'LOGIN_LOCKED');
+  resetRateLimit();
+  assert.strictEqual(context.verifyLogin({ role: 'admin', pin: 'rahasia-admin' }).status, 'success');
+});
+
+check('PIN plaintext termigrasi ke hash dan audit log tercatat tanpa PIN', () => {
+  context.__ss = makeSpreadsheet(); resetRateLimit();
+  loginAdmin();
+  const settings = context.getPengaturanData(context.__ss);
+  assert.ok(context.isPinHashed(settings.adminPin));
+  assert.ok(context.isPinHashed(settings.petugasList[0].pin));
+  const audit = context.__ss.sheets.AuditLog;
+  assert.ok(audit && audit.rows.length >= 2);
+  assert.ok(!JSON.stringify(audit.rows).includes('rahasia-admin'));
+  assert.ok(!JSON.stringify(audit.rows).includes('pin-no'));
+});
+
+check('token gugur setelah PIN Admin diganti', () => {
+  context.__ss = makeSpreadsheet(); resetRateLimit();
+  const token = loginAdmin();
+  assert.strictEqual(context.saveAdminSettings({ authToken: token, adminPin: 'pin-admin-baru' }).status, 'success');
+  assert.strictEqual(context.getAdminSettings({ authToken: token }).code, 'AUTH_REQUIRED');
+  assert.strictEqual(context.verifyLogin({ role: 'admin', pin: 'pin-admin-baru' }).status, 'success');
 });
 
 console.log('\n' + passed + ' tes lulus');

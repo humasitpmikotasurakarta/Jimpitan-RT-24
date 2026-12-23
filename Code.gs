@@ -3,19 +3,20 @@ function doGet(e) {
     const action = e.parameter.action;
     let result = { status: "error", message: "Action tidak dikenal" };
     if (action === "getDashboardData") {
-      result = getDashboardData(e.parameter.petugas || "");
+      result = getDashboardData(e.parameter.petugas || "", e.parameter.authToken || "");
     } else if (action === "getLaporanData") {
-      result = getLaporanData();
+      result = getLaporanData(e.parameter.authToken || "");
     } else if (action === "getRiwayatPetugas") {
       result = getRiwayatPetugas(
         e.parameter.petugas || "",
         e.parameter.tanggal || "",
         e.parameter.limit,
         e.parameter.offset,
-        e.parameter.paginated === "1"
+        e.parameter.paginated === "1",
+        e.parameter.authToken || ""
       );
     } else if (action === "getCekWargaData") {
-      result = getCekWargaData(e.parameter.blok || "", e.parameter.noRumah || "");
+      result = getCekWargaData(e.parameter.blok || "", e.parameter.noRumah || "", e.parameter.authToken || "");
     } else if (action === "getTransparansiKas") {
       result = getTransparansiKas();
     }
@@ -33,6 +34,7 @@ function doPost(e) {
   let result = { status: "error", message: "Request tidak valid" };
   try {
     const body = JSON.parse(e.postData.contents);
+    if (body.authToken && body.data && typeof body.data === "object") body.data.authToken = body.authToken;
     if (body.action === "verifyLogin") {
       result = verifyLogin(body.data);
     } else if (body.action === "simpanJimpitan") {
@@ -111,9 +113,143 @@ function normalizeJamBatas(value) {
   return ("0" + m[1]).slice(-2) + ":" + m[2];
 }
 
-function isAdminPinValid(settings, pin) {
-  const given = (pin === null || pin === undefined) ? "" : pin.toString().trim().toLowerCase();
-  return !!given && given === (settings.adminPin || "").toString().trim().toLowerCase();
+
+const SESSION_MAX_MS = 7 * 24 * 60 * 60 * 1000;
+const SESSION_SHORT_MS = 12 * 60 * 60 * 1000;
+const LOGIN_MAX_GAGAL = 8;
+const LOGIN_LOCK_MS = 15 * 60 * 1000;
+const AUDIT_LOG_SHEET = "AuditLog";
+
+function bytesToHex(bytes) {
+  return (bytes || []).map(function(b) { return ("0" + (b & 0xff).toString(16)).slice(-2); }).join("");
+}
+function sha256Hex(text) {
+  return bytesToHex(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, text, Utilities.Charset.UTF_8));
+}
+function isPinHashed(stored) { return /^sha256\$[^$]+\$[0-9a-f]{64}$/.test((stored || "").toString().trim()); }
+function hashPin(pin) {
+  const salt = Utilities.getUuid().replace(/-/g, "").substring(0, 16);
+  const clean = (pin || "").toString().trim().toLowerCase();
+  return "sha256$" + salt + "$" + sha256Hex(salt + ":" + clean);
+}
+function verifyPin(stored, given) {
+  const clean = (given === null || given === undefined) ? "" : given.toString().trim().toLowerCase();
+  if (!clean || !stored) return false;
+  const s = stored.toString().trim();
+  if (isPinHashed(s)) {
+    const parts = s.split("$");
+    return sha256Hex(parts[1] + ":" + clean) === parts[2];
+  }
+  return clean === s.toLowerCase();
+}
+function pinVersion(stored) { return sha256Hex((stored || "").toString()).substring(0, 16); }
+
+function getSessionSecret() {
+  const props = PropertiesService.getScriptProperties();
+  let secret = props.getProperty("SESSION_SECRET");
+  if (!secret) {
+    secret = Utilities.getUuid() + Utilities.getUuid();
+    props.setProperty("SESSION_SECRET", secret);
+  }
+  return secret;
+}
+function issueSessionToken(role, petugasName, storedPin, remember) {
+  const now = Date.now();
+  const expiresAt = now + (remember ? SESSION_MAX_MS : SESSION_SHORT_MS);
+  const payload = { role: role, petugas: petugasName || "", iat: now, exp: expiresAt, pv: pinVersion(storedPin) };
+  const payloadB64 = Utilities.base64EncodeWebSafe(JSON.stringify(payload));
+  const sig = Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(payloadB64, getSessionSecret()));
+  return { authToken: payloadB64 + "." + sig, expiresAt: expiresAt };
+}
+function parseSessionToken(token) {
+  const parts = (token || "").toString().split(".");
+  if (parts.length !== 2) return null;
+  const expected = Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(parts[0], getSessionSecret()));
+  if (expected !== parts[1]) return null;
+  try {
+    const payload = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(parts[0])).getDataAsString());
+    if (!payload || !payload.exp || Date.now() > payload.exp) return null;
+    return payload;
+  } catch (e) { return null; }
+}
+function authError(message, code) { return { status: "error", code: code || "AUTH_REQUIRED", message: message }; }
+function requireAuth(data, allowedRoles) {
+  const token = data && data.authToken ? data.authToken : "";
+  const payload = parseSessionToken(token);
+  if (!payload) return { error: authError("Sesi berakhir atau tidak valid. Silakan login ulang.") };
+  if (allowedRoles && allowedRoles.indexOf(payload.role) === -1) {
+    return { error: authError("Akses ditolak untuk role Anda.", "AUTH_FORBIDDEN") };
+  }
+  // Token gugur bila PIN diganti atau petugas dihapus dari pengaturan.
+  const settings = getPengaturanData(SpreadsheetApp.getActiveSpreadsheet());
+  if (payload.role === "admin") {
+    if (payload.pv !== pinVersion(settings.adminPin)) return { error: authError("PIN Admin telah diganti. Silakan login ulang.") };
+  } else if (payload.role === "petugas") {
+    const found = (settings.petugasList || []).find(function(p) { return p.nama === payload.petugas; });
+    if (!found || payload.pv !== pinVersion(found.pin)) return { error: authError("PIN petugas telah diganti. Silakan login ulang.") };
+  } else {
+    return { error: authError("Sesi tidak valid. Silakan login ulang.") };
+  }
+  return { auth: payload };
+}
+
+function loginRateKey(role) { return "login_gagal_" + role; }
+function getLoginRate(role) {
+  try {
+    const raw = CacheService.getScriptCache().get(loginRateKey(role));
+    return raw ? JSON.parse(raw) : { count: 0, lockUntil: 0 };
+  } catch (e) { return { count: 0, lockUntil: 0 }; }
+}
+function recordLoginFailure(role) {
+  const rate = getLoginRate(role);
+  rate.count = (rate.count || 0) + 1;
+  if (rate.count >= LOGIN_MAX_GAGAL) rate.lockUntil = Date.now() + LOGIN_LOCK_MS;
+  try { CacheService.getScriptCache().put(loginRateKey(role), JSON.stringify(rate), 900); } catch (e) {}
+  return rate;
+}
+function clearLoginFailure(role) {
+  try { CacheService.getScriptCache().remove(loginRateKey(role)); } catch (e) {}
+}
+
+function sanitizeAuditDetail(detail) {
+  const out = {};
+  Object.keys(detail || {}).forEach(function(k) {
+    if (/pin|token|password/i.test(k)) return;
+    const v = detail[k];
+    out[k] = (v && typeof v === "object") ? JSON.stringify(v).substring(0, 500) : v;
+  });
+  return out;
+}
+function writeAuditLog(auth, action, detail) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let sheet = ss.getSheetByName(AUDIT_LOG_SHEET);
+    if (!sheet) {
+      sheet = ss.insertSheet(AUDIT_LOG_SHEET);
+      sheet.appendRow(["Timestamp", "Role", "Aktor", "Aksi", "Detail"]);
+    }
+    sheet.appendRow([
+      new Date(),
+      auth && auth.role ? auth.role : "-",
+      auth ? (auth.petugas || (auth.role === "admin" ? "Admin" : "-")) : "-",
+      action,
+      JSON.stringify(sanitizeAuditDetail(detail || {}))
+    ]);
+  } catch (e) {}
+}
+
+function migratePlaintextPins(ss, settings) {
+  try {
+    const sheet = getSheetSafe(ss, "Pengaturan");
+    if (!isPinHashed(settings.adminPin)) upsertPengaturanKey(sheet, "PIN_ADMIN", hashPin(settings.adminPin));
+    const list = settings.petugasList || [];
+    if (list.some(function(p) { return !isPinHashed(p.pin); })) {
+      const hashed = list.map(function(p) {
+        return { nama: p.nama, pin: isPinHashed(p.pin) ? p.pin : hashPin(p.pin), jadwalHari: p.jadwalHari || "", blokTugas: p.blokTugas || "" };
+      });
+      upsertPengaturanKey(sheet, "PETUGAS_LIST", JSON.stringify(hashed));
+    }
+  } catch (e) {}
 }
 
 function parseJsonSafe(raw, fallback) {
@@ -136,11 +272,11 @@ function getPengaturanData(ss) {
   }
 
   if (!map.PIN_ADMIN) {
-    map.PIN_ADMIN = DEFAULT_ADMIN_PIN;
-    sheet.appendRow(["PIN_ADMIN", DEFAULT_ADMIN_PIN]);
+    map.PIN_ADMIN = hashPin(DEFAULT_ADMIN_PIN);
+    sheet.appendRow(["PIN_ADMIN", map.PIN_ADMIN]);
   }
   if (!map.PETUGAS_LIST) {
-    map.PETUGAS_LIST = JSON.stringify(DEFAULT_PETUGAS_LIST);
+    map.PETUGAS_LIST = JSON.stringify(DEFAULT_PETUGAS_LIST.map(function(p) { return { nama: p.nama, pin: hashPin(p.pin), jadwalHari: p.jadwalHari, blokTugas: p.blokTugas }; }));
     sheet.appendRow(["PETUGAS_LIST", map.PETUGAS_LIST]);
   }
   if (!map.HOUSE_CONFIG) {
@@ -184,30 +320,48 @@ function verifyLogin(data) {
   const settings = getPengaturanData(ss);
   const role = (data && data.role) ? data.role.toString().trim() : "petugas";
   const pin = (data && data.pin) ? data.pin.toString().trim().toLowerCase() : "";
+  const remember = !!(data && data.remember);
+
+  const rate = getLoginRate(role);
+  if (rate.lockUntil && Date.now() < rate.lockUntil) {
+    const menit = Math.max(1, Math.ceil((rate.lockUntil - Date.now()) / 60000));
+    return { status: "error", code: "LOGIN_LOCKED", message: "Terlalu banyak PIN salah. Coba lagi dalam " + menit + " menit." };
+  }
 
   if (role === "admin") {
-    if (pin !== settings.adminPin.toLowerCase()) {
+    if (!verifyPin(settings.adminPin, pin)) {
+      recordLoginFailure(role);
+      writeAuditLog({ role: "admin", petugas: "" }, "login_gagal", {});
       return { status: "error", message: "PIN salah untuk Admin!" };
     }
+    clearLoginFailure(role);
+    migratePlaintextPins(ss, settings);
+    const fresh = getPengaturanData(ss);
+    const session = issueSessionToken("admin", "", fresh.adminPin, remember);
+    writeAuditLog({ role: "admin", petugas: "" }, "login", { remember: remember });
     return {
-      status: "success",
-      role: "admin",
-      petugasName: "",
-      appConfig: getPublicConfig(settings)
+      status: "success", role: "admin", petugasName: "",
+      authToken: session.authToken, expiresAt: session.expiresAt,
+      appConfig: getPublicConfig(fresh)
     };
   }
 
-  const matched = (settings.petugasList || []).find(function(p) {
-    return (p.pin || "").toString().trim().toLowerCase() === pin;
-  });
+  const matched = (settings.petugasList || []).find(function(p) { return verifyPin(p.pin, pin); });
   if (!matched) {
+    recordLoginFailure(role);
+    writeAuditLog({ role: "petugas", petugas: "" }, "login_gagal", {});
     return { status: "error", message: "PIN Petugas tidak valid!" };
   }
+  clearLoginFailure(role);
+  migratePlaintextPins(ss, settings);
+  const fresh = getPengaturanData(ss);
+  const freshMatched = (fresh.petugasList || []).find(function(p) { return p.nama === matched.nama; }) || matched;
+  const session = issueSessionToken("petugas", matched.nama, freshMatched.pin, remember);
+  writeAuditLog({ role: "petugas", petugas: matched.nama }, "login", { remember: remember });
   return {
-    status: "success",
-    role: "petugas",
-    petugasName: matched.nama,
-    appConfig: getPublicConfig(settings)
+    status: "success", role: "petugas", petugasName: matched.nama,
+    authToken: session.authToken, expiresAt: session.expiresAt,
+    appConfig: getPublicConfig(fresh)
   };
 }
 
@@ -235,6 +389,10 @@ function syncTagihanForHarianChange(sheetTagihan, blok, noRumah, tglStr, oldStat
 }
 
 function simpanJimpitan(data) {
+  const authData = Array.isArray(data) ? { authToken: data.authToken || (data[0] && data[0].authToken) } : data;
+  const authCheck = requireAuth(authData, ["admin", "petugas"]);
+  if (authCheck.error) return authCheck.error;
+  const auth = authCheck.auth;
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheetTrx = getSheetSafe(ss, "Transaksi");
   const sheetTagihan = getSheetSafe(ss, "Tagihan");
@@ -252,15 +410,22 @@ function simpanJimpitan(data) {
       const ji = (item.jenisIuran || "Jimpitan").toString().trim();
       return (t === "Bulanan" || t === "IuranLain" || ji !== "Jimpitan");
     });
-    if (hasAdminOnlyItem) {
-      const authorizedAdmin = itemsToCheck.every(function(item) {
-        const pinInput = (item && item.adminPin !== undefined && item.adminPin !== null) ? item.adminPin.toString().trim().toLowerCase() : "";
-        const roleOk = item && (item.role === "admin" || item.petugas === "Admin");
-        return roleOk && pinInput && pinInput === settings.adminPin.toLowerCase();
-      });
-      if (!authorizedAdmin) {
-        return { status: "error", message: "Akses ditolak: Jimpitan Bulanan dan Iuran Lain hanya dapat diisi oleh Admin." };
+    if (hasAdminOnlyItem && auth.role !== "admin") {
+      return { status: "error", code: "AUTH_FORBIDDEN", message: "Akses ditolak: Jimpitan Bulanan dan Iuran Lain hanya dapat diisi oleh Admin." };
+    }
+    // Identitas penginput ditentukan token sesi, bukan kiriman frontend.
+    // Petugas selalu tercatat atas namanya sendiri; Admin boleh atas nama petugas.
+    const namaPetugasValid = (settings.petugasList || []).map(function(p) { return p.nama; });
+    for (let i = 0; i < itemsToCheck.length; i++) {
+      const item = itemsToCheck[i];
+      if (!item) continue;
+      if (auth.role === "petugas") {
+        item.petugas = auth.petugas;
+      } else if (!item.petugas || (item.petugas !== "Admin" && namaPetugasValid.indexOf(item.petugas) === -1)) {
+        return { status: "error", message: "Pilih petugas yang valid terlebih dahulu." };
       }
+      delete item.adminPin;
+      delete item.authToken;
     }
 
     if (Array.isArray(data)) {
@@ -356,6 +521,11 @@ function simpanJimpitan(data) {
         }
       });
 
+      writeAuditLog(auth, "simpan_jimpitan", {
+        jumlah: data.length, baru: insertedCount, diperbarui: updatedCount,
+        atasNama: itemsToCheck[0] ? itemsToCheck[0].petugas : "",
+        tanggal: itemsToCheck[0] ? itemsToCheck[0].tanggal : ""
+      });
       return {
         status: "success",
         message: updatedCount > 0
@@ -392,6 +562,7 @@ function simpanJimpitan(data) {
           }
         }
       }
+      writeAuditLog(auth, "simpan_jimpitan", { jumlah: 1, atasNama: data.petugas, tipe: data.tipe, blok: cleanBlok, noRumah: cleanNo });
       return { status: "success", message: "Data berhasil disimpan!" };
     }
   } catch (error) {
@@ -400,6 +571,9 @@ function simpanJimpitan(data) {
 }
 
 function batalkanSimpanTerakhir(data) {
+  const authCheck = requireAuth(data, ["admin", "petugas"]);
+  if (authCheck.error) return authCheck.error;
+  const auth = authCheck.auth;
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheetTrx = getSheetSafe(ss, "Transaksi");
   const sheetTagihan = getSheetSafe(ss, "Tagihan");
@@ -419,6 +593,8 @@ function batalkanSimpanTerakhir(data) {
   updatedRows.forEach(function(u) {
     const rIdx = Number(u.rowIndex);
     if (!rIdx || rIdx < 2 || rIdx > sheetTrx.getLastRow() || !Array.isArray(u.oldRow)) return;
+    const currentVals = sheetTrx.getRange(rIdx, 1, 1, 10).getValues()[0];
+    if (auth.role === "petugas" && (currentVals[1] || "").toString().trim() !== auth.petugas) return;
     const oldVals = u.oldRow.slice(0, 10);
     while (oldVals.length < 10) oldVals.push("");
     sheetTrx.getRange(rIdx, 1, 1, 10).setValues([oldVals]);
@@ -438,6 +614,7 @@ function batalkanSimpanTerakhir(data) {
     const rIdx = Number(ins.rowIndex);
     if (!rIdx || rIdx < 2 || rIdx > sheetTrx.getLastRow()) return;
     const rowVals = sheetTrx.getRange(rIdx, 1, 1, 8).getValues()[0];
+    if (auth.role === "petugas" && (rowVals[1] || "").toString().trim() !== auth.petugas) return;
     const rBlok = (rowVals[2] || "").toString().trim().toUpperCase();
     const rNo = normalizeNoRumah(rowVals[3], rBlok, houseConfig);
     if (rBlok === (ins.blok || "").toUpperCase() && rNo === (ins.noRumah || "")) {
@@ -449,6 +626,7 @@ function batalkanSimpanTerakhir(data) {
     }
   });
 
+  writeAuditLog(auth, "batalkan_simpan", { jumlah: revertedCount });
   return {
     status: "success",
     message: "Berhasil membatalkan " + revertedCount + " entri dari penyimpanan terakhir."
@@ -456,17 +634,15 @@ function batalkanSimpanTerakhir(data) {
 }
 
 function lunasiTagihan(data) {
+  const authCheck = requireAuth(data, ["admin"]);
+  if (authCheck.error) return authCheck.error;
+  const auth = authCheck.auth;
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheetTagihan = getSheetSafe(ss, "Tagihan");
   const sheetTrx = getSheetSafe(ss, "Transaksi");
   const settings = getPengaturanData(ss);
   const houseConfig = settings.houseConfig || DEFAULT_HOUSE_CONFIG;
 
-  const pinInput = (data && data.adminPin !== undefined && data.adminPin !== null) ? data.adminPin.toString().trim().toLowerCase() : "";
-  const roleOk = data && (data.role === "admin" || data.petugas === "Admin");
-  if (!roleOk || !pinInput || pinInput !== settings.adminPin.toLowerCase()) {
-    return { status: "error", message: "Akses ditolak: Penagihan dan pelunasan tunggakan hanya dapat dilakukan oleh Admin." };
-  }
 
   const blok = (data && data.blok ? data.blok : "").toString().trim().toUpperCase();
   const noRumah = normalizeNoRumah(data && data.noRumah !== undefined ? data.noRumah : "", blok, houseConfig);
@@ -502,6 +678,7 @@ function lunasiTagihan(data) {
   const now = new Date();
   const todayStr = Utilities.formatDate(now, "GMT+7", "yyyy-MM-dd");
   sheetTrx.appendRow([now, petugas, blok, formatNoRumahForSheet(noRumah), todayStr, paidNominal, "Pelunasan", "Lunas"]);
+  writeAuditLog(auth, "lunasi_tagihan", { blok: blok, noRumah: noRumah, nominal: paidNominal });
 
   return {
     status: "success",
@@ -511,19 +688,23 @@ function lunasiTagihan(data) {
 }
 
 function simpanPengeluaran(data) {
+  const authCheck = requireAuth(data, ["admin"]);
+  if (authCheck.error) return authCheck.error;
+  const auth = authCheck.auth;
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheetTrx = getSheetSafe(ss, "Transaksi");
   const tanggal = (data && data.tanggal ? data.tanggal : "").toString().trim();
   const kategori = (data && data.kategori ? data.kategori : "Operasional").toString().trim();
   const keterangan = (data && data.keterangan ? data.keterangan : "-").toString().trim();
   const nominal = parseInt(data && data.nominal, 10) || 0;
-  const petugas = (data && data.petugas ? data.petugas : "Admin").toString().trim();
+  const petugas = "Admin";
 
   if (!tanggal || nominal <= 0 || !keterangan) {
     return { status: "error", message: "Lengkapi tanggal, keterangan, dan nominal pengeluaran." };
   }
 
   sheetTrx.appendRow([new Date(), petugas, kategori, keterangan, tanggal, nominal, "Pengeluaran", "Keluar"]);
+  writeAuditLog(auth, "simpan_pengeluaran", { tanggal: tanggal, kategori: kategori, keterangan: keterangan, nominal: nominal });
   return { status: "success", message: "Pengeluaran kas berhasil dicatat." };
 }
 
@@ -589,11 +770,10 @@ function arsipkanBaris(ss, jenis, entries) {
 }
 
 function hapusPengeluaran(data) {
+  const authCheck = requireAuth(data, ["admin"]);
+  if (authCheck.error) return authCheck.error;
+  const auth = authCheck.auth;
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const settings = getPengaturanData(ss);
-  if (!isAdminPinValid(settings, data && data.adminPin)) {
-    return { status: "error", message: "Hanya Admin yang dapat menghapus pengeluaran." };
-  }
   const sheetTrx = getSheetSafe(ss, "Transaksi");
   const rowIndex = Number(data && data.rowIndex);
   if (!rowIndex || rowIndex < 2 || rowIndex > sheetTrx.getLastRow()) {
@@ -607,15 +787,15 @@ function hapusPengeluaran(data) {
   bersihkanArsipKedaluwarsa(ss);
   arsipkanBaris(ss, "hapusPengeluaran", [{ sheetName: "Transaksi", rows: [row] }]);
   sheetTrx.deleteRow(rowIndex);
+  writeAuditLog(auth, "hapus_pengeluaran", { rowIndex: rowIndex, keterangan: row[3], nominal: row[5] });
   return { status: "success", message: "Pengeluaran dihapus dan diarsipkan selama 90 hari." };
 }
 
 function getAdminSettings(data) {
+  const authCheck = requireAuth(data, ["admin"]);
+  if (authCheck.error) return authCheck.error;
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const settings = getPengaturanData(ss);
-  if (!isAdminPinValid(settings, data && data.adminPin)) {
-    return { status: "error", message: "PIN Admin tidak valid." };
-  }
   const safeSettings = {
     adminPin: "",
     petugasList: (settings.petugasList || []).map(function(p) {
@@ -643,16 +823,17 @@ function upsertPengaturanKey(sheet, key, value) {
 }
 
 function saveAdminSettings(data) {
+  const authCheck = requireAuth(data, ["admin"]);
+  if (authCheck.error) return authCheck.error;
+  const auth = authCheck.auth;
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = getSheetSafe(ss, "Pengaturan");
   const current = getPengaturanData(ss);
-
-  if (!isAdminPinValid(current, data && data.currentAdminPin)) {
-    return { status: "error", message: "Otorisasi PIN Admin gagal." };
-  }
+  const changedKeys = [];
 
   if (data.adminPin && data.adminPin.toString().trim().length >= 3) {
-    upsertPengaturanKey(sheet, "PIN_ADMIN", data.adminPin.toString().trim());
+    upsertPengaturanKey(sheet, "PIN_ADMIN", hashPin(data.adminPin));
+    changedKeys.push("PIN_ADMIN");
   }
   if (Array.isArray(data.petugasList) && data.petugasList.length > 0) {
     const existingByNama = {};
@@ -660,7 +841,6 @@ function saveAdminSettings(data) {
       existingByNama[(p.nama || "").toString().trim().toLowerCase()] = p;
     });
     const mergedPetugas = [];
-    const seenPins = {};
     for (let i = 0; i < data.petugasList.length; i++) {
       const p = data.petugasList[i] || {};
       const nama = (p.nama || "").toString().trim();
@@ -673,14 +853,13 @@ function saveAdminSettings(data) {
       if (!pin) {
         return { status: "error", message: "PIN wajib diisi untuk petugas baru: " + nama };
       }
-      const pinKey = pin.toLowerCase();
-      if (seenPins[pinKey]) {
+      const duplikat = mergedPetugas.some(function(m) { return verifyPin(m.pin, pin) || m.pin === pin; });
+      if (duplikat) {
         return { status: "error", message: "PIN petugas tidak boleh sama antarpetugas." };
       }
-      seenPins[pinKey] = true;
       mergedPetugas.push({
         nama: nama,
-        pin: pin,
+        pin: isPinHashed(pin) ? pin : hashPin(pin),
         jadwalHari: (p.jadwalHari || "").toString().trim(),
         blokTugas: (p.blokTugas || "").toString().trim()
       });
@@ -689,21 +868,27 @@ function saveAdminSettings(data) {
       return { status: "error", message: "Minimal harus ada 1 petugas." };
     }
     upsertPengaturanKey(sheet, "PETUGAS_LIST", JSON.stringify(mergedPetugas));
+    changedKeys.push("PETUGAS_LIST");
   }
   if (data.houseConfig && typeof data.houseConfig === "object") {
     upsertPengaturanKey(sheet, "HOUSE_CONFIG", JSON.stringify(data.houseConfig));
+    changedKeys.push("HOUSE_CONFIG");
   }
   if (data.houseMeta && typeof data.houseMeta === "object") {
     upsertPengaturanKey(sheet, "HOUSE_META", JSON.stringify(data.houseMeta));
+    changedKeys.push("HOUSE_META");
   }
   if (data.targetKas && typeof data.targetKas === "object") {
     upsertPengaturanKey(sheet, "TARGET_KAS", JSON.stringify(data.targetKas));
+    changedKeys.push("TARGET_KAS");
   }
   if (data.jamBatasInput) {
     upsertPengaturanKey(sheet, "JAM_BATAS", normalizeJamBatas(data.jamBatasInput));
+    changedKeys.push("JAM_BATAS");
   }
 
   const updated = getPengaturanData(ss);
+  writeAuditLog(auth, "simpan_pengaturan", { diubah: changedKeys });
   return {
     status: "success",
     message: "Pengaturan berhasil disimpan.",
@@ -1114,7 +1299,9 @@ function buildMonthlyTrendAndBreakdown(dataTrx) {
   return { monthlyTrend: monthlyTrend, iuranBreakdown: iuranBreakdown };
 }
 
-function getDashboardData(namaPetugas) {
+function getDashboardData(namaPetugas, authToken) {
+  const authCheck = requireAuth({ authToken: authToken }, ["admin", "petugas"]);
+  if (authCheck.error) return authCheck.error;
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheetTrx = getSheetSafe(ss, "Transaksi");
   const sheetLunas = getSheetSafe(ss, "BulananLunas");
@@ -1270,7 +1457,9 @@ function getTransparansiKas() {
   };
 }
 
-function getLaporanData() {
+function getLaporanData(authToken) {
+  const authCheck = requireAuth({ authToken: authToken }, ["admin", "petugas"]);
+  if (authCheck.error) return authCheck.error;
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheetTrx = getSheetSafe(ss, "Transaksi");
   const sheetLunas = getSheetSafe(ss, "BulananLunas");
@@ -1406,7 +1595,9 @@ function getLaporanData() {
   };
 }
 
-function getCekWargaData(blokInput, noInput) {
+function getCekWargaData(blokInput, noInput, authToken) {
+  const authCheck = requireAuth({ authToken: authToken }, ["admin", "petugas"]);
+  if (authCheck.error) return authCheck.error;
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheetTrx = getSheetSafe(ss, "Transaksi");
   const sheetLunas = getSheetSafe(ss, "BulananLunas");
@@ -1478,11 +1669,10 @@ function getCekWargaData(blokInput, noInput) {
 }
 
 function resetSemuaData(data) {
+  const authCheck = requireAuth(data, ["admin"]);
+  if (authCheck.error) return authCheck.error;
+  const auth = authCheck.auth;
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const settings = getPengaturanData(ss);
-  if (!isAdminPinValid(settings, data && data.adminPin)) {
-    return { status: "error", message: "Hanya Admin yang dapat mereset data." };
-  }
   if (!data || data.confirmText !== "RESET") {
     return { status: "error", message: "Konfirmasi reset tidak valid. Ketik RESET untuk melanjutkan." };
   }
@@ -1509,6 +1699,7 @@ function resetSemuaData(data) {
         sheet.deleteRows(2, sheet.getLastRow() - 1);
       }
     });
+    writeAuditLog(auth, "reset_data", { resetId: archived.resetId, barisDiarsipkan: archived.count });
     const batas = Utilities.formatDate(archived.expiresAt, "Asia/Jakarta", "dd-MM-yyyy");
     return {
       status: "success",
@@ -1522,11 +1713,10 @@ function resetSemuaData(data) {
 }
 
 function pulihkanResetData(data) {
+  const authCheck = requireAuth(data, ["admin"]);
+  if (authCheck.error) return authCheck.error;
+  const auth = authCheck.auth;
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const settings = getPengaturanData(ss);
-  if (!isAdminPinValid(settings, data && data.adminPin)) {
-    return { status: "error", message: "Hanya Admin yang dapat memulihkan data." };
-  }
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
@@ -1560,6 +1750,7 @@ function pulihkanResetData(data) {
       sheet.getRange(idx + 2, 6).setValue(now);
       restored++;
     });
+    writeAuditLog(auth, "pulihkan_reset", { resetId: targetResetId, barisDipulihkan: restored });
     return {
       status: "success",
       message: restored + " baris data berhasil dipulihkan dari arsip reset terakhir.",
@@ -1571,7 +1762,9 @@ function pulihkanResetData(data) {
   }
 }
 
-function getRiwayatPetugas(namaPetugas, filterTanggal, limitParam, offsetParam, paginated) {
+function getRiwayatPetugas(namaPetugas, filterTanggal, limitParam, offsetParam, paginated, authToken) {
+  const authCheck = requireAuth({ authToken: authToken }, ["admin", "petugas"]);
+  if (authCheck.error) return authCheck.error;
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = getSheetSafe(ss, "Transaksi");
   const lastRow = sheet.getLastRow();
@@ -1630,6 +1823,9 @@ function getRiwayatPetugas(namaPetugas, filterTanggal, limitParam, offsetParam, 
 }
 
 function updateTransaksi(data) {
+  const authCheck = requireAuth(data, ["admin"]);
+  if (authCheck.error) return authCheck.error;
+  const auth = authCheck.auth;
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = getSheetSafe(ss, "Transaksi");
   const sheetTagihan = getSheetSafe(ss, "Tagihan");
@@ -1660,5 +1856,10 @@ function updateTransaksi(data) {
     const tglStr = normalizeTanggalStr(existingRow[4], existingRow[0]);
     syncTagihanForHarianChange(sheetTagihan, blok, rNo, tglStr, oldStatus, newStatus, houseConfig);
   }
+  writeAuditLog(auth, "update_transaksi", {
+    rowIndex: rowIndex, blok: blok, noRumah: rNo,
+    statusLama: oldStatus, statusBaru: newStatus,
+    nominalLama: existingRow[5], nominalBaru: Number(data.nominal) || 0
+  });
   return { status: "success", message: "Data berhasil diperbarui." };
 }
