@@ -57,6 +57,22 @@ function doPost(e) {
       result = pulihkanResetData(body.data);
     } else if (body.action === "updateTransaksi") {
       result = updateTransaksi(body.data);
+    } else if (body.action === "getPengumumanList") {
+      result = getPengumumanList(body.data);
+    } else if (body.action === "simpanPengumuman") {
+      result = simpanPengumuman(body.data);
+    } else if (body.action === "ubahStatusPengumuman") {
+      result = ubahStatusPengumuman(body.data);
+    } else if (body.action === "hapusPengumuman") {
+      result = hapusPengumuman(body.data);
+    } else if (body.action === "simpanSetoran") {
+      result = simpanSetoran(body.data);
+    } else if (body.action === "getSetoranList") {
+      result = getSetoranList(body.data);
+    } else if (body.action === "konfirmasiSetoran") {
+      result = konfirmasiSetoran(body.data);
+    } else if (body.action === "getAuditLog") {
+      result = getAuditLog(body.data);
     }
   } catch (err) {
     result = { status: "error", message: err.toString() };
@@ -77,6 +93,10 @@ function getSheetSafe(ss, sheetName) {
       sheet.appendRow(["Bulan", "Blok", "NoRumah"]);
     } else if (sheetName === "Pengaturan") {
       sheet.appendRow(["Key", "Value"]);
+    } else if (sheetName === "Pengumuman") {
+      sheet.appendRow(["Timestamp", "Tanggal", "Judul", "Isi", "Status", "Penulis"]);
+    } else if (sheetName === "Setoran") {
+      sheet.appendRow(["Timestamp", "Tanggal", "Petugas", "Nominal", "Catatan", "FotoData", "Status", "DikonfirmasiOleh", "DikonfirmasiPada"]);
     }
   }
   return sheet;
@@ -1419,6 +1439,8 @@ function getDashboardData(namaPetugas, authToken) {
       belumInput: belumInputMalamIni
     },
     petugasStats: petugasStats,
+    pendingSetoranList: authCheck.auth.role === "admin" ? listSetoranRows(ss, "", "Menunggu") : [],
+    pengumumanAktif: listPengumumanRows(ss, false),
     appConfig: getPublicConfig(settings)
   };
 }
@@ -1453,7 +1475,8 @@ function getTransparansiKas() {
     totalPiutangRT: tagihanSummary.totalPiutang,
     targetKas: settings.targetKas || DEFAULT_TARGET_KAS,
     monthlyTrend: analytics.monthlyTrend,
-    iuranBreakdown: analytics.iuranBreakdown
+    iuranBreakdown: analytics.iuranBreakdown,
+    pengumumanAktif: listPengumumanRows(ss, false)
   };
 }
 
@@ -1579,6 +1602,7 @@ function getLaporanData(authToken) {
 
   pengeluaranList.reverse();
 
+  const rekapPetugasData = buildRekapPetugas(ss, settings);
   return {
     totalKosongNominal: tagihanSummary.totalPiutang,
     tagihanPerRumah: tagihanSummary.tagihanPerRumah,
@@ -1591,7 +1615,9 @@ function getLaporanData(authToken) {
     monthlyTrend: analytics.monthlyTrend,
     iuranBreakdown: analytics.iuranBreakdown,
     rekapHarian: rekapHarian,
-    rekapBulanan: rekapBulanan
+    rekapBulanan: rekapBulanan,
+    rekapPetugas: rekapPetugasData.rows,
+    rekapPetugasBulan: rekapPetugasData.bulan
   };
 }
 
@@ -1680,7 +1706,7 @@ function resetSemuaData(data) {
   lock.waitLock(30000);
   try {
     bersihkanArsipKedaluwarsa(ss);
-    const sheetNames = ["Transaksi", "Tagihan", "BulananLunas"];
+    const sheetNames = ["Transaksi", "Tagihan", "BulananLunas", "Setoran"];
     const entries = [];
     sheetNames.forEach(function(name) {
       const sheet = ss.getSheetByName(name);
@@ -1862,4 +1888,235 @@ function updateTransaksi(data) {
     nominalLama: existingRow[5], nominalBaru: Number(data.nominal) || 0
   });
   return { status: "success", message: "Data berhasil diperbarui." };
+}
+
+// ===== PENGUMUMAN, SETORAN, AUDIT LOG (integrasi fitur) =====
+const FOTO_SETORAN_MAX_CHARS = 45000;
+
+function listPengumumanRows(ss, includeArchived) {
+  const sheet = getSheetSafe(ss, "Pengumuman");
+  if (sheet.getLastRow() < 2) return [];
+  const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 6).getValues();
+  const out = [];
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const status = (rows[i][4] || "Aktif").toString().trim() || "Aktif";
+    if (!includeArchived && status !== "Aktif") continue;
+    out.push({
+      rowIndex: i + 2,
+      tanggal: normalizeTanggalStr(rows[i][1], rows[i][0]).substring(0, 10),
+      judul: (rows[i][2] || "").toString(),
+      isi: (rows[i][3] || "").toString(),
+      status: status,
+      penulis: (rows[i][5] || "").toString()
+    });
+  }
+  return out;
+}
+
+function getPengumumanList(data) {
+  const authCheck = requireAuth(data, ["admin", "petugas"]);
+  if (authCheck.error) return authCheck.error;
+  const includeArchived = !!(data && data.includeArchived) && authCheck.auth.role === "admin";
+  return { status: "success", rows: listPengumumanRows(SpreadsheetApp.getActiveSpreadsheet(), includeArchived) };
+}
+
+function simpanPengumuman(data) {
+  const authCheck = requireAuth(data, ["admin"]);
+  if (authCheck.error) return authCheck.error;
+  const tanggal = (data && data.tanggal ? data.tanggal : "").toString().trim().substring(0, 10);
+  const judul = (data && data.judul ? data.judul : "").toString().trim();
+  const isi = (data && data.isi ? data.isi : "").toString().trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) return { status: "error", message: "Tanggal pengumuman tidak valid." };
+  if (!judul || judul.length > 120) return { status: "error", message: "Judul pengumuman wajib diisi, maksimal 120 karakter." };
+  if (!isi || isi.length > 1000) return { status: "error", message: "Isi pengumuman wajib diisi, maksimal 1000 karakter." };
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  getSheetSafe(ss, "Pengumuman").appendRow([new Date(), tanggal, judul, isi, "Aktif", "Admin"]);
+  writeAuditLog(authCheck.auth, "simpan_pengumuman", { tanggal: tanggal, judul: judul });
+  return { status: "success", message: "Pengumuman berhasil diterbitkan." };
+}
+
+function ubahStatusPengumuman(data) {
+  const authCheck = requireAuth(data, ["admin"]);
+  if (authCheck.error) return authCheck.error;
+  const status = (data && data.status ? data.status : "").toString().trim();
+  if (status !== "Aktif" && status !== "Arsip") return { status: "error", message: "Status pengumuman tidak valid." };
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = getSheetSafe(ss, "Pengumuman");
+  const rowIndex = Number(data && data.rowIndex);
+  if (!rowIndex || rowIndex < 2 || rowIndex > sheet.getLastRow()) return { status: "error", message: "Pengumuman tidak ditemukan." };
+  const judul = (sheet.getRange(rowIndex, 3).getValue() || "").toString();
+  sheet.getRange(rowIndex, 5).setValue(status);
+  writeAuditLog(authCheck.auth, "ubah_status_pengumuman", { rowIndex: rowIndex, judul: judul, status: status });
+  return { status: "success", message: "Status pengumuman diperbarui menjadi " + status + "." };
+}
+
+function hapusPengumuman(data) {
+  const authCheck = requireAuth(data, ["admin"]);
+  if (authCheck.error) return authCheck.error;
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = getSheetSafe(ss, "Pengumuman");
+  const rowIndex = Number(data && data.rowIndex);
+  if (!rowIndex || rowIndex < 2 || rowIndex > sheet.getLastRow()) return { status: "error", message: "Pengumuman tidak ditemukan." };
+  const judul = (sheet.getRange(rowIndex, 3).getValue() || "").toString();
+  sheet.deleteRow(rowIndex);
+  writeAuditLog(authCheck.auth, "hapus_pengumuman", { rowIndex: rowIndex, judul: judul });
+  return { status: "success", message: "Pengumuman berhasil dihapus." };
+}
+
+function listSetoranRows(ss, petugasFilter, statusFilter) {
+  const sheet = getSheetSafe(ss, "Setoran");
+  if (sheet.getLastRow() < 2) return [];
+  const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 9).getValues();
+  const out = [];
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const petugas = (rows[i][2] || "").toString().trim();
+    const status = (rows[i][6] || "Menunggu").toString().trim() || "Menunggu";
+    if (petugasFilter && petugas !== petugasFilter) continue;
+    if (statusFilter && status !== statusFilter) continue;
+    out.push({
+      rowIndex: i + 2,
+      tanggal: normalizeTanggalStr(rows[i][1], rows[i][0]).substring(0, 10),
+      petugas: petugas,
+      nominal: Number(rows[i][3] || 0),
+      catatan: (rows[i][4] || "").toString(),
+      fotoData: (rows[i][5] || "").toString(),
+      status: status,
+      dikonfirmasiOleh: (rows[i][7] || "").toString(),
+      dikonfirmasiPada: rows[i][8] ? normalizeTanggalStr(rows[i][8], null) : ""
+    });
+  }
+  return out;
+}
+
+function simpanSetoran(data) {
+  const authCheck = requireAuth(data, ["admin", "petugas"]);
+  if (authCheck.error) return authCheck.error;
+  const auth = authCheck.auth;
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const settings = getPengaturanData(ss);
+  let petugas = (data && data.petugas ? data.petugas : "").toString().trim();
+  if (auth.role === "petugas") {
+    petugas = auth.petugas;
+  } else if ((settings.petugasList || []).map(function(p) { return p.nama; }).indexOf(petugas) === -1) {
+    return { status: "error", message: "Pilih petugas yang valid terlebih dahulu." };
+  }
+  const tanggal = (data && data.tanggal ? data.tanggal : "").toString().trim().substring(0, 10);
+  const nominal = parseInt(data && data.nominal, 10) || 0;
+  const catatan = (data && data.catatan ? data.catatan : "").toString().trim().substring(0, 300);
+  const fotoData = (data && data.fotoData ? data.fotoData : "").toString().trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) return { status: "error", message: "Tanggal setoran tidak valid." };
+  if (nominal <= 0) return { status: "error", message: "Nominal setoran harus lebih dari 0." };
+  if (fotoData) {
+    if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(fotoData)) {
+      return { status: "error", message: "Foto bukti harus berupa gambar JPG, PNG, atau WebP." };
+    }
+    if (fotoData.length > FOTO_SETORAN_MAX_CHARS) {
+      return { status: "error", message: "Foto bukti terlalu besar. Gunakan foto yang lebih kecil/terkompres." };
+    }
+  }
+  getSheetSafe(ss, "Setoran").appendRow([new Date(), tanggal, petugas, nominal, catatan, fotoData, "Menunggu", "", ""]);
+  writeAuditLog(auth, "simpan_setoran", { tanggal: tanggal, atasNama: petugas, nominal: nominal, adaFoto: !!fotoData });
+  return { status: "success", message: "Bukti setoran berhasil dikirim, menunggu konfirmasi Admin." };
+}
+
+function getSetoranList(data) {
+  const authCheck = requireAuth(data, ["admin", "petugas"]);
+  if (authCheck.error) return authCheck.error;
+  const auth = authCheck.auth;
+  const petugasFilter = auth.role === "petugas"
+    ? auth.petugas
+    : ((data && data.petugas ? data.petugas : "").toString().trim());
+  return { status: "success", rows: listSetoranRows(SpreadsheetApp.getActiveSpreadsheet(), petugasFilter, "") };
+}
+
+function konfirmasiSetoran(data) {
+  const authCheck = requireAuth(data, ["admin"]);
+  if (authCheck.error) return authCheck.error;
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = getSheetSafe(ss, "Setoran");
+  const rowIndex = Number(data && data.rowIndex);
+  if (!rowIndex || rowIndex < 2 || rowIndex > sheet.getLastRow()) return { status: "error", message: "Data setoran tidak ditemukan." };
+  const row = sheet.getRange(rowIndex, 1, 1, 9).getValues()[0];
+  const status = (row[6] || "Menunggu").toString().trim() || "Menunggu";
+  if (status === "Dikonfirmasi") {
+    return { status: "success", message: "Setoran ini sudah dikonfirmasi sebelumnya.", alreadyConfirmed: true };
+  }
+  sheet.getRange(rowIndex, 7).setValue("Dikonfirmasi");
+  sheet.getRange(rowIndex, 8).setValue("Admin");
+  sheet.getRange(rowIndex, 9).setValue(new Date());
+  writeAuditLog(authCheck.auth, "konfirmasi_setoran", {
+    rowIndex: rowIndex, petugas: (row[2] || "").toString(), nominal: Number(row[3] || 0)
+  });
+  return { status: "success", message: "Setoran berhasil dikonfirmasi diterima." };
+}
+
+function getAuditLog(data) {
+  const authCheck = requireAuth(data, ["admin"]);
+  if (authCheck.error) return authCheck.error;
+  const tanggal = (data && data.tanggal ? data.tanggal : "").toString().trim().substring(0, 10);
+  const pelaku = (data && data.pelaku ? data.pelaku : "").toString().trim();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(AUDIT_LOG_SHEET);
+  if (!sheet || sheet.getLastRow() < 2) return { status: "success", rows: [] };
+  const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 5).getValues();
+  const out = [];
+  for (let i = rows.length - 1; i >= 0 && out.length < 200; i--) {
+    const waktu = rows[i][0];
+    const tglStr = normalizeTanggalStr(waktu, null).substring(0, 10);
+    const aktor = (rows[i][2] || "").toString().trim();
+    if (tanggal && tglStr !== tanggal) continue;
+    if (pelaku && aktor !== pelaku) continue;
+    out.push({
+      timestamp: waktu instanceof Date ? waktu.toISOString() : (waktu || "").toString(),
+      waktu: tglStr,
+      role: (rows[i][1] || "").toString(),
+      pelaku: aktor,
+      aktor: aktor,
+      aksi: (rows[i][3] || "").toString(),
+      detail: (rows[i][4] || "").toString(),
+      detailLama: "",
+      detailBaru: (rows[i][4] || "").toString()
+    });
+  }
+  return { status: "success", rows: out };
+}
+
+function buildRekapPetugas(ss, settings) {
+  const sheetTrx = getSheetSafe(ss, "Transaksi");
+  const dataTrx = sheetTrx.getDataRange().getValues();
+  const bulanIni = Utilities.formatDate(new Date(), "GMT+7", "yyyy-MM");
+  const map = {};
+  (settings.petugasList || []).forEach(function(p) {
+    map[p.nama] = {
+      nama: p.nama, blokTugas: p.blokTugas || "-",
+      hariAktifBulanIni: 0, totalRumahBulanIni: 0, totalSetoranBulanIni: 0,
+      kelilingTerakhir: "-", _hari: {}
+    };
+  });
+  for (let i = 1; i < dataTrx.length; i++) {
+    const petugas = (dataTrx[i][1] || "").toString().trim();
+    if (!map[petugas]) continue;
+    if ((dataTrx[i][6] || "").toString().trim() !== "Harian") continue;
+    const tgl = normalizeTanggalStr(dataTrx[i][4], dataTrx[i][0]).substring(0, 10);
+    if (!tgl) continue;
+    if (map[petugas].kelilingTerakhir === "-" || tgl > map[petugas].kelilingTerakhir) {
+      map[petugas].kelilingTerakhir = tgl;
+    }
+    if (tgl.substring(0, 7) === bulanIni) {
+      map[petugas]._hari[tgl] = true;
+      map[petugas].totalRumahBulanIni++;
+      if ((dataTrx[i][7] || "").toString().trim() === "Bayar") {
+        map[petugas].totalSetoranBulanIni += Number(dataTrx[i][5] || 0);
+      }
+    }
+  }
+  return {
+    bulan: bulanIni,
+    rows: Object.keys(map).map(function(k) {
+      const r = map[k];
+      r.hariAktifBulanIni = Object.keys(r._hari).length;
+      delete r._hari;
+      return r;
+    })
+  };
 }
