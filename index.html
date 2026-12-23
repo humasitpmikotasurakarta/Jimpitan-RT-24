@@ -3598,6 +3598,9 @@
                     let html = '<div class="settings-card">' +
                         '<div><strong>Tanggal:</strong> ' + escapeHtml(formatTanggalID(tanggal)) + '</div>' +
                         '<div><strong>Petugas:</strong> ' + escapeHtml(presidentialPetugas) + '</div>' +
+                        (sessionStorage.getItem('jimpitan_role') === 'admin'
+                            ? '<div style="color:var(--text-muted); font-size:12px;">Diinput oleh Admin atas nama petugas di atas, terhitung sebagai setoran petugas tersebut.</div>'
+                            : '') +
                         '</div>';
                     Object.keys(perBlokSummary).sort().forEach(function (b) {
                         const s = perBlokSummary[b];
@@ -3840,16 +3843,14 @@
 
             btn.innerText = "Menyimpan...";
             btn.disabled = true;
-
-            const adminPin = sessionStorage.getItem('jimpitan_admin_pin') || '';
             const petugasAktif = 'Admin';
             const selectedCopy = bulananSelectedNos.slice();
             const perHouseNominal = Math.round(nominalTotal / selectedCopy.length);
 
             const payload = selectedCopy.length === 1
-                ? { tipe: 'Bulanan', role: 'admin', adminPin: adminPin, petugas: petugasAktif, blok: blok, noRumah: selectedCopy[0], tanggal: bulan, nominal: nominalTotal, status: 'Bayar', jenisIuran: 'Jimpitan' }
+                ? { tipe: 'Bulanan', petugas: petugasAktif, blok: blok, noRumah: selectedCopy[0], tanggal: bulan, nominal: nominalTotal, status: 'Bayar', jenisIuran: 'Jimpitan' }
                 : selectedCopy.map(function (no) {
-                    return { tipe: 'Bulanan', role: 'admin', adminPin: adminPin, petugas: petugasAktif, blok: blok, noRumah: no, tanggal: bulan, nominal: perHouseNominal, status: 'Bayar', jenisIuran: 'Jimpitan' };
+                    return { tipe: 'Bulanan', petugas: petugasAktif, blok: blok, noRumah: no, tanggal: bulan, nominal: perHouseNominal, status: 'Bayar', jenisIuran: 'Jimpitan' };
                 });
 
             const setupBulananModal = function () {
@@ -3927,13 +3928,10 @@
                 alert('Tanggal setor tidak boleh di masa depan.');
                 return;
             }
-            const adminPin = sessionStorage.getItem('jimpitan_admin_pin') || '';
             const petugasAktif = 'Admin';
 
             const payload = {
                 tipe: 'IuranLain',
-                role: 'admin',
-                adminPin: adminPin,
                 jenisIuran: jenis,
                 petugas: petugasAktif,
                 blok: blok,
@@ -4166,11 +4164,7 @@
             const btn = document.getElementById('btnSubmitLunasi');
             btn.innerText = 'Memproses...';
             btn.disabled = true;
-
-            const adminPin = sessionStorage.getItem('jimpitan_admin_pin') || '';
             const payload = {
-                role: 'admin',
-                adminPin: adminPin,
                 blok: document.getElementById('lunasiBlok').value,
                 noRumah: document.getElementById('lunasiNoRumah').value,
                 jumlahBayar: document.getElementById('lunasiNominal').value,
@@ -4230,7 +4224,7 @@
 
         function hapusPengeluaranRow(rowIndex) {
             if (!confirm('Hapus catatan pengeluaran ini? Data diarsipkan dan dapat dipulihkan Admin sebelum 90 hari.')) return;
-            callGAS('hapusPengeluaran', { rowIndex: rowIndex, adminPin: sessionStorage.getItem('jimpitan_admin_pin') || '' }, function (res) {
+            callGAS('hapusPengeluaran', { rowIndex: rowIndex }, function (res) {
                 if (res && res.status === 'error') {
                     alert('Gagal: ' + res.message);
                     return;
@@ -4731,18 +4725,46 @@
 
         const IS_GAS_ENV = (typeof google !== 'undefined' && google.script && google.script.run);
 
+        function getAuthToken() {
+            try { return sessionStorage.getItem('jimpitan_auth_token') || ''; } catch (e) { return ''; }
+        }
+
+        function handleAuthExpired(res) {
+            if (res && res.code === 'AUTH_REQUIRED') {
+                alert(res.message || 'Sesi berakhir. Silakan login ulang.');
+                if (typeof handleLogout === 'function') handleLogout();
+                return true;
+            }
+            return false;
+        }
+
         function callGAS(action, payload, onSuccess, onFailure) {
+            const authToken = getAuthToken();
+            const wrappedSuccess = function (res) {
+                if (action !== 'verifyLogin' && handleAuthExpired(res)) return;
+                if (onSuccess) onSuccess(res);
+            };
             if (IS_GAS_ENV) {
-                let runner = google.script.run.withSuccessHandler(onSuccess);
+                let runner = google.script.run.withSuccessHandler(wrappedSuccess);
                 if (onFailure) runner = runner.withFailureHandler(onFailure);
                 if (action === 'getCekWargaData' && payload) {
-                    runner.getCekWargaData(payload.blok, payload.noRumah);
+                    runner.getCekWargaData(payload.blok, payload.noRumah, authToken);
                 } else if (action === 'getRiwayatPetugas' && payload && typeof payload === 'object') {
-                    runner.getRiwayatPetugas(payload.petugas || '', payload.tanggal || '', payload.limit, payload.offset, !!payload.paginated);
+                    runner.getRiwayatPetugas(payload.petugas || '', payload.tanggal || '', payload.limit, payload.offset, !!payload.paginated, authToken);
+                } else if (action === 'getRiwayatPetugas') {
+                    runner.getRiwayatPetugas(payload || '', '', null, null, false, authToken);
+                } else if (action === 'getDashboardData') {
+                    runner.getDashboardData(payload || '', authToken);
+                } else if (action === 'getLaporanData') {
+                    runner.getLaporanData(authToken);
+                } else if (Array.isArray(payload)) {
+                    runner[action](payload.map(function (item) {
+                        return Object.assign({}, item, { authToken: authToken });
+                    }));
                 } else if (payload !== null && payload !== undefined) {
-                    runner[action](payload);
+                    runner[action](Object.assign({}, payload, { authToken: authToken }));
                 } else {
-                    runner[action]();
+                    runner[action]({ authToken: authToken });
                 }
                 return;
             }
@@ -4764,16 +4786,19 @@
             } else if (action === 'getCekWargaData' && payload) {
                 getUrl += "&blok=" + encodeURIComponent(payload.blok || '') + "&noRumah=" + encodeURIComponent(payload.noRumah || '');
             }
+            if (isGet && action !== 'getTransparansiKas' && authToken) {
+                getUrl += "&authToken=" + encodeURIComponent(authToken);
+            }
             const fetchPromise = isGet
                 ? fetch(getUrl)
                 : fetch(GAS_API_URL, {
                     method: "POST",
-                    body: JSON.stringify({ action: action, data: payload })
+                    body: JSON.stringify({ action: action, data: payload, authToken: authToken })
                 });
 
             fetchPromise
                 .then(function (res) { return res.json(); })
-                .then(function (data) { if (onSuccess) onSuccess(data); })
+                .then(function (data) { wrappedSuccess(data); })
                 .catch(function (err) {
                     console.error("GAS API Error:", err);
                     if (onFailure) onFailure(err);
@@ -4833,27 +4858,27 @@
 
         const AUTH_SESSION_MS = 7 * 24 * 60 * 60 * 1000; // masa login maksimal 1 minggu
 
-        function persistAuthSession(role, petugasName, adminPin) {
-            const expiresAt = Date.now() + AUTH_SESSION_MS;
+        function persistAuthSession(role, petugasName, authToken, expiresAt) {
+            const exp = Number(expiresAt) || (Date.now() + AUTH_SESSION_MS);
             sessionStorage.setItem('jimpitan_role', role);
-            sessionStorage.setItem('jimpitan_auth_expires_at', String(expiresAt));
+            sessionStorage.setItem('jimpitan_auth_expires_at', String(exp));
+            sessionStorage.setItem('jimpitan_auth_token', authToken || '');
+            sessionStorage.removeItem('jimpitan_admin_pin');
             if (role === 'admin') {
-                sessionStorage.setItem('jimpitan_admin_pin', adminPin || '');
                 sessionStorage.removeItem('jimpitan_petugas');
             } else {
                 sessionStorage.setItem('jimpitan_petugas', petugasName || '');
-                sessionStorage.removeItem('jimpitan_admin_pin');
             }
             const remEl = document.getElementById('loginRememberMe');
             const shouldRemember = remEl ? remEl.checked : false;
             try {
                 if (typeof localStorage !== 'undefined') {
-                    if (shouldRemember) {
+                    if (shouldRemember && authToken) {
                         localStorage.setItem(REMEMBER_AUTH_KEY, JSON.stringify({
                             role: role,
                             petugasName: petugasName || '',
-                            adminPin: role === 'admin' ? (adminPin || '') : '',
-                            expiresAt: expiresAt
+                            authToken: authToken,
+                            expiresAt: exp
                         }));
                     } else {
                         localStorage.removeItem(REMEMBER_AUTH_KEY);
@@ -4882,15 +4907,16 @@
 
             if (loginBtn) { loginBtn.disabled = true; loginBtn.innerText = 'Memeriksa...'; }
 
-            callGAS('verifyLogin', { role: selectedLoginRole, pin: pin }, function (res) {
+            const rememberEl = document.getElementById('loginRememberMe');
+            callGAS('verifyLogin', { role: selectedLoginRole, pin: pin, remember: !!(rememberEl && rememberEl.checked) }, function (res) {
                 if (loginBtn) { loginBtn.disabled = false; loginBtn.innerText = 'Masuk →'; }
                 if (res && res.status === 'success') {
                     if (res.appConfig) applyAppConfig(res.appConfig);
                     if (res.role === 'admin') {
-                        persistAuthSession('admin', '', pin);
+                        persistAuthSession('admin', '', res.authToken || '', res.expiresAt);
                         applyRoleUI('admin', '');
                     } else {
-                        persistAuthSession('petugas', res.petugasName, '');
+                        persistAuthSession('petugas', res.petugasName, res.authToken || '', res.expiresAt);
                         applyRoleUI('petugas', res.petugasName);
                     }
                     return;
@@ -4914,7 +4940,9 @@
             sessionStorage.removeItem('jimpitan_role');
             sessionStorage.removeItem('jimpitan_petugas');
             sessionStorage.removeItem('jimpitan_admin_pin');
+            sessionStorage.removeItem('jimpitan_auth_token');
             sessionStorage.removeItem('jimpitan_auth_expires_at');
+            resetInputSelections();
             try {
                 if (typeof localStorage !== 'undefined') localStorage.removeItem(REMEMBER_AUTH_KEY);
             } catch (e) {}
@@ -4923,6 +4951,16 @@
             document.getElementById('loginScreen').style.display = 'flex';
             document.getElementById('bottomNav').style.display = 'none';
             document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+        }
+
+        function resetInputSelections() {
+            ['inptPetugas', 'inptBlokHarian', 'inptBlokBulanan', 'inptBlokIuranLain'].forEach(function (id) {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            houseStatus = {};
+            houseNotes = {};
+            bulananSelectedNos = [];
         }
 
         function applyRoleUI(role, petugasName) {
@@ -4951,6 +4989,7 @@
                 if (greetingName) greetingName.innerText = 'Admin RT 24 👋';
                 if (roleBadge) roleBadge.innerText = 'ADMIN RT 24';
                 if (selectPetugas) selectPetugas.disabled = false;
+                resetInputSelections();
                 switchTab('DashboardView', document.getElementById('navBeranda'));
                 loadDashboard();
             } else {
@@ -4977,11 +5016,9 @@
         }
 
         function konfirmasiResetData() {
-            const adminPin = sessionStorage.getItem('jimpitan_admin_pin') || '';
-            if (!adminPin) { alert('Sesi Admin tidak ditemukan. Silakan login ulang.'); return; }
             const ketik = prompt('PERINGATAN: Semua data transaksi, tagihan, dan bulanan akan diarsipkan lalu dikosongkan. Data dapat dipulihkan Admin sebelum 90 hari. Ketik RESET untuk melanjutkan:');
             if (ketik !== 'RESET') return;
-            callGAS('resetSemuaData', { adminPin: adminPin, confirmText: ketik }, function (res) {
+            callGAS('resetSemuaData', { confirmText: ketik }, function (res) {
                 alert(res.message || 'Semua data berhasil direset.');
                 if (typeof loadDashboard === 'function') loadDashboard();
                 if (typeof loadLaporanData === 'function') loadLaporanData();
@@ -4991,10 +5028,8 @@
         }
 
         function pulihkanResetData() {
-            const adminPin = sessionStorage.getItem('jimpitan_admin_pin') || '';
-            if (!adminPin) { alert('Sesi Admin tidak ditemukan. Silakan login ulang.'); return; }
             if (!confirm('Pulihkan data dari reset terakhir yang belum lewat 90 hari? Data arsip akan ditambahkan kembali ke data aktif.')) return;
-            callGAS('pulihkanResetData', { adminPin: adminPin }, function (res) {
+            callGAS('pulihkanResetData', {}, function (res) {
                 alert(res.message || 'Data berhasil dipulihkan.');
                 if (typeof loadDashboard === 'function') loadDashboard();
                 if (typeof loadLaporanData === 'function') loadLaporanData();
@@ -5403,7 +5438,6 @@
         }
 
         function bukaModalPengaturan() {
-            const adminPin = sessionStorage.getItem('jimpitan_admin_pin') || '';
             document.getElementById('setAdminPin').value = '';
             document.getElementById('setJamBatasInput').value = normalizeJamBatasInput(appJamBatasInput);
             document.getElementById('setTargetJudul').value = appTargetKas.judul || 'Kas Acara RT 24';
@@ -5418,7 +5452,7 @@
             setAdminSettingsTab('petugas');
             openAppDialog('modalPengaturanAdmin');
 
-            callGAS('getAdminSettings', { adminPin: adminPin }, function (res) {
+            callGAS('getAdminSettings', {}, function (res) {
                 if (res && res.status === 'success' && res.settings) {
                     document.getElementById('setAdminPin').value = '';
                     document.getElementById('setJamBatasInput').value = normalizeJamBatasInput(res.settings.jamBatasInput);
@@ -5449,7 +5483,6 @@
 
             const newAdminPin = document.getElementById('setAdminPin').value.trim();
             const jamBatasInput = normalizeJamBatasInput(document.getElementById('setJamBatasInput').value);
-            const currentAdminPin = sessionStorage.getItem('jimpitan_admin_pin') || '';
             const validPetugas = settingsEditPetugas.filter(function (p) { return p.nama; });
             if (validPetugas.length === 0) {
                 alert('Pastikan minimal 1 petugas memiliki nama. PIN kosong berarti PIN lama tetap dipakai.');
@@ -5466,7 +5499,6 @@
             btn.disabled = true;
 
             callGAS('saveAdminSettings', {
-                currentAdminPin: currentAdminPin,
                 adminPin: newAdminPin,
                 petugasList: validPetugas,
                 houseConfig: settingsHouseCfgCache,
@@ -5480,7 +5512,12 @@
                     alert('Gagal: ' + res.message);
                     return;
                 }
-                if (newAdminPin) sessionStorage.setItem('jimpitan_admin_pin', newAdminPin);
+                if (newAdminPin) {
+                    tutupModalPengaturan();
+                    alert('PIN Admin berhasil diganti. Silakan login ulang dengan PIN baru.');
+                    handleLogout();
+                    return;
+                }
                 if (res && res.appConfig) applyAppConfig(res.appConfig);
                 renderHouseCards();
                 loadDashboard();
@@ -5773,12 +5810,13 @@
             let savedRole = sessionStorage.getItem('jimpitan_role');
             let savedPetugas = sessionStorage.getItem('jimpitan_petugas') || '';
             const sessionExpiresAt = Number(sessionStorage.getItem('jimpitan_auth_expires_at') || 0);
-            if (savedRole && (!sessionExpiresAt || Date.now() > sessionExpiresAt)) {
+            if (savedRole && (!sessionExpiresAt || Date.now() > sessionExpiresAt || !sessionStorage.getItem('jimpitan_auth_token'))) {
                 savedRole = null;
                 savedPetugas = '';
                 sessionStorage.removeItem('jimpitan_role');
                 sessionStorage.removeItem('jimpitan_petugas');
                 sessionStorage.removeItem('jimpitan_admin_pin');
+                sessionStorage.removeItem('jimpitan_auth_token');
                 sessionStorage.removeItem('jimpitan_auth_expires_at');
             }
             if (!savedRole) {
@@ -5787,13 +5825,16 @@
                         const remRaw = localStorage.getItem(REMEMBER_AUTH_KEY);
                         if (remRaw) {
                             const rem = JSON.parse(remRaw);
-                            if (rem && (rem.role === 'admin' || rem.role === 'petugas') && rem.expiresAt && Date.now() <= Number(rem.expiresAt)) {
+                            if (rem && (rem.role === 'admin' || rem.role === 'petugas') && rem.authToken && rem.expiresAt && Date.now() <= Number(rem.expiresAt)) {
                                 savedRole = rem.role;
                                 savedPetugas = rem.petugasName || '';
                                 sessionStorage.setItem('jimpitan_role', savedRole);
                                 sessionStorage.setItem('jimpitan_auth_expires_at', String(rem.expiresAt));
-                                if (savedRole === 'admin' && rem.adminPin) sessionStorage.setItem('jimpitan_admin_pin', rem.adminPin);
+                                sessionStorage.setItem('jimpitan_auth_token', rem.authToken);
+                                sessionStorage.removeItem('jimpitan_admin_pin');
                                 if (savedPetugas) sessionStorage.setItem('jimpitan_petugas', savedPetugas);
+                            } else if (rem) {
+                                localStorage.removeItem(REMEMBER_AUTH_KEY);
                             }
                         }
                     }
