@@ -50,7 +50,9 @@ function doPost(e) {
     } else if (body.action === "saveAdminSettings") {
       result = saveAdminSettings(body.data);
     } else if (body.action === "resetSemuaData") {
-      result = resetSemuaData();
+      result = resetSemuaData(body.data);
+    } else if (body.action === "pulihkanResetData") {
+      result = pulihkanResetData(body.data);
     } else if (body.action === "updateTransaksi") {
       result = updateTransaksi(body.data);
     }
@@ -94,8 +96,25 @@ const DEFAULT_HOUSE_CONFIG = {
   O: { max: 13, kosong: [], gabung: [{ label: "5-6", ids: [5, 6] }, { label: "11-12", ids: [11, 12] }] }
 };
 const DEFAULT_TARGET_KAS = { judul: "Target Kas RT 24", nominal: 2000000 };
-const DEFAULT_QRIS_CONFIG = { merchantName: "Kas Jimpitan RT 24", imageUrl: "", noWaBendahara: "" };
 const DEFAULT_JAM_BATAS = "21:00";
+const ARSIP_HAPUS_SHEET = "ArsipHapus";
+const ARSIP_RETENSI_HARI = 90;
+
+function normalizeJamBatas(value) {
+  if (value instanceof Date || Object.prototype.toString.call(value) === "[object Date]") {
+    if (!isNaN(value.getTime())) return Utilities.formatDate(value, "Asia/Jakarta", "HH:mm");
+    return DEFAULT_JAM_BATAS;
+  }
+  const str = (value === null || value === undefined) ? "" : value.toString().trim();
+  const m = str.match(/(?:^|\s)([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?(?:\s|$)/);
+  if (!m) return DEFAULT_JAM_BATAS;
+  return ("0" + m[1]).slice(-2) + ":" + m[2];
+}
+
+function isAdminPinValid(settings, pin) {
+  const given = (pin === null || pin === undefined) ? "" : pin.toString().trim().toLowerCase();
+  return !!given && given === (settings.adminPin || "").toString().trim().toLowerCase();
+}
 
 function parseJsonSafe(raw, fallback) {
   if (!raw) return fallback;
@@ -133,7 +152,6 @@ function getPengaturanData(ss) {
   const parsedHouse = parseJsonSafe(map.HOUSE_CONFIG, DEFAULT_HOUSE_CONFIG);
   const parsedMeta = parseJsonSafe(map.HOUSE_META, {});
   const parsedTarget = parseJsonSafe(map.TARGET_KAS, DEFAULT_TARGET_KAS);
-  const parsedQris = parseJsonSafe(map.QRIS_CONFIG, DEFAULT_QRIS_CONFIG);
 
   return {
     adminPin: (map.PIN_ADMIN || DEFAULT_ADMIN_PIN).toString().trim(),
@@ -141,8 +159,7 @@ function getPengaturanData(ss) {
     houseConfig: (parsedHouse && typeof parsedHouse === "object" && Object.keys(parsedHouse).length > 0) ? parsedHouse : DEFAULT_HOUSE_CONFIG,
     houseMeta: (parsedMeta && typeof parsedMeta === "object") ? parsedMeta : {},
     targetKas: (parsedTarget && typeof parsedTarget === "object") ? parsedTarget : DEFAULT_TARGET_KAS,
-    qrisConfig: (parsedQris && typeof parsedQris === "object") ? parsedQris : DEFAULT_QRIS_CONFIG,
-    jamBatasInput: (map.JAM_BATAS || DEFAULT_JAM_BATAS).toString().trim()
+    jamBatasInput: normalizeJamBatas(map.JAM_BATAS)
   };
 }
 
@@ -151,8 +168,7 @@ function getPublicConfig(settings) {
     houseConfig: settings.houseConfig,
     houseMeta: settings.houseMeta || {},
     targetKas: settings.targetKas || DEFAULT_TARGET_KAS,
-    qrisConfig: settings.qrisConfig || DEFAULT_QRIS_CONFIG,
-    jamBatasInput: settings.jamBatasInput || DEFAULT_JAM_BATAS,
+    jamBatasInput: normalizeJamBatas(settings.jamBatasInput),
     petugasList: (settings.petugasList || []).map(function(p) {
       return {
         nama: p.nama,
@@ -511,36 +527,115 @@ function simpanPengeluaran(data) {
   return { status: "success", message: "Pengeluaran kas berhasil dicatat." };
 }
 
+function getArsipHapusSheet(ss) {
+  let sheet = ss.getSheetByName(ARSIP_HAPUS_SHEET);
+  if (!sheet) {
+    sheet = ss.insertSheet(ARSIP_HAPUS_SHEET);
+    sheet.appendRow(["ResetId", "DeletedAt", "ExpiresAt", "SheetName", "RowJson", "RestoredAt", "Jenis"]);
+  }
+  return sheet;
+}
+
+function serializeArsipRow(row) {
+  return JSON.stringify((row || []).map(function(cell) {
+    if (cell instanceof Date || Object.prototype.toString.call(cell) === "[object Date]") {
+      return { __date: cell.toISOString() };
+    }
+    return cell;
+  }));
+}
+
+function deserializeArsipRow(json) {
+  const parsed = parseJsonSafe(json, []);
+  return (Array.isArray(parsed) ? parsed : []).map(function(cell) {
+    if (cell && typeof cell === "object" && cell.__date) return new Date(cell.__date);
+    return cell;
+  });
+}
+
+function bersihkanArsipKedaluwarsa(ss) {
+  const sheet = getArsipHapusSheet(ss);
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return 0;
+  const rows = sheet.getRange(2, 1, lastRow - 1, 7).getValues();
+  const now = Date.now();
+  let removed = 0;
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const expiresAt = rows[i][2] instanceof Date ? rows[i][2].getTime() : new Date(rows[i][2]).getTime();
+    if (!isNaN(expiresAt) && expiresAt < now) {
+      sheet.deleteRow(i + 2);
+      removed++;
+    }
+  }
+  return removed;
+}
+
+function arsipkanBaris(ss, jenis, entries) {
+  // entries: [{ sheetName: "Transaksi", rows: [[...], ...] }, ...]
+  const sheet = getArsipHapusSheet(ss);
+  const resetId = Utilities.getUuid();
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + ARSIP_RETENSI_HARI * 24 * 60 * 60 * 1000);
+  const archiveRows = [];
+  (entries || []).forEach(function(entry) {
+    (entry.rows || []).forEach(function(row) {
+      archiveRows.push([resetId, now, expiresAt, entry.sheetName, serializeArsipRow(row), "", jenis]);
+    });
+  });
+  if (archiveRows.length > 0) {
+    sheet.getRange(sheet.getLastRow() + 1, 1, archiveRows.length, 7).setValues(archiveRows);
+  }
+  return { resetId: resetId, count: archiveRows.length, expiresAt: expiresAt };
+}
+
 function hapusPengeluaran(data) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const settings = getPengaturanData(ss);
+  if (!isAdminPinValid(settings, data && data.adminPin)) {
+    return { status: "error", message: "Hanya Admin yang dapat menghapus pengeluaran." };
+  }
   const sheetTrx = getSheetSafe(ss, "Transaksi");
   const rowIndex = Number(data && data.rowIndex);
   if (!rowIndex || rowIndex < 2 || rowIndex > sheetTrx.getLastRow()) {
     return { status: "error", message: "Baris pengeluaran tidak ditemukan." };
   }
-  const tipeRow = (sheetTrx.getRange(rowIndex, 7).getValue() || "").toString().trim();
-  if (tipeRow !== "Pengeluaran") {
+  const numCols = Math.max(8, sheetTrx.getLastColumn() || 8);
+  const row = sheetTrx.getRange(rowIndex, 1, 1, numCols).getValues()[0];
+  if ((row[6] || "").toString().trim() !== "Pengeluaran") {
     return { status: "error", message: "Baris yang dipilih bukan data pengeluaran." };
   }
+  bersihkanArsipKedaluwarsa(ss);
+  arsipkanBaris(ss, "hapusPengeluaran", [{ sheetName: "Transaksi", rows: [row] }]);
   sheetTrx.deleteRow(rowIndex);
-  return { status: "success", message: "Pengeluaran berhasil dihapus." };
+  return { status: "success", message: "Pengeluaran dihapus dan diarsipkan selama 90 hari." };
 }
 
 function getAdminSettings(data) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const settings = getPengaturanData(ss);
-  const reqPin = (data && data.adminPin ? data.adminPin : "").toString().trim().toLowerCase();
-  if (reqPin && reqPin !== settings.adminPin.toLowerCase()) {
+  if (!isAdminPinValid(settings, data && data.adminPin)) {
     return { status: "error", message: "PIN Admin tidak valid." };
   }
-  return { status: "success", settings: settings };
+  const safeSettings = {
+    adminPin: "",
+    petugasList: (settings.petugasList || []).map(function(p) {
+      return { nama: p.nama || "", pin: "", jadwalHari: p.jadwalHari || "", blokTugas: p.blokTugas || "" };
+    }),
+    houseConfig: settings.houseConfig,
+    houseMeta: settings.houseMeta || {},
+    targetKas: settings.targetKas || DEFAULT_TARGET_KAS,
+    jamBatasInput: normalizeJamBatas(settings.jamBatasInput)
+  };
+  return { status: "success", settings: safeSettings };
 }
 
 function upsertPengaturanKey(sheet, key, value) {
   const rows = sheet.getDataRange().getValues();
   for (let i = 1; i < rows.length; i++) {
     if ((rows[i][0] || "").toString().trim() === key) {
-      sheet.getRange(i + 1, 2).setValue(value);
+      const cell = sheet.getRange(i + 1, 2);
+      cell.setNumberFormat("@");
+      cell.setValue(value);
       return;
     }
   }
@@ -552,8 +647,7 @@ function saveAdminSettings(data) {
   const sheet = getSheetSafe(ss, "Pengaturan");
   const current = getPengaturanData(ss);
 
-  const authPin = (data && data.currentAdminPin ? data.currentAdminPin : "").toString().trim().toLowerCase();
-  if (authPin && authPin !== current.adminPin.toLowerCase()) {
+  if (!isAdminPinValid(current, data && data.currentAdminPin)) {
     return { status: "error", message: "Otorisasi PIN Admin gagal." };
   }
 
@@ -561,7 +655,40 @@ function saveAdminSettings(data) {
     upsertPengaturanKey(sheet, "PIN_ADMIN", data.adminPin.toString().trim());
   }
   if (Array.isArray(data.petugasList) && data.petugasList.length > 0) {
-    upsertPengaturanKey(sheet, "PETUGAS_LIST", JSON.stringify(data.petugasList));
+    const existingByNama = {};
+    (current.petugasList || []).forEach(function(p) {
+      existingByNama[(p.nama || "").toString().trim().toLowerCase()] = p;
+    });
+    const mergedPetugas = [];
+    const seenPins = {};
+    for (let i = 0; i < data.petugasList.length; i++) {
+      const p = data.petugasList[i] || {};
+      const nama = (p.nama || "").toString().trim();
+      if (!nama) continue;
+      let pin = (p.pin || "").toString().trim();
+      if (!pin) {
+        const existing = existingByNama[nama.toLowerCase()];
+        pin = existing ? (existing.pin || "").toString().trim() : "";
+      }
+      if (!pin) {
+        return { status: "error", message: "PIN wajib diisi untuk petugas baru: " + nama };
+      }
+      const pinKey = pin.toLowerCase();
+      if (seenPins[pinKey]) {
+        return { status: "error", message: "PIN petugas tidak boleh sama antarpetugas." };
+      }
+      seenPins[pinKey] = true;
+      mergedPetugas.push({
+        nama: nama,
+        pin: pin,
+        jadwalHari: (p.jadwalHari || "").toString().trim(),
+        blokTugas: (p.blokTugas || "").toString().trim()
+      });
+    }
+    if (mergedPetugas.length === 0) {
+      return { status: "error", message: "Minimal harus ada 1 petugas." };
+    }
+    upsertPengaturanKey(sheet, "PETUGAS_LIST", JSON.stringify(mergedPetugas));
   }
   if (data.houseConfig && typeof data.houseConfig === "object") {
     upsertPengaturanKey(sheet, "HOUSE_CONFIG", JSON.stringify(data.houseConfig));
@@ -572,11 +699,8 @@ function saveAdminSettings(data) {
   if (data.targetKas && typeof data.targetKas === "object") {
     upsertPengaturanKey(sheet, "TARGET_KAS", JSON.stringify(data.targetKas));
   }
-  if (data.qrisConfig && typeof data.qrisConfig === "object") {
-    upsertPengaturanKey(sheet, "QRIS_CONFIG", JSON.stringify(data.qrisConfig));
-  }
   if (data.jamBatasInput) {
-    upsertPengaturanKey(sheet, "JAM_BATAS", data.jamBatasInput.toString().trim());
+    upsertPengaturanKey(sheet, "JAM_BATAS", normalizeJamBatas(data.jamBatasInput));
   }
 
   const updated = getPengaturanData(ss);
@@ -1353,16 +1477,98 @@ function getCekWargaData(blokInput, noInput) {
   };
 }
 
-function resetSemuaData() {
+function resetSemuaData(data) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sheetNames = ["Transaksi", "Tagihan", "BulananLunas"];
-  sheetNames.forEach(function(name) {
-    const sheet = ss.getSheetByName(name);
-    if (sheet && sheet.getLastRow() > 1) {
-      sheet.deleteRows(2, sheet.getLastRow() - 1);
+  const settings = getPengaturanData(ss);
+  if (!isAdminPinValid(settings, data && data.adminPin)) {
+    return { status: "error", message: "Hanya Admin yang dapat mereset data." };
+  }
+  if (!data || data.confirmText !== "RESET") {
+    return { status: "error", message: "Konfirmasi reset tidak valid. Ketik RESET untuk melanjutkan." };
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    bersihkanArsipKedaluwarsa(ss);
+    const sheetNames = ["Transaksi", "Tagihan", "BulananLunas"];
+    const entries = [];
+    sheetNames.forEach(function(name) {
+      const sheet = ss.getSheetByName(name);
+      if (sheet && sheet.getLastRow() > 1) {
+        const numCols = Math.max(1, sheet.getLastColumn() || 1);
+        entries.push({
+          sheetName: name,
+          rows: sheet.getRange(2, 1, sheet.getLastRow() - 1, numCols).getValues()
+        });
+      }
+    });
+    const archived = arsipkanBaris(ss, "reset", entries);
+    sheetNames.forEach(function(name) {
+      const sheet = ss.getSheetByName(name);
+      if (sheet && sheet.getLastRow() > 1) {
+        sheet.deleteRows(2, sheet.getLastRow() - 1);
+      }
+    });
+    const batas = Utilities.formatDate(archived.expiresAt, "Asia/Jakarta", "dd-MM-yyyy");
+    return {
+      status: "success",
+      message: "Semua data berhasil direset. " + archived.count + " baris diarsipkan dan dapat dipulihkan Admin sebelum " + batas + " (90 hari).",
+      resetId: archived.resetId,
+      archivedRows: archived.count
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function pulihkanResetData(data) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const settings = getPengaturanData(ss);
+  if (!isAdminPinValid(settings, data && data.adminPin)) {
+    return { status: "error", message: "Hanya Admin yang dapat memulihkan data." };
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    bersihkanArsipKedaluwarsa(ss);
+    const sheet = getArsipHapusSheet(ss);
+    const lastRow = sheet.getLastRow();
+    if (lastRow < 2) {
+      return { status: "error", message: "Tidak ada arsip reset yang dapat dipulihkan." };
     }
-  });
-  return { status: "success", message: "Semua data berhasil direset." };
+    const rows = sheet.getRange(2, 1, lastRow - 1, 7).getValues();
+    let targetResetId = "";
+    let targetDeletedAt = 0;
+    rows.forEach(function(r) {
+      const jenis = (r[6] || "").toString().trim();
+      const restoredAt = (r[5] || "").toString().trim();
+      const deletedAt = r[1] instanceof Date ? r[1].getTime() : new Date(r[1]).getTime();
+      if (jenis === "reset" && !restoredAt && !isNaN(deletedAt) && deletedAt >= targetDeletedAt) {
+        targetDeletedAt = deletedAt;
+        targetResetId = (r[0] || "").toString();
+      }
+    });
+    if (!targetResetId) {
+      return { status: "error", message: "Tidak ada arsip reset yang belum dipulihkan dan masih dalam masa 90 hari." };
+    }
+    let restored = 0;
+    const now = new Date();
+    rows.forEach(function(r, idx) {
+      if ((r[0] || "").toString() !== targetResetId) return;
+      const targetSheet = getSheetSafe(ss, (r[3] || "").toString());
+      targetSheet.appendRow(deserializeArsipRow(r[4]));
+      sheet.getRange(idx + 2, 6).setValue(now);
+      restored++;
+    });
+    return {
+      status: "success",
+      message: restored + " baris data berhasil dipulihkan dari arsip reset terakhir.",
+      resetId: targetResetId,
+      restoredRows: restored
+    };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function getRiwayatPetugas(namaPetugas, filterTanggal, limitParam, offsetParam, paginated) {
