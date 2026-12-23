@@ -73,6 +73,30 @@ function doPost(e) {
       result = konfirmasiSetoran(body.data);
     } else if (body.action === "getAuditLog") {
       result = getAuditLog(body.data);
+    } else if (body.action === "getAnggaran") {
+      result = getAnggaran(body.data);
+    } else if (body.action === "simpanAnggaran") {
+      result = simpanAnggaran(body.data);
+    } else if (body.action === "getAnalitik") {
+      result = getAnalitik(body.data);
+    } else if (body.action === "getAsetList") {
+      result = getAsetList(body.data);
+    } else if (body.action === "simpanAset") {
+      result = simpanAset(body.data);
+    } else if (body.action === "nonaktifkanAset") {
+      result = nonaktifkanAset(body.data);
+    } else if (body.action === "simpanPeminjaman") {
+      result = simpanPeminjaman(body.data);
+    } else if (body.action === "kembalikanPeminjaman") {
+      result = kembalikanPeminjaman(body.data);
+    } else if (body.action === "getPeriodeTutup") {
+      result = getPeriodeTutup(body.data);
+    } else if (body.action === "tutupPeriode") {
+      result = tutupPeriode(body.data);
+    } else if (body.action === "bukaPeriode") {
+      result = bukaPeriode(body.data);
+    } else if (body.action === "getPusatPerhatian") {
+      result = getPusatPerhatian(body.data);
     }
   } catch (err) {
     result = { status: "error", message: err.toString() };
@@ -97,6 +121,14 @@ function getSheetSafe(ss, sheetName) {
       sheet.appendRow(["Timestamp", "Tanggal", "Judul", "Isi", "Status", "Penulis"]);
     } else if (sheetName === "Setoran") {
       sheet.appendRow(["Timestamp", "Tanggal", "Petugas", "Nominal", "Catatan", "FotoData", "Status", "DikonfirmasiOleh", "DikonfirmasiPada"]);
+    } else if (sheetName === "Anggaran") {
+      sheet.appendRow(["Bulan", "Kategori", "Nominal", "UpdatedAt", "UpdatedBy"]);
+    } else if (sheetName === "Aset") {
+      sheet.appendRow(["Id", "Timestamp", "Nama", "Kategori", "Jumlah", "Kondisi", "Lokasi", "Catatan", "Status"]);
+    } else if (sheetName === "PeminjamanAset") {
+      sheet.appendRow(["Id", "Timestamp", "AsetId", "NamaAset", "Peminjam", "Jumlah", "TanggalPinjam", "TanggalKembaliRencana", "TanggalKembali", "Status", "Catatan"]);
+    } else if (sheetName === "PeriodeTutup") {
+      sheet.appendRow(["Periode", "Status", "DitutupOleh", "DitutupPada", "DibukaOleh", "DibukaPada"]);
     }
   }
   return sheet;
@@ -448,6 +480,12 @@ function simpanJimpitan(data) {
       delete item.authToken;
     }
 
+    for (let li = 0; li < itemsToCheck.length; li++) {
+      if (!itemsToCheck[li]) continue;
+      const lockedErr = tolakMutasiPeriodeTerkunci(ss, itemsToCheck[li].tanggal);
+      if (lockedErr) return lockedErr;
+    }
+
     if (Array.isArray(data)) {
       const existingData = sheetTrx.getDataRange().getValues();
       const existingHarianMap = {};
@@ -607,6 +645,16 @@ function batalkanSimpanTerakhir(data) {
     return { status: "error", message: "Tidak ada data simpan terakhir untuk dibatalkan." };
   }
 
+  for (let bi = 0; bi < updatedRows.length; bi++) {
+    const oldRowCheck = updatedRows[bi] && updatedRows[bi].oldRow;
+    const lockedErrU = tolakMutasiPeriodeTerkunci(ss, oldRowCheck ? oldRowCheck[4] : "");
+    if (lockedErrU) return lockedErrU;
+  }
+  for (let bj = 0; bj < insertedRows.length; bj++) {
+    const lockedErrI = tolakMutasiPeriodeTerkunci(ss, insertedRows[bj] ? insertedRows[bj].tanggal : "");
+    if (lockedErrI) return lockedErrI;
+  }
+
   let revertedCount = 0;
 
   // 1. Restore updated rows
@@ -672,6 +720,8 @@ function lunasiTagihan(data) {
   if (!blok || !noRumah || jumlahBayar < 500) {
     return { status: "error", message: "Nominal pelunasan minimal Rp 500." };
   }
+  const lockedErrLunasi = tolakMutasiPeriodeTerkunci(ss, Utilities.formatDate(new Date(), "GMT+7", "yyyy-MM-dd"));
+  if (lockedErrLunasi) return lockedErrLunasi;
 
   const rows = sheetTagihan.getDataRange().getValues();
   let remainingToPay = jumlahBayar;
@@ -722,6 +772,8 @@ function simpanPengeluaran(data) {
   if (!tanggal || nominal <= 0 || !keterangan) {
     return { status: "error", message: "Lengkapi tanggal, keterangan, dan nominal pengeluaran." };
   }
+  const lockedErrKeluar = tolakMutasiPeriodeTerkunci(ss, tanggal);
+  if (lockedErrKeluar) return lockedErrKeluar;
 
   sheetTrx.appendRow([new Date(), petugas, kategori, keterangan, tanggal, nominal, "Pengeluaran", "Keluar"]);
   writeAuditLog(auth, "simpan_pengeluaran", { tanggal: tanggal, kategori: kategori, keterangan: keterangan, nominal: nominal });
@@ -804,6 +856,8 @@ function hapusPengeluaran(data) {
   if ((row[6] || "").toString().trim() !== "Pengeluaran") {
     return { status: "error", message: "Baris yang dipilih bukan data pengeluaran." };
   }
+  const lockedErrHapus = tolakMutasiPeriodeTerkunci(ss, row[4]);
+  if (lockedErrHapus) return lockedErrHapus;
   bersihkanArsipKedaluwarsa(ss);
   arsipkanBaris(ss, "hapusPengeluaran", [{ sheetName: "Transaksi", rows: [row] }]);
   sheetTrx.deleteRow(rowIndex);
@@ -1867,6 +1921,8 @@ function updateTransaksi(data) {
   const tipeRow = (existingRow[6] || "").toString().trim();
   const blok = (existingRow[2] || "").toString().trim().toUpperCase();
   const rNo = normalizeNoRumah(existingRow[3], blok, houseConfig);
+  const lockedErrUpdate = tolakMutasiPeriodeTerkunci(ss, existingRow[4]);
+  if (lockedErrUpdate) return lockedErrUpdate;
 
   // Also repair NoRumah cell format if it had been corrupted to a Date
   if (existingRow[3] instanceof Date || Object.prototype.toString.call(existingRow[3]) === "[object Date]") {
@@ -2014,6 +2070,8 @@ function simpanSetoran(data) {
       return { status: "error", message: "Foto bukti terlalu besar. Gunakan foto yang lebih kecil/terkompres." };
     }
   }
+  const lockedErrSetoran = tolakMutasiPeriodeTerkunci(ss, tanggal);
+  if (lockedErrSetoran) return lockedErrSetoran;
   getSheetSafe(ss, "Setoran").appendRow([new Date(), tanggal, petugas, nominal, catatan, fotoData, "Menunggu", "", ""]);
   writeAuditLog(auth, "simpan_setoran", { tanggal: tanggal, atasNama: petugas, nominal: nominal, adaFoto: !!fotoData });
   return { status: "success", message: "Bukti setoran berhasil dikirim, menunggu konfirmasi Admin." };
@@ -2041,6 +2099,8 @@ function konfirmasiSetoran(data) {
   if (status === "Dikonfirmasi") {
     return { status: "success", message: "Setoran ini sudah dikonfirmasi sebelumnya.", alreadyConfirmed: true };
   }
+  const lockedErrKonfirmasi = tolakMutasiPeriodeTerkunci(ss, row[1]);
+  if (lockedErrKonfirmasi) return lockedErrKonfirmasi;
   sheet.getRange(rowIndex, 7).setValue("Dikonfirmasi");
   sheet.getRange(rowIndex, 8).setValue("Admin");
   sheet.getRange(rowIndex, 9).setValue(new Date());
@@ -2079,6 +2139,690 @@ function getAuditLog(data) {
     });
   }
   return { status: "success", rows: out };
+}
+
+
+// ===== ANGGARAN, ANALITIK, ASET, TUTUP BUKU, PUSAT PERHATIAN =====
+const KATEGORI_PENGELUARAN = ["Operasional", "Ronda", "Sosial", "Kebersihan", "Lainnya"];
+const KONDISI_ASET = ["Baik", "Rusak Ringan", "Rusak Berat"];
+const GANG_RANGES_BACKEND = {
+  JK: [{ blok: "J", from: 1, to: 13 }, { blok: "K", from: 1, to: 8 }],
+  LM: [{ blok: "L", from: 1, to: 16 }, { blok: "M", from: 1, to: 12 }],
+  MN: [{ blok: "M", from: 13, to: 23 }, { blok: "N", from: 1, to: 8 }],
+  NO: [{ blok: "N", from: 9, to: 15 }, { blok: "O", from: 1, to: 13 }]
+};
+
+function validPeriodeStr(v) {
+  const s = (v || "").toString().trim().substring(0, 7);
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(s)) return "";
+  return s;
+}
+function periodeDariTanggal(v) {
+  return validPeriodeStr(normalizeTanggalStr(v, null).substring(0, 7) || (v || "").toString().substring(0, 7));
+}
+function listPeriodeTutupRows(ss) {
+  const sheet = getSheetSafe(ss, "PeriodeTutup");
+  if (sheet.getLastRow() < 2) return [];
+  const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 6).getValues();
+  return rows.map(function(r) {
+    const status = (r[1] || "").toString().trim();
+    return {
+      periode: validPeriodeStr(r[0]),
+      status: status,
+      locked: status === "Terkunci",
+      ditutupOleh: (r[2] || "").toString(),
+      ditutupPada: r[3] ? normalizeTanggalStr(r[3], null) : "",
+      dibukaOleh: (r[4] || "").toString(),
+      dibukaPada: r[5] ? normalizeTanggalStr(r[5], null) : ""
+    };
+  }).filter(function(r) { return !!r.periode; })
+    .sort(function(a, b) { return b.periode.localeCompare(a.periode); });
+}
+function periodeTerkunci(ss, periode) {
+  const p = validPeriodeStr(periode);
+  if (!p) return false;
+  return listPeriodeTutupRows(ss).some(function(r) { return r.periode === p && r.locked; });
+}
+function tolakMutasiPeriodeTerkunci(ss, tanggal) {
+  const periode = periodeDariTanggal(tanggal);
+  if (periode && periodeTerkunci(ss, periode)) {
+    return {
+      status: "error",
+      code: "PERIODE_TERKUNCI",
+      message: "Periode " + periode + " sudah ditutup (tutup buku). Data pada periode ini tidak dapat ditambah, diubah, atau dihapus. Buka kembali periode tersebut bila memang perlu koreksi."
+    };
+  }
+  return null;
+}
+function getPeriodeTutup(data) {
+  const authCheck = requireAuth(data, ["admin", "petugas"]);
+  if (authCheck.error) return authCheck.error;
+  return { status: "success", rows: listPeriodeTutupRows(SpreadsheetApp.getActiveSpreadsheet()) };
+}
+function ubahStatusPeriode(data, tutup) {
+  const authCheck = requireAuth(data, ["admin"]);
+  if (authCheck.error) return authCheck.error;
+  const periode = validPeriodeStr(data && data.periode);
+  const confirmText = (data && data.confirmText ? data.confirmText : "").toString().trim();
+  if (!periode) return { status: "error", message: "Periode tidak valid. Gunakan format YYYY-MM." };
+  if (tutup && confirmText !== "TUTUP") return { status: "error", message: "Ketik TUTUP untuk menutup periode." };
+  if (!tutup && confirmText !== "BUKA") return { status: "error", message: "Ketik BUKA untuk membuka kembali periode." };
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sheet = getSheetSafe(ss, "PeriodeTutup");
+    const rows = sheet.getLastRow() > 1 ? sheet.getRange(2, 1, sheet.getLastRow() - 1, 6).getValues() : [];
+    let rowIndex = -1;
+    for (let i = 0; i < rows.length; i++) {
+      if (validPeriodeStr(rows[i][0]) === periode) { rowIndex = i + 2; break; }
+    }
+    const now = new Date();
+    if (tutup) {
+      if (rowIndex > 0 && (rows[rowIndex - 2][1] || "").toString().trim() === "Terkunci") {
+        return { status: "success", message: "Periode " + periode + " sudah terkunci.", alreadyLocked: true };
+      }
+      if (rowIndex > 0) {
+        sheet.getRange(rowIndex, 1, 1, 6).setValues([[periode, "Terkunci", "Admin", now, "", ""]]);
+      } else {
+        sheet.appendRow([periode, "Terkunci", "Admin", now, "", ""]);
+      }
+      writeAuditLog(authCheck.auth, "tutup_periode", { periode: periode });
+      return { status: "success", message: "Periode " + periode + " berhasil ditutup dan terkunci." };
+    }
+    if (rowIndex < 0 || (rows[rowIndex - 2][1] || "").toString().trim() !== "Terkunci") {
+      return { status: "error", message: "Periode " + periode + " tidak dalam keadaan terkunci." };
+    }
+    sheet.getRange(rowIndex, 2).setValue("Terbuka");
+    sheet.getRange(rowIndex, 5).setValue("Admin");
+    sheet.getRange(rowIndex, 6).setValue(now);
+    writeAuditLog(authCheck.auth, "buka_periode", { periode: periode });
+    return { status: "success", message: "Periode " + periode + " berhasil dibuka kembali." };
+  } finally {
+    lock.releaseLock();
+  }
+}
+function tutupPeriode(data) { return ubahStatusPeriode(data, true); }
+function bukaPeriode(data) { return ubahStatusPeriode(data, false); }
+
+function buildAnggaran(ss, bulan) {
+  const sheet = getSheetSafe(ss, "Anggaran");
+  const anggaranMap = {};
+  if (sheet.getLastRow() > 1) {
+    const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 5).getValues();
+    rows.forEach(function(r) {
+      if (validPeriodeStr(r[0]) === bulan) anggaranMap[(r[1] || "").toString().trim()] = Number(r[2] || 0);
+    });
+  }
+  const realisasiMap = {};
+  const sheetTrx = getSheetSafe(ss, "Transaksi");
+  const dataTrx = sheetTrx.getDataRange().getValues();
+  for (let i = 1; i < dataTrx.length; i++) {
+    if ((dataTrx[i][6] || "").toString().trim() !== "Pengeluaran") continue;
+    if (periodeDariTanggal(dataTrx[i][4]) !== bulan) continue;
+    const kategori = (dataTrx[i][2] || "Operasional").toString().trim() || "Operasional";
+    realisasiMap[kategori] = (realisasiMap[kategori] || 0) + Number(dataTrx[i][5] || 0);
+  }
+  const kategoris = KATEGORI_PENGELUARAN.slice();
+  Object.keys(realisasiMap).forEach(function(k) { if (kategoris.indexOf(k) === -1) kategoris.push(k); });
+  let totalAnggaran = 0;
+  let totalRealisasi = 0;
+  const rows = kategoris.map(function(kategori) {
+    const anggaran = Number(anggaranMap[kategori] || 0);
+    const realisasi = Number(realisasiMap[kategori] || 0);
+    totalAnggaran += anggaran;
+    totalRealisasi += realisasi;
+    return {
+      kategori: kategori,
+      anggaran: anggaran,
+      realisasi: realisasi,
+      sisa: anggaran - realisasi,
+      persen: anggaran > 0 ? Math.round((realisasi / anggaran) * 1000) / 10 : (realisasi > 0 ? 100 : 0),
+      over: realisasi > anggaran
+    };
+  });
+  return { bulan: bulan, rows: rows, totalAnggaran: totalAnggaran, totalRealisasi: totalRealisasi };
+}
+function getAnggaran(data) {
+  const authCheck = requireAuth(data, ["admin"]);
+  if (authCheck.error) return authCheck.error;
+  const bulan = validPeriodeStr(data && data.bulan) || Utilities.formatDate(new Date(), "GMT+7", "yyyy-MM");
+  const built = buildAnggaran(SpreadsheetApp.getActiveSpreadsheet(), bulan);
+  return { status: "success", bulan: built.bulan, rows: built.rows, totalAnggaran: built.totalAnggaran, totalRealisasi: built.totalRealisasi };
+}
+function simpanAnggaran(data) {
+  const authCheck = requireAuth(data, ["admin"]);
+  if (authCheck.error) return authCheck.error;
+  const bulan = validPeriodeStr(data && data.bulan);
+  if (!bulan) return { status: "error", message: "Bulan anggaran tidak valid. Gunakan format YYYY-MM." };
+  const items = (data && Array.isArray(data.items)) ? data.items : [];
+  if (items.length === 0 || items.length > KATEGORI_PENGELUARAN.length) {
+    return { status: "error", message: "Isi anggaran per kategori terlebih dahulu." };
+  }
+  for (let i = 0; i < items.length; i++) {
+    const kategori = (items[i] && items[i].kategori ? items[i].kategori : "").toString().trim();
+    const nominal = Number(items[i] && items[i].nominal);
+    if (KATEGORI_PENGELUARAN.indexOf(kategori) === -1) {
+      return { status: "error", message: "Kategori anggaran tidak dikenal: " + kategori };
+    }
+    if (!isFinite(nominal) || nominal < 0 || nominal > 1000000000 || Math.floor(nominal) !== nominal) {
+      return { status: "error", message: "Nominal anggaran " + kategori + " harus bilangan bulat 0 sampai 1.000.000.000." };
+    }
+  }
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sheet = getSheetSafe(ss, "Anggaran");
+    const rows = sheet.getLastRow() > 1 ? sheet.getRange(2, 1, sheet.getLastRow() - 1, 5).getValues() : [];
+    const now = new Date();
+    items.forEach(function(item) {
+      const kategori = item.kategori.toString().trim();
+      const nominal = Number(item.nominal);
+      let rowIndex = -1;
+      for (let i = 0; i < rows.length; i++) {
+        if (validPeriodeStr(rows[i][0]) === bulan && (rows[i][1] || "").toString().trim() === kategori) { rowIndex = i + 2; break; }
+      }
+      if (rowIndex > 0) {
+        sheet.getRange(rowIndex, 1, 1, 5).setValues([[bulan, kategori, nominal, now, "Admin"]]);
+        rows[rowIndex - 2] = [bulan, kategori, nominal, now, "Admin"];
+      } else {
+        sheet.appendRow([bulan, kategori, nominal, now, "Admin"]);
+        rows.push([bulan, kategori, nominal, now, "Admin"]);
+      }
+    });
+    writeAuditLog(authCheck.auth, "simpan_anggaran", {
+      bulan: bulan,
+      items: items.map(function(it) { return it.kategori + "=" + Number(it.nominal); }).join(", ")
+    });
+    const built = buildAnggaran(ss, bulan);
+    return { status: "success", message: "Anggaran bulan " + bulan + " berhasil disimpan.", bulan: bulan, rows: built.rows, totalAnggaran: built.totalAnggaran, totalRealisasi: built.totalRealisasi };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function gangDariRumah(blok, noRumah) {
+  const no = parseInt(noRumah, 10);
+  const codes = Object.keys(GANG_RANGES_BACKEND);
+  for (let i = 0; i < codes.length; i++) {
+    const ranges = GANG_RANGES_BACKEND[codes[i]];
+    for (let j = 0; j < ranges.length; j++) {
+      if (ranges[j].blok === blok && no >= ranges[j].from && no <= ranges[j].to) return codes[i];
+    }
+  }
+  return "";
+}
+function buildAnalitik(ss, settings, role) {
+  const sheetTrx = getSheetSafe(ss, "Transaksi");
+  const sheetLunas = getSheetSafe(ss, "BulananLunas");
+  const houseConfig = settings.houseConfig || DEFAULT_HOUSE_CONFIG;
+  const houseMeta = settings.houseMeta || {};
+  const dataTrx = sheetTrx.getDataRange().getValues();
+  const dataLunas = sheetLunas.getDataRange().getValues();
+  const tagihanSummary = computeTagihanSummary(dataTrx, dataLunas, houseConfig, houseMeta);
+  const now = new Date();
+  const todayStr = Utilities.formatDate(now, "GMT+7", "yyyy-MM-dd");
+  const bulanIni = todayStr.substring(0, 7);
+  const tanggalHariIni = parseInt(todayStr.substring(8, 10), 10) || 1;
+  const hariDalamBulan = new Date(parseInt(bulanIni.substring(0, 4), 10), parseInt(bulanIni.substring(5, 7), 10), 0).getDate();
+  const sisaHari = Math.max(0, hariDalamBulan - tanggalHariIni);
+
+  const lunasSet = tagihanSummary.lunasSet || {};
+  const latestByDayHouse = {};
+  const pelunasanByHouse = {};
+  let saldo = 0;
+  let pemasukanBulanIni = 0;
+  for (let i = 1; i < dataTrx.length; i++) {
+    const row = dataTrx[i];
+    const tipe = (row[6] || "Harian").toString().trim();
+    const jenisIuran = (row[9] || "Jimpitan").toString().trim();
+    const nominal = Number(row[5] || 0);
+    const tgl = normalizeTanggalStr(row[4], row[0]).substring(0, 10);
+    if (tipe === "Pengeluaran") {
+      saldo -= nominal;
+      continue;
+    }
+    saldo += nominal;
+    if (tgl.substring(0, 7) === bulanIni) pemasukanBulanIni += nominal;
+    if (jenisIuran !== "Jimpitan") continue;
+    const blok = (row[2] || "").toString().trim().toUpperCase();
+    const noRumah = normalizeNoRumah(row[3], blok, houseConfig);
+    if (!blok || !noRumah) continue;
+    if (tipe === "Harian" && tgl.length >= 10) {
+      latestByDayHouse[tgl + "_" + blok + "_" + noRumah] = {
+        tanggal: tgl, bulan: tgl.substring(0, 7), blok: blok, noRumah: noRumah,
+        status: (row[7] || (nominal > 0 ? "Bayar" : "Kosong")).toString().trim()
+      };
+    } else if (tipe === "Pelunasan") {
+      const hKey = blok + "_" + noRumah;
+      pelunasanByHouse[hKey] = (pelunasanByHouse[hKey] || 0) + nominal;
+    }
+  }
+
+  // Umur tunggakan: tanggal Kosong per rumah, pelunasan dianggap melunasi
+  // tunggakan tertua dulu (FIFO), sisa tertua menentukan bucket umur.
+  const kosongDatesByHouse = {};
+  const kepatuhanBlokMap = {};
+  const kepatuhanGangMap = {};
+  Object.keys(GANG_RANGES_BACKEND).forEach(function(g) { kepatuhanGangMap[g] = { gang: g, bayar: 0, kosong: 0 }; });
+  Object.keys(latestByDayHouse).forEach(function(key) {
+    const e = latestByDayHouse[key];
+    if (isHouseKosongPermanen(e.blok, e.noRumah, houseConfig)) return;
+    if (e.bulan === bulanIni) {
+      if (!kepatuhanBlokMap[e.blok]) kepatuhanBlokMap[e.blok] = { blok: e.blok, bayar: 0, kosong: 0 };
+      const gang = gangDariRumah(e.blok, e.noRumah);
+      if (e.status === "Bayar") {
+        kepatuhanBlokMap[e.blok].bayar++;
+        if (gang) kepatuhanGangMap[gang].bayar++;
+      } else if (e.status === "Kosong") {
+        kepatuhanBlokMap[e.blok].kosong++;
+        if (gang) kepatuhanGangMap[gang].kosong++;
+      }
+    }
+    if (e.status !== "Kosong") return;
+    if (lunasSet[e.bulan + "_" + e.blok + "_" + e.noRumah]) return;
+    const hKey = e.blok + "_" + e.noRumah;
+    if (!kosongDatesByHouse[hKey]) kosongDatesByHouse[hKey] = { blok: e.blok, noRumah: e.noRumah, dates: [] };
+    kosongDatesByHouse[hKey].dates.push(e.tanggal);
+  });
+
+  const bucketDefs = [
+    { label: "0-7 hari", min: 0, max: 7 },
+    { label: "8-30 hari", min: 8, max: 30 },
+    { label: "31-90 hari", min: 31, max: 90 },
+    { label: ">90 hari", min: 91, max: Infinity }
+  ];
+  const umurBucket = bucketDefs.map(function(b) { return { label: b.label, jumlahRumah: 0, nominal: 0 }; });
+  const rumahSeringKosong = [];
+  const todayMs = new Date(todayStr + "T00:00:00Z").getTime();
+  Object.keys(kosongDatesByHouse).forEach(function(hKey) {
+    const item = kosongDatesByHouse[hKey];
+    const dates = item.dates.slice().sort();
+    const paidCount = Math.floor((pelunasanByHouse[hKey] || 0) / 500);
+    const sisaDates = dates.slice(Math.min(paidCount, dates.length));
+    if (sisaDates.length === 0) return;
+    const nominalSisa = Math.max(0, dates.length * 500 - (pelunasanByHouse[hKey] || 0));
+    const umurHari = Math.max(0, Math.floor((todayMs - new Date(sisaDates[0] + "T00:00:00Z").getTime()) / 86400000));
+    for (let i = 0; i < bucketDefs.length; i++) {
+      if (umurHari >= bucketDefs[i].min && umurHari <= bucketDefs[i].max) {
+        umurBucket[i].jumlahRumah++;
+        umurBucket[i].nominal += nominalSisa;
+        break;
+      }
+    }
+    const meta = houseMeta[hKey] || {};
+    rumahSeringKosong.push({
+      blok: item.blok,
+      noRumah: item.noRumah,
+      label: item.blok + item.noRumah,
+      nama: meta.nama || "",
+      kosongCount: sisaDates.length,
+      nominal: nominalSisa,
+      terakhirKosong: sisaDates[sisaDates.length - 1],
+      umurHari: umurHari
+    });
+  });
+  rumahSeringKosong.sort(function(a, b) {
+    if (b.kosongCount !== a.kosongCount) return b.kosongCount - a.kosongCount;
+    return b.nominal - a.nominal;
+  });
+
+  function withPersen(list) {
+    return list.map(function(r) {
+      const total = r.bayar + r.kosong;
+      r.persen = total > 0 ? Math.round((r.bayar / total) * 1000) / 10 : null;
+      return r;
+    });
+  }
+  const adaData = pemasukanBulanIni > 0;
+  const rataHarian = adaData ? Math.round(pemasukanBulanIni / tanggalHariIni) : 0;
+  return {
+    bulan: bulanIni,
+    umurBucket: umurBucket,
+    rumahSeringKosong: role === "admin" ? rumahSeringKosong.slice(0, 20) : [],
+    kepatuhanBlok: withPersen(Object.keys(kepatuhanBlokMap).sort().map(function(k) { return kepatuhanBlokMap[k]; })),
+    kepatuhanGang: withPersen(Object.keys(GANG_RANGES_BACKEND).map(function(g) { return kepatuhanGangMap[g]; })),
+    prediksi: {
+      saldo: saldo,
+      rataHarian: rataHarian,
+      sisaHari: sisaHari,
+      prediksiAkhirBulan: adaData ? saldo + rataHarian * sisaHari : saldo,
+      metode: "Rata-rata pemasukan harian bulan berjalan (total pemasukan bulan ini dibagi tanggal hari ini) dikali sisa hari, ditambah saldo saat ini.",
+      adaData: adaData
+    },
+    totalPiutang: tagihanSummary.totalPiutang
+  };
+}
+function getAnalitik(data) {
+  const authCheck = requireAuth(data, ["admin", "petugas"]);
+  if (authCheck.error) return authCheck.error;
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const settings = getPengaturanData(ss);
+  const built = buildAnalitik(ss, settings, authCheck.auth.role);
+  built.status = "success";
+  return built;
+}
+
+function listAsetRows(ss) {
+  const sheetAset = getSheetSafe(ss, "Aset");
+  const sheetPinjam = getSheetSafe(ss, "PeminjamanAset");
+  const pinjaman = [];
+  const dipinjamByAset = {};
+  if (sheetPinjam.getLastRow() > 1) {
+    const rows = sheetPinjam.getRange(2, 1, sheetPinjam.getLastRow() - 1, 11).getValues();
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const status = (rows[i][9] || "Dipinjam").toString().trim() || "Dipinjam";
+      const asetId = (rows[i][2] || "").toString();
+      const jumlah = Number(rows[i][5] || 0);
+      if (status === "Dipinjam") dipinjamByAset[asetId] = (dipinjamByAset[asetId] || 0) + jumlah;
+      pinjaman.push({
+        rowIndex: i + 2,
+        id: (rows[i][0] || "").toString(),
+        asetId: asetId,
+        namaAset: (rows[i][3] || "").toString(),
+        peminjam: (rows[i][4] || "").toString(),
+        jumlah: jumlah,
+        tanggalPinjam: normalizeTanggalStr(rows[i][6], rows[i][1]).substring(0, 10),
+        tanggalKembaliRencana: normalizeTanggalStr(rows[i][7], null).substring(0, 10),
+        tanggalKembali: rows[i][8] ? normalizeTanggalStr(rows[i][8], null).substring(0, 10) : "",
+        status: status,
+        catatan: (rows[i][10] || "").toString()
+      });
+    }
+  }
+  const aset = [];
+  if (sheetAset.getLastRow() > 1) {
+    const rows = sheetAset.getRange(2, 1, sheetAset.getLastRow() - 1, 9).getValues();
+    for (let i = 0; i < rows.length; i++) {
+      const id = (rows[i][0] || "").toString();
+      const jumlah = Number(rows[i][4] || 0);
+      const dipinjam = Number(dipinjamByAset[id] || 0);
+      aset.push({
+        rowIndex: i + 2,
+        id: id,
+        nama: (rows[i][2] || "").toString(),
+        kategori: (rows[i][3] || "").toString(),
+        jumlah: jumlah,
+        kondisi: (rows[i][5] || "Baik").toString(),
+        lokasi: (rows[i][6] || "").toString(),
+        catatan: (rows[i][7] || "").toString(),
+        status: (rows[i][8] || "Aktif").toString().trim() || "Aktif",
+        dipinjam: dipinjam,
+        tersedia: Math.max(0, jumlah - dipinjam)
+      });
+    }
+  }
+  return { rows: aset, pinjaman: pinjaman };
+}
+function getAsetList(data) {
+  const authCheck = requireAuth(data, ["admin", "petugas"]);
+  if (authCheck.error) return authCheck.error;
+  const built = listAsetRows(SpreadsheetApp.getActiveSpreadsheet());
+  return { status: "success", rows: built.rows, pinjaman: built.pinjaman };
+}
+function simpanAset(data) {
+  const authCheck = requireAuth(data, ["admin"]);
+  if (authCheck.error) return authCheck.error;
+  const nama = (data && data.nama ? data.nama : "").toString().trim();
+  const kategori = (data && data.kategori ? data.kategori : "").toString().trim().substring(0, 60);
+  const jumlah = Number(data && data.jumlah);
+  const kondisi = (data && data.kondisi ? data.kondisi : "Baik").toString().trim();
+  const lokasi = (data && data.lokasi ? data.lokasi : "").toString().trim().substring(0, 100);
+  const catatan = (data && data.catatan ? data.catatan : "").toString().trim().substring(0, 300);
+  if (!nama || nama.length > 100) return { status: "error", message: "Nama aset wajib diisi, maksimal 100 karakter." };
+  if (!isFinite(jumlah) || Math.floor(jumlah) !== jumlah || jumlah < 1 || jumlah > 10000) {
+    return { status: "error", message: "Jumlah aset harus bilangan bulat 1 sampai 10.000." };
+  }
+  if (KONDISI_ASET.indexOf(kondisi) === -1) return { status: "error", message: "Kondisi aset tidak valid." };
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sheet = getSheetSafe(ss, "Aset");
+    const rowIndex = Number(data && data.rowIndex);
+    if (rowIndex) {
+      if (rowIndex < 2 || rowIndex > sheet.getLastRow()) return { status: "error", message: "Aset tidak ditemukan." };
+      const existing = sheet.getRange(rowIndex, 1, 1, 9).getValues()[0];
+      if ((existing[8] || "Aktif").toString().trim() !== "Aktif") {
+        return { status: "error", message: "Aset nonaktif tidak dapat diubah." };
+      }
+      const built = listAsetRows(ss);
+      const current = built.rows.filter(function(r) { return r.rowIndex === rowIndex; })[0];
+      if (current && jumlah < current.dipinjam) {
+        return { status: "error", message: "Jumlah aset tidak boleh kurang dari yang sedang dipinjam (" + current.dipinjam + ")." };
+      }
+      sheet.getRange(rowIndex, 1, 1, 9).setValues([[existing[0], existing[1], nama, kategori, jumlah, kondisi, lokasi, catatan, "Aktif"]]);
+      writeAuditLog(authCheck.auth, "ubah_aset", { rowIndex: rowIndex, nama: nama, jumlah: jumlah, kondisi: kondisi });
+      return { status: "success", message: "Aset berhasil diperbarui." };
+    }
+    const id = "AST-" + Utilities.getUuid().substring(0, 8);
+    sheet.appendRow([id, new Date(), nama, kategori, jumlah, kondisi, lokasi, catatan, "Aktif"]);
+    writeAuditLog(authCheck.auth, "tambah_aset", { id: id, nama: nama, jumlah: jumlah, kondisi: kondisi });
+    return { status: "success", message: "Aset berhasil ditambahkan.", id: id };
+  } finally {
+    lock.releaseLock();
+  }
+}
+function nonaktifkanAset(data) {
+  const authCheck = requireAuth(data, ["admin"]);
+  if (authCheck.error) return authCheck.error;
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sheet = getSheetSafe(ss, "Aset");
+    const rowIndex = Number(data && data.rowIndex);
+    if (!rowIndex || rowIndex < 2 || rowIndex > sheet.getLastRow()) return { status: "error", message: "Aset tidak ditemukan." };
+    const built = listAsetRows(ss);
+    const current = built.rows.filter(function(r) { return r.rowIndex === rowIndex; })[0];
+    if (!current) return { status: "error", message: "Aset tidak ditemukan." };
+    if (current.status !== "Aktif") return { status: "success", message: "Aset sudah nonaktif.", alreadyInactive: true };
+    if (current.dipinjam > 0) {
+      return { status: "error", message: "Aset masih dipinjam (" + current.dipinjam + " unit). Kembalikan dulu sebelum dinonaktifkan." };
+    }
+    sheet.getRange(rowIndex, 9).setValue("Nonaktif");
+    writeAuditLog(authCheck.auth, "nonaktifkan_aset", { rowIndex: rowIndex, nama: current.nama });
+    return { status: "success", message: "Aset dinonaktifkan. Riwayat peminjaman tetap tersimpan." };
+  } finally {
+    lock.releaseLock();
+  }
+}
+function simpanPeminjaman(data) {
+  const authCheck = requireAuth(data, ["admin"]);
+  if (authCheck.error) return authCheck.error;
+  const asetId = (data && data.asetId ? data.asetId : "").toString().trim();
+  const peminjam = (data && data.peminjam ? data.peminjam : "").toString().trim();
+  const jumlah = Number(data && data.jumlah);
+  const tanggalPinjam = (data && data.tanggalPinjam ? data.tanggalPinjam : "").toString().trim().substring(0, 10);
+  const tanggalKembaliRencana = (data && data.tanggalKembaliRencana ? data.tanggalKembaliRencana : "").toString().trim().substring(0, 10);
+  const catatan = (data && data.catatan ? data.catatan : "").toString().trim().substring(0, 300);
+  if (!asetId) return { status: "error", message: "Pilih aset yang dipinjam." };
+  if (!peminjam || peminjam.length > 100) return { status: "error", message: "Nama peminjam wajib diisi, maksimal 100 karakter." };
+  if (!isFinite(jumlah) || Math.floor(jumlah) !== jumlah || jumlah < 1) {
+    return { status: "error", message: "Jumlah pinjam harus bilangan bulat minimal 1." };
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggalPinjam)) return { status: "error", message: "Tanggal pinjam tidak valid." };
+  if (tanggalKembaliRencana && !/^\d{4}-\d{2}-\d{2}$/.test(tanggalKembaliRencana)) {
+    return { status: "error", message: "Tanggal rencana kembali tidak valid." };
+  }
+  if (tanggalKembaliRencana && tanggalKembaliRencana < tanggalPinjam) {
+    return { status: "error", message: "Tanggal rencana kembali tidak boleh sebelum tanggal pinjam." };
+  }
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const built = listAsetRows(ss);
+    const aset = built.rows.filter(function(r) { return r.id === asetId; })[0];
+    if (!aset) return { status: "error", message: "Aset tidak ditemukan." };
+    if (aset.status !== "Aktif") return { status: "error", message: "Aset nonaktif tidak dapat dipinjam." };
+    if (jumlah > aset.tersedia) {
+      return { status: "error", message: "Stok tersedia hanya " + aset.tersedia + " unit." };
+    }
+    const id = "PNJ-" + Utilities.getUuid().substring(0, 8);
+    getSheetSafe(ss, "PeminjamanAset").appendRow([
+      id, new Date(), asetId, aset.nama, peminjam, jumlah,
+      tanggalPinjam, tanggalKembaliRencana, "", "Dipinjam", catatan
+    ]);
+    writeAuditLog(authCheck.auth, "pinjam_aset", { id: id, aset: aset.nama, peminjam: peminjam, jumlah: jumlah, tanggalPinjam: tanggalPinjam });
+    return { status: "success", message: "Peminjaman aset berhasil dicatat.", id: id };
+  } finally {
+    lock.releaseLock();
+  }
+}
+function kembalikanPeminjaman(data) {
+  const authCheck = requireAuth(data, ["admin"]);
+  if (authCheck.error) return authCheck.error;
+  const tanggalKembali = (data && data.tanggalKembali ? data.tanggalKembali : Utilities.formatDate(new Date(), "GMT+7", "yyyy-MM-dd")).toString().trim().substring(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggalKembali)) return { status: "error", message: "Tanggal kembali tidak valid." };
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sheet = getSheetSafe(ss, "PeminjamanAset");
+    const rowIndex = Number(data && data.rowIndex);
+    if (!rowIndex || rowIndex < 2 || rowIndex > sheet.getLastRow()) return { status: "error", message: "Data peminjaman tidak ditemukan." };
+    const row = sheet.getRange(rowIndex, 1, 1, 11).getValues()[0];
+    if ((row[9] || "").toString().trim() === "Kembali") {
+      return { status: "success", message: "Peminjaman ini sudah dikembalikan sebelumnya.", alreadyReturned: true };
+    }
+    sheet.getRange(rowIndex, 9).setValue(tanggalKembali);
+    sheet.getRange(rowIndex, 10).setValue("Kembali");
+    writeAuditLog(authCheck.auth, "kembalikan_aset", {
+      rowIndex: rowIndex, aset: (row[3] || "").toString(),
+      peminjam: (row[4] || "").toString(), tanggalKembali: tanggalKembali
+    });
+    return { status: "success", message: "Aset berhasil dicatat kembali." };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function buildPusatPerhatian(ss, settings, auth) {
+  const items = [];
+  const now = new Date();
+  const todayStr = Utilities.formatDate(now, "GMT+7", "yyyy-MM-dd");
+  const jamSekarang = Utilities.formatDate(now, "GMT+7", "HH:mm");
+  const hariNames = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+  const hariIni = hariNames[now.getDay()];
+  const petugasHariIni = (settings.petugasList || []).filter(function(p) {
+    return (p.jadwalHari || "").toLowerCase().indexOf(hariIni.toLowerCase()) !== -1;
+  });
+  const sheetTrx = getSheetSafe(ss, "Transaksi");
+  const dataTrx = sheetTrx.getDataRange().getValues();
+  const inputToday = {};
+  for (let i = 1; i < dataTrx.length; i++) {
+    if ((dataTrx[i][6] || "").toString().trim() !== "Harian") continue;
+    if (normalizeTanggalStr(dataTrx[i][4], dataTrx[i][0]).substring(0, 10) === todayStr) {
+      inputToday[(dataTrx[i][1] || "").toString().trim()] = true;
+    }
+  }
+  const setoranPending = listSetoranRows(ss, "", "Menunggu");
+  if (auth.role === "admin") {
+    if (jamSekarang >= normalizeJamBatas(settings.jamBatasInput)) {
+      petugasHariIni.forEach(function(p) {
+        if (!inputToday[p.nama]) {
+          items.push({
+            level: "danger",
+            judul: p.nama + " belum input hari ini",
+            detail: "Jadwal " + hariIni + " (" + (p.blokTugas || "-") + ") sudah melewati jam batas " + normalizeJamBatas(settings.jamBatasInput) + " WIB.",
+            aksi: "input"
+          });
+        }
+      });
+    }
+    const setoranLama = setoranPending.filter(function(s) {
+      const ts = s.tanggal ? new Date(s.tanggal + "T00:00:00Z").getTime() : 0;
+      return ts && (Date.now() - ts) > 24 * 60 * 60 * 1000;
+    });
+    if (setoranLama.length > 0) {
+      items.push({
+        level: "warn",
+        judul: setoranLama.length + " setoran belum dikonfirmasi lebih dari 1 hari",
+        detail: "Total Rp " + setoranLama.reduce(function(a, s) { return a + s.nominal; }, 0).toLocaleString("id-ID") + " menunggu konfirmasi Admin.",
+        aksi: "setoran"
+      });
+    }
+    const analitik = buildAnalitik(ss, settings, "admin");
+    const tunggakanBesar = analitik.rumahSeringKosong.filter(function(r) { return r.nominal >= 10000; });
+    if (tunggakanBesar.length > 0) {
+      items.push({
+        level: "warn",
+        judul: tunggakanBesar.length + " rumah tunggakan di atas Rp 10.000",
+        detail: "Total tunggakan rumah tersebut Rp " + tunggakanBesar.reduce(function(a, r) { return a + r.nominal; }, 0).toLocaleString("id-ID") + ".",
+        aksi: "laporan"
+      });
+    }
+    const anggaran = buildAnggaran(ss, todayStr.substring(0, 7));
+    anggaran.rows.forEach(function(r) {
+      if (r.over) {
+        items.push({
+          level: "danger",
+          judul: "Anggaran " + r.kategori + " over-budget",
+          detail: "Realisasi Rp " + r.realisasi.toLocaleString("id-ID") + " dari anggaran Rp " + r.anggaran.toLocaleString("id-ID") + " bulan ini.",
+          aksi: "anggaran"
+        });
+      }
+    });
+  } else {
+    const saya = petugasHariIni.filter(function(p) { return p.nama === auth.petugas; })[0];
+    if (saya) {
+      items.push({
+        level: inputToday[auth.petugas] ? "info" : "warn",
+        judul: inputToday[auth.petugas] ? "Input hari ini sudah tercatat" : "Hari ini jadwal keliling Anda",
+        detail: "Gang/blok tugas: " + (saya.blokTugas || "-") + ". Jam batas input " + normalizeJamBatas(settings.jamBatasInput) + " WIB.",
+        aksi: "input"
+      });
+    }
+    const pendingSaya = setoranPending.filter(function(s) { return s.petugas === auth.petugas; });
+    if (pendingSaya.length > 0) {
+      items.push({
+        level: "info",
+        judul: pendingSaya.length + " setoran Anda menunggu konfirmasi",
+        detail: "Total Rp " + pendingSaya.reduce(function(a, s) { return a + s.nominal; }, 0).toLocaleString("id-ID") + " belum dikonfirmasi Admin.",
+        aksi: "setoran"
+      });
+    }
+  }
+  return items;
+}
+function getPusatPerhatian(data) {
+  const authCheck = requireAuth(data, ["admin", "petugas"]);
+  if (authCheck.error) return authCheck.error;
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const settings = getPengaturanData(ss);
+  return { status: "success", items: buildPusatPerhatian(ss, settings, authCheck.auth) };
+}
+
+/**
+ * Trigger pengingat harian OPSIONAL, default TIDAK aktif.
+ * Cara mengaktifkan (Admin, manual, sekali saja dari editor Apps Script):
+ *   1. Buka editor Apps Script proyek ini, pilih fungsi
+ *      setupTriggerPengingatHarian, lalu klik Run dan setujui izin.
+ *   2. Fungsi itu membuat trigger harian sekitar pukul 21.00 yang hanya
+ *      mencatat ringkasan pusat perhatian ke AuditLog dan Logger.
+ *      TIDAK mengirim WhatsApp/email otomatis.
+ * Cara menonaktifkan: menu Triggers (ikon jam) di editor Apps Script,
+ * hapus trigger pengingatHarianOtomatis.
+ */
+function setupTriggerPengingatHarian() {
+  if (typeof ScriptApp === "undefined") throw new Error("ScriptApp tidak tersedia di lingkungan ini.");
+  const existing = ScriptApp.getProjectTriggers().filter(function(t) {
+    return t.getHandlerFunction() === "pengingatHarianOtomatis";
+  });
+  if (existing.length > 0) return "Trigger pengingat harian sudah aktif.";
+  ScriptApp.newTrigger("pengingatHarianOtomatis").timeBased().everyDays(1).atHour(21).create();
+  return "Trigger pengingat harian dibuat (sekitar pukul 21.00).";
+}
+function pengingatHarianOtomatis() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const settings = getPengaturanData(ss);
+  const items = buildPusatPerhatian(ss, settings, { role: "admin", petugas: "" });
+  const ringkasan = items.map(function(it) { return it.judul; }).join("; ") || "Tidak ada perhatian khusus.";
+  if (typeof Logger !== "undefined") Logger.log("Pengingat harian Jimpitan RT 24: " + ringkasan);
+  writeAuditLog({ role: "admin", petugas: "" }, "pengingat_harian_otomatis", { jumlah: items.length, ringkasan: ringkasan.substring(0, 500) });
+  return ringkasan;
 }
 
 function buildRekapPetugas(ss, settings) {
