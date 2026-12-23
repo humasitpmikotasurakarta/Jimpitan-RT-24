@@ -69,6 +69,8 @@ function doPost(e) {
       result = simpanSetoran(body.data);
     } else if (body.action === "getSetoranList") {
       result = getSetoranList(body.data);
+    } else if (body.action === "getSaldoSetoran") {
+      result = getSaldoSetoran(body.data);
     } else if (body.action === "konfirmasiSetoran") {
       result = konfirmasiSetoran(body.data);
     } else if (body.action === "getAuditLog") {
@@ -2044,6 +2046,125 @@ function listSetoranRows(ss, petugasFilter, statusFilter) {
   return out;
 }
 
+// Saldo setoran petugas: uang yang sudah diambil/dicatat atas nama petugas
+// dikurangi setoran yang sudah tercatat (terkonfirmasi + menunggu).
+// Yang dihitung sebagai "diambil": transaksi berstatus Bayar atas nama petugas
+// bertipe Harian, Bulanan, dan IuranLain (Bulanan/IuranLain diinput Admin atas
+// nama petugas, uangnya dipegang petugas tersebut). Pelunasan tidak dihitung
+// karena selalu dicatat atas nama Admin, Pengeluaran dan Kosong juga tidak.
+// Harian didedupe per tanggal+rumah dan Bulanan per bulan+rumah (baris terakhir
+// menang) agar koreksi/duplikat lama tidak menghitung uang yang sama dua kali.
+function hitungSaldoSetoran(ss, petugas) {
+  const rincian = {
+    harian: { nominal: 0, jumlah: 0 },
+    bulanan: { nominal: 0, jumlah: 0 },
+    iuranLain: { nominal: 0, jumlah: 0 }
+  };
+  let totalDiambil = 0;
+  let jumlahTransaksi = 0;
+  const rumahSet = {};
+  let tanggalTerakhirDiambil = "";
+
+  const sheetTrx = getSheetSafe(ss, "Transaksi");
+  const dataTrx = sheetTrx.getDataRange().getValues();
+  const harianTerakhir = {};
+  const bulananTerakhir = {};
+  const iuranLainRows = [];
+  for (let i = 1; i < dataTrx.length; i++) {
+    const row = dataTrx[i];
+    const tipe = (row[6] || "Harian").toString().trim() || "Harian";
+    if (tipe !== "Harian" && tipe !== "Bulanan" && tipe !== "IuranLain") continue;
+    const nominal = Number(row[5] || 0);
+    const entry = {
+      petugas: (row[1] || "").toString().trim(),
+      blok: (row[2] || "").toString().trim().toUpperCase(),
+      noRumah: (row[3] || "").toString().trim(),
+      tanggal: normalizeTanggalStr(row[4], row[0]).substring(0, 10),
+      nominal: isNaN(nominal) ? 0 : nominal,
+      tipe: tipe,
+      status: (row[7] || (nominal > 0 ? "Bayar" : "Kosong")).toString().trim(),
+      jenisIuran: (row[9] || "Jimpitan").toString().trim()
+    };
+    if (tipe === "Harian") {
+      harianTerakhir[entry.tanggal + "_" + entry.blok + "_" + entry.noRumah] = entry;
+    } else if (tipe === "Bulanan") {
+      bulananTerakhir[entry.tanggal.substring(0, 7) + "_" + entry.blok + "_" + entry.noRumah + "_" + entry.jenisIuran] = entry;
+    } else {
+      iuranLainRows.push(entry);
+    }
+  }
+  const entries = Object.keys(harianTerakhir).map(function(k) { return harianTerakhir[k]; })
+    .concat(Object.keys(bulananTerakhir).map(function(k) { return bulananTerakhir[k]; }))
+    .concat(iuranLainRows);
+  entries.forEach(function(entry) {
+    if (entry.petugas !== petugas) return;
+    if (entry.status !== "Bayar" || entry.nominal <= 0) return;
+    totalDiambil += entry.nominal;
+    jumlahTransaksi++;
+    rumahSet[entry.blok + "_" + entry.noRumah] = true;
+    if (entry.tanggal > tanggalTerakhirDiambil) tanggalTerakhirDiambil = entry.tanggal;
+    const bucket = entry.tipe === "Harian" ? rincian.harian
+      : (entry.tipe === "Bulanan" ? rincian.bulanan : rincian.iuranLain);
+    bucket.nominal += entry.nominal;
+    bucket.jumlah++;
+  });
+
+  let sudahDisetorTerkonfirmasi = 0;
+  let setoranPending = 0;
+  let tanggalSetoranTerakhir = "";
+  let tanggalSetoranTerkonfirmasiTerakhir = "";
+  const sheetSetoran = getSheetSafe(ss, "Setoran");
+  const dataSetoran = sheetSetoran.getDataRange().getValues();
+  for (let j = 1; j < dataSetoran.length; j++) {
+    if ((dataSetoran[j][2] || "").toString().trim() !== petugas) continue;
+    const nominalSetor = Number(dataSetoran[j][3] || 0);
+    if (isNaN(nominalSetor) || nominalSetor <= 0) continue;
+    const statusSetor = (dataSetoran[j][6] || "Menunggu").toString().trim() || "Menunggu";
+    const tglSetor = normalizeTanggalStr(dataSetoran[j][1], dataSetoran[j][0]).substring(0, 10);
+    if (tglSetor > tanggalSetoranTerakhir) tanggalSetoranTerakhir = tglSetor;
+    if (statusSetor === "Dikonfirmasi" || statusSetor === "Sudah Diterima") {
+      sudahDisetorTerkonfirmasi += nominalSetor;
+      if (tglSetor > tanggalSetoranTerkonfirmasiTerakhir) tanggalSetoranTerkonfirmasiTerakhir = tglSetor;
+    } else {
+      setoranPending += nominalSetor;
+    }
+  }
+
+  const selisih = totalDiambil - sudahDisetorTerkonfirmasi - setoranPending;
+  return {
+    petugas: petugas,
+    totalDiambil: totalDiambil,
+    rincian: rincian,
+    jumlahTransaksi: jumlahTransaksi,
+    jumlahRumah: Object.keys(rumahSet).length,
+    tanggalTerakhirDiambil: tanggalTerakhirDiambil,
+    sudahDisetorTerkonfirmasi: sudahDisetorTerkonfirmasi,
+    setoranPending: setoranPending,
+    sisaWajibSetor: Math.max(selisih, 0),
+    kelebihanSetor: Math.max(-selisih, 0),
+    tanggalSetoranTerakhir: tanggalSetoranTerakhir,
+    tanggalSetoranTerkonfirmasiTerakhir: tanggalSetoranTerkonfirmasiTerakhir
+  };
+}
+
+function getSaldoSetoran(data) {
+  const authCheck = requireAuth(data, ["admin", "petugas"]);
+  if (authCheck.error) return authCheck.error;
+  const auth = authCheck.auth;
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let petugas = (data && data.petugas ? data.petugas : "").toString().trim();
+  if (auth.role === "petugas") {
+    // Petugas hanya boleh melihat saldonya sendiri, apa pun yang diminta frontend.
+    petugas = auth.petugas;
+  } else {
+    const settings = getPengaturanData(ss);
+    if ((settings.petugasList || []).map(function(p) { return p.nama; }).indexOf(petugas) === -1) {
+      return { status: "error", message: "Pilih petugas yang valid terlebih dahulu." };
+    }
+  }
+  return { status: "success", saldo: hitungSaldoSetoran(ss, petugas) };
+}
+
 function simpanSetoran(data) {
   const authCheck = requireAuth(data, ["admin", "petugas"]);
   if (authCheck.error) return authCheck.error;
@@ -2072,9 +2193,26 @@ function simpanSetoran(data) {
   }
   const lockedErrSetoran = tolakMutasiPeriodeTerkunci(ss, tanggal);
   if (lockedErrSetoran) return lockedErrSetoran;
-  getSheetSafe(ss, "Setoran").appendRow([new Date(), tanggal, petugas, nominal, catatan, fotoData, "Menunggu", "", ""]);
-  writeAuditLog(auth, "simpan_setoran", { tanggal: tanggal, atasNama: petugas, nominal: nominal, adaFoto: !!fotoData });
-  return { status: "success", message: "Bukti setoran berhasil dikirim, menunggu konfirmasi Admin." };
+  // Nominal berbeda dari sisa tetap sah (setoran parsial/kelebihan); server hanya
+  // mencatat sisa menurut hitungan server ke audit, tidak menolak kiriman.
+  const lockSetoran = LockService.getScriptLock();
+  lockSetoran.waitLock(10000);
+  try {
+    const saldoSebelum = hitungSaldoSetoran(ss, petugas);
+    getSheetSafe(ss, "Setoran").appendRow([new Date(), tanggal, petugas, nominal, catatan, fotoData, "Menunggu", "", ""]);
+    writeAuditLog(auth, "simpan_setoran", {
+      tanggal: tanggal, atasNama: petugas, nominal: nominal, adaFoto: !!fotoData,
+      sisaWajibSetorSebelum: saldoSebelum.sisaWajibSetor,
+      selisihDariSisa: nominal - saldoSebelum.sisaWajibSetor
+    });
+    return {
+      status: "success",
+      message: "Bukti setoran berhasil dikirim, menunggu konfirmasi Admin.",
+      saldo: hitungSaldoSetoran(ss, petugas)
+    };
+  } finally {
+    lockSetoran.releaseLock();
+  }
 }
 
 function getSetoranList(data) {

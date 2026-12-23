@@ -2031,11 +2031,13 @@
                 </div>
                 <div class="form-group">
                     <label for="inptSetorPetugas">Petugas yang Menyerahkan</label>
-                    <select id="inptSetorPetugas" class="form-control"></select>
+                    <select id="inptSetorPetugas" class="form-control" onchange="onSetorPetugasChange()"></select>
                 </div>
+                <div id="saldoSetoranCard" class="form-group" role="status" aria-live="polite" style="display:none;"></div>
                 <div class="form-group">
                     <label for="inptSetorNominal">Nominal Diserahkan (Rp)</label>
-                    <input type="number" id="inptSetorNominal" class="form-control" min="500" step="500" placeholder="Contoh: 25000">
+                    <input type="number" id="inptSetorNominal" class="form-control" min="500" step="500" placeholder="Otomatis sesuai sisa wajib setor" oninput="onSetorNominalManual()">
+                    <div id="setorNominalHint" style="font-size:11px; color:var(--text-muted); margin-top:6px;"></div>
                 </div>
                 <div class="form-group">
                     <label for="inptSetorCatatan">Catatan (Opsional)</label>
@@ -3082,6 +3084,9 @@
         let deferredPwaPrompt = null;
         let pendingSaveContext = null;
         let memoriSetoranList = [];
+        let saldoSetoranData = null;
+        let saldoSetoranPetugas = '';
+        let setorNominalManual = false;
         let memoriAuditLog = [];
         let memoriRekapPetugas = [];
         let memoriRekapPetugasBulan = '';
@@ -3522,6 +3527,7 @@
                 if (tglSetorEl && !tglSetorEl.value) tglSetorEl.value = getLocalDateStr();
                 syncDynamicSelects();
                 loadSetoranList();
+                loadSaldoSetoran(true);
             } else if (mode === 'Riwayat') {
                 document.getElementById('btnRiwayat').classList.add('active');
                 document.getElementById('formRiwayat').style.display = 'block';
@@ -5732,6 +5738,7 @@
                     hapusPengumuman: function (d) { callGAS('hapusPengumuman', d, onSuccess, onFailure); },
                     simpanSetoran: function (d) { callGAS('simpanSetoran', d, onSuccess, onFailure); },
                     getSetoranList: function (d) { callGAS('getSetoranList', d, onSuccess, onFailure); },
+                    getSaldoSetoran: function (d) { callGAS('getSaldoSetoran', d, onSuccess, onFailure); },
                     konfirmasiSetoran: function (d) { callGAS('konfirmasiSetoran', d, onSuccess, onFailure); },
                     getAuditLog: function (d) { callGAS('getAuditLog', d, onSuccess, onFailure); },
                     getAnggaran: function (d) { callGAS('getAnggaran', d, onSuccess, onFailure); },
@@ -5885,6 +5892,15 @@
             bulananSelectedNos = [];
             pendingSetoranFotoData = '';
             memoriSetoranList = [];
+            saldoSetoranData = null;
+            saldoSetoranPetugas = '';
+            setorNominalManual = false;
+            const setorNominalEl = document.getElementById('inptSetorNominal');
+            if (setorNominalEl) setorNominalEl.value = '';
+            const saldoCardEl = document.getElementById('saldoSetoranCard');
+            if (saldoCardEl) { saldoCardEl.style.display = 'none'; saldoCardEl.innerHTML = ''; }
+            const setorHintEl = document.getElementById('setorNominalHint');
+            if (setorHintEl) setorHintEl.innerText = '';
             const fotoInp = document.getElementById('inptSetorFotoFile');
             if (fotoInp) fotoInp.value = '';
             const fotoPrev = document.getElementById('setorFotoPreview');
@@ -6954,6 +6970,113 @@
             reader.readAsDataURL(file);
         }
 
+        function formatRpSaldo(n) {
+            return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+        }
+
+        function onSetorPetugasChange() {
+            // Ganti petugas = nominal otomatis dihitung ulang untuk petugas itu.
+            loadSaldoSetoran(true);
+        }
+
+        function onSetorNominalManual() {
+            setorNominalManual = true;
+            updateSetorNominalHint();
+        }
+
+        function updateSetorNominalHint() {
+            const hint = document.getElementById('setorNominalHint');
+            if (!hint) return;
+            const nominalEl = document.getElementById('inptSetorNominal');
+            const petugas = document.getElementById('inptSetorPetugas').value;
+            if (!saldoSetoranData || saldoSetoranPetugas !== petugas) { hint.innerText = ''; return; }
+            const sisa = Number(saldoSetoranData.sisaWajibSetor || 0);
+            const nominal = parseInt(nominalEl ? nominalEl.value : '', 10) || 0;
+            if (nominal === sisa && sisa > 0) {
+                hint.innerText = 'Sesuai sisa wajib setor ' + saldoSetoranData.petugas + '. Nominal tetap bisa diubah manual.';
+                hint.style.color = 'var(--text-muted)';
+            } else if (nominal > 0 && nominal < sisa) {
+                hint.innerText = 'Kurang ' + formatRpSaldo(sisa - nominal) + ' dari sisa wajib setor (setoran parsial, sisanya tetap tercatat).';
+                hint.style.color = '#D97706';
+            } else if (nominal > sisa) {
+                hint.innerText = 'Lebih ' + formatRpSaldo(nominal - sisa) + ' dari sisa wajib setor.';
+                hint.style.color = '#D97706';
+            } else if (sisa > 0) {
+                hint.innerText = 'Sisa wajib setor: ' + formatRpSaldo(sisa) + '.';
+                hint.style.color = 'var(--text-muted)';
+            } else {
+                hint.innerText = '';
+            }
+        }
+
+        function renderSaldoSetoranCard(html) {
+            const card = document.getElementById('saldoSetoranCard');
+            if (!card) return;
+            if (!html) { card.style.display = 'none'; card.innerHTML = ''; return; }
+            card.style.display = 'block';
+            card.innerHTML = '<div class="settings-card" style="border-color:var(--primary-border); background:var(--primary-light); font-size:12px;">' + html + '</div>';
+        }
+
+        function loadSaldoSetoran(fillNominal) {
+            const sel = document.getElementById('inptSetorPetugas');
+            const petugas = sel ? sel.value : '';
+            if (!petugas) {
+                saldoSetoranData = null;
+                saldoSetoranPetugas = '';
+                renderSaldoSetoranCard('<strong>Saldo setoran</strong><div style="color:var(--text-muted); margin-top:4px;">Pilih petugas dulu, nominal otomatis terisi sisa uang jimpitan yang belum disetorkan petugas tersebut.</div>');
+                updateSetorNominalHint();
+                return;
+            }
+            renderSaldoSetoranCard('<strong>Saldo setoran ' + escapeHtml(petugas) + '</strong><div style="color:var(--text-muted); margin-top:4px;">Menghitung uang yang sudah diambil dan belum disetorkan...</div>');
+            callGAS('getSaldoSetoran', { petugas: petugas }, function (res) {
+                // Abaikan respons basi bila petugas sudah diganti lagi.
+                const selNow = document.getElementById('inptSetorPetugas');
+                if (!selNow || selNow.value !== petugas) return;
+                if (!res || res.status === 'error' || !res.saldo) {
+                    saldoSetoranData = null;
+                    saldoSetoranPetugas = '';
+                    renderSaldoSetoranCard('<strong>Saldo setoran ' + escapeHtml(petugas) + '</strong><div style="color:#DC2626; margin-top:4px;">Gagal memuat saldo otomatis' + (res && res.message ? (': ' + escapeHtml(res.message)) : '') + '. Nominal bisa diisi manual.</div>');
+                    updateSetorNominalHint();
+                    return;
+                }
+                saldoSetoranData = res.saldo;
+                saldoSetoranPetugas = res.saldo.petugas || petugas;
+                const d = res.saldo;
+                const rincian = d.rincian || {};
+                const rincianText = [
+                    rincian.harian && rincian.harian.nominal ? ('Harian ' + formatRpSaldo(rincian.harian.nominal)) : '',
+                    rincian.bulanan && rincian.bulanan.nominal ? ('Bulanan ' + formatRpSaldo(rincian.bulanan.nominal)) : '',
+                    rincian.iuranLain && rincian.iuranLain.nominal ? ('Iuran lain ' + formatRpSaldo(rincian.iuranLain.nominal)) : ''
+                ].filter(Boolean).join(' • ');
+                let html = '<strong>Saldo setoran ' + escapeHtml(d.petugas) + '</strong>' +
+                    '<div style="display:flex; justify-content:space-between; margin-top:8px;"><span>Total sudah diambil (' + Number(d.jumlahTransaksi || 0) + ' transaksi, ' + Number(d.jumlahRumah || 0) + ' rumah)</span><strong>' + formatRpSaldo(d.totalDiambil) + '</strong></div>' +
+                    (rincianText ? ('<div style="color:var(--text-muted); font-size:11px; margin-top:2px;">' + escapeHtml(rincianText) + '</div>') : '') +
+                    '<div style="display:flex; justify-content:space-between; margin-top:4px;"><span>Sudah disetor terkonfirmasi</span><span>− ' + formatRpSaldo(d.sudahDisetorTerkonfirmasi) + '</span></div>' +
+                    '<div style="display:flex; justify-content:space-between; margin-top:4px;"><span>Setoran menunggu konfirmasi</span><span>− ' + formatRpSaldo(d.setoranPending) + '</span></div>' +
+                    '<div style="display:flex; justify-content:space-between; margin-top:8px; padding-top:8px; border-top:1px solid var(--primary-border); font-size:13px;"><strong>Sisa wajib setor</strong><strong style="color:var(--primary);">' + formatRpSaldo(d.sisaWajibSetor) + '</strong></div>';
+                if (Number(d.kelebihanSetor || 0) > 0) {
+                    html += '<div style="color:#D97706; margin-top:4px;">Kelebihan setor tercatat: ' + formatRpSaldo(d.kelebihanSetor) + ' (setoran tercatat lebih besar dari uang yang diambil).</div>';
+                }
+                html += '<div style="color:var(--text-muted); font-size:11px; margin-top:8px;">' +
+                    (d.tanggalSetoranTerakhir ? ('Setoran terakhir tercatat: ' + escapeHtml(formatTanggalID(d.tanggalSetoranTerakhir)) + '. ') : 'Belum ada setoran tercatat. ') +
+                    'Perhitungan dari seluruh data tercatat dikurangi setoran tercatat; setoran lama sebelum fitur ini yang tidak tercatat ikut terhitung sebagai sisa. Nominal tetap bisa diubah manual.</div>';
+                renderSaldoSetoranCard(html);
+                if (fillNominal) {
+                    const nominalEl = document.getElementById('inptSetorNominal');
+                    if (nominalEl) nominalEl.value = Number(d.sisaWajibSetor || 0) > 0 ? Number(d.sisaWajibSetor) : '';
+                    setorNominalManual = false;
+                }
+                updateSetorNominalHint();
+            }, function () {
+                const selNow = document.getElementById('inptSetorPetugas');
+                if (!selNow || selNow.value !== petugas) return;
+                saldoSetoranData = null;
+                saldoSetoranPetugas = '';
+                renderSaldoSetoranCard('<strong>Saldo setoran ' + escapeHtml(petugas) + '</strong><div style="color:#DC2626; margin-top:4px;">Gagal memuat saldo otomatis. Periksa koneksi, atau isi nominal manual.</div>');
+                updateSetorNominalHint();
+            });
+        }
+
         function submitSetoran() {
             const tanggal = document.getElementById('inptSetorTanggal').value;
             const petugas = document.getElementById('inptSetorPetugas').value;
@@ -6964,6 +7087,15 @@
             if (!tanggal || !petugas || nominal <= 0) {
                 alert('Harap lengkapi tanggal, petugas, dan nominal setoran.');
                 return;
+            }
+            if (saldoSetoranData && saldoSetoranPetugas === petugas) {
+                const sisaSetor = Number(saldoSetoranData.sisaWajibSetor || 0);
+                if (nominal !== sisaSetor) {
+                    const bedaText = nominal < sisaSetor
+                        ? ('kurang ' + formatRpSaldo(sisaSetor - nominal) + ' dari sisa wajib setor ' + formatRpSaldo(sisaSetor) + ' (setoran parsial)')
+                        : ('lebih ' + formatRpSaldo(nominal - sisaSetor) + ' dari sisa wajib setor ' + formatRpSaldo(sisaSetor));
+                    if (!confirm('Nominal ' + formatRpSaldo(nominal) + ' ' + bedaText + ' untuk ' + petugas + '. Tetap kirim setoran ini?')) return;
+                }
             }
             if (btn) { btn.disabled = true; btn.innerText = 'Mengirim...'; }
             callGAS('simpanSetoran', {
@@ -6987,6 +7119,7 @@
                 if (prevImg) prevImg.style.display = 'none';
                 alert((res && res.message) ? res.message : 'Bukti setoran berhasil dikirim.');
                 loadSetoranList();
+                loadSaldoSetoran(true);
                 loadDashboard();
             }, function () {
                 if (btn) { btn.disabled = false; btn.innerText = 'Kirim Bukti Setoran'; }
@@ -7066,6 +7199,7 @@
                 }
                 alert((res && res.message) ? res.message : 'Setoran dikonfirmasi.');
                 loadSetoranList();
+                loadSaldoSetoran(!setorNominalManual);
                 loadDashboard();
             }, function () {
                 alert('Gagal mengonfirmasi setoran.');
