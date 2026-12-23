@@ -1373,8 +1373,8 @@
                     </div>
                 </div>
                 <label class="remember-row" for="loginRememberMe">
-                    <input type="checkbox" id="loginRememberMe" checked>
-                    <span>Ingat saya di perangkat ini</span>
+                    <input type="checkbox" id="loginRememberMe">
+                    <span>Ingat saya di perangkat ini (maksimal 1 minggu)</span>
                 </label>
                 <p id="loginError" role="alert"
                     style="display:none; color:#DC2626; font-size:12px; font-weight:600; margin-bottom:14px; text-align:center;">
@@ -1730,9 +1730,6 @@
                     <input type="number" id="inptNominal" class="form-control" value="15000">
                 </div>
                 <button type="button" class="btn-submit" onclick="submitBulanan()" id="btnSaveBulanan">Simpan</button>
-                <div style="margin:0 24px 24px;">
-                    <button type="button" class="btn-outline-pill" onclick="bukaModalQrisDariBulanan()">📱 Bayar via QRIS</button>
-                </div>
             </div>
 
             <!-- FORM IURAN LAIN (#24) -->
@@ -1991,6 +1988,10 @@
                 <button onclick="konfirmasiResetData()"
                     style="width:100%; padding:14px; background:#FEF2F2; color:#DC2626; border:1.5px solid #FECACA; border-radius:999px; font-weight:700; font-size:14px; cursor:pointer;">
                     🗑️ Reset Semua Data
+                </button>
+                <button onclick="pulihkanResetData()"
+                    style="width:100%; margin-top:8px; padding:14px; background:var(--surface-subtle); color:var(--text-main); border:1.5px solid var(--border-color); border-radius:999px; font-weight:700; font-size:14px; cursor:pointer;">
+                    ↩️ Pulihkan Reset Terakhir (maks. 90 hari)
                 </button>
             </div>
         </div>
@@ -2271,26 +2272,6 @@
         </div>
     </dialog>
 
-    <!-- DIALOG PEMBAYARAN QRIS (#21) -->
-    <dialog id="modalQrisBayar" class="app-dialog" aria-labelledby="qrisBayarTitle">
-        <div class="dialog-header">
-            <h3 class="dialog-title" id="qrisBayarTitle">Pembayaran QRIS RT 24</h3>
-            <button type="button" class="dialog-close-btn" onclick="tutupModalQris()">Tutup</button>
-        </div>
-        <div style="text-align:center;">
-            <div id="qrisMerchantLabel" style="font-size:14px; font-weight:700; color:var(--primary); margin-bottom:4px;">Kas Jimpitan RT 24</div>
-            <div id="qrisNominalText" style="font-size:13px; color:var(--text-muted); margin-bottom:12px;"></div>
-            <div id="qrisImageContainer" style="background:var(--surface-subtle); border:1px solid var(--border-color); border-radius:16px; padding:14px; margin-bottom:14px;">
-                <img id="qrisImagePreview" alt="Kode QRIS RT 24" style="display:none; max-width:220px; width:100%; border-radius:12px; margin:0 auto;">
-                <p id="qrisEmptyNote" style="font-size:12px; color:var(--text-muted); line-height:1.5;">Gambar QRIS belum diunggah oleh Admin di menu Pengaturan (⚙️).</p>
-            </div>
-            <p style="font-size:11px; color:var(--text-muted); line-height:1.5; margin-bottom:14px;">Setelah transfer melalui QRIS, kirim konfirmasi bukti transfer ke Bendahara via WhatsApp agar langsung dicatat lunas.</p>
-            <button type="button" id="btnKirimBuktiQris" onclick="kirimKonfirmasiQrisWa()"
-                style="width:100%; padding:13px; background:#25D366; color:white; border:none; border-radius:999px; font-weight:700; font-size:14px; cursor:pointer;">💬
-                Konfirmasi Bukti Bayar ke Bendahara</button>
-        </div>
-    </dialog>
-
     <!-- DIALOG TRANSPARANSI KAS RT TANPA LOGIN (#22 - AGREGAT SAJA) -->
     <dialog id="modalTransparansiKas" class="app-dialog" aria-labelledby="transpTitle">
         <div class="dialog-header">
@@ -2368,7 +2349,7 @@
         <div id="cekWargaResult" style="display:none;"></div>
     </dialog>
 
-    <!-- DIALOG PENGATURAN ADMIN (3 TAB: PETUGAS, RUMAH & KK, TARGET & QRIS - #25) -->
+    <!-- DIALOG PENGATURAN ADMIN (3 TAB: PETUGAS, RUMAH & KK, TARGET KAS - #25) -->
     <dialog id="modalPengaturanAdmin" class="app-dialog" aria-labelledby="settingsTitle">
         <div class="dialog-header">
             <h3 class="dialog-title" id="settingsTitle">Pengaturan RT 24</h3>
@@ -2377,15 +2358,15 @@
         <div class="pill-tabs" style="margin:0 0 14px;">
             <button type="button" id="btnTabSetPetugas" class="pill-tab active" onclick="setAdminSettingsTab('petugas')">Petugas</button>
             <button type="button" id="btnTabSetRumah" class="pill-tab" onclick="setAdminSettingsTab('rumah')">Rumah &amp; KK</button>
-            <button type="button" id="btnTabSetKas" class="pill-tab" onclick="setAdminSettingsTab('kas')">Target &amp; QRIS</button>
+            <button type="button" id="btnTabSetKas" class="pill-tab" onclick="setAdminSettingsTab('kas')">Target Kas</button>
         </div>
         <form onsubmit="simpanPengaturanAdmin(event)">
             <div id="tabSetPetugas">
                 <div class="settings-card">
                     <div class="settings-row-grid">
                         <div>
-                            <label for="setAdminPin" style="display:block; font-size:11px; font-weight:700; margin-bottom:4px;">PIN Admin</label>
-                            <input type="text" id="setAdminPin" class="form-control" minlength="3" required>
+                            <label for="setAdminPin" style="display:block; font-size:11px; font-weight:700; margin-bottom:4px;">PIN Admin Baru (opsional)</label>
+                            <input type="password" id="setAdminPin" class="form-control" minlength="3" autocomplete="new-password" placeholder="Kosongkan jika tidak diubah">
                         </div>
                         <div>
                             <label for="setJamBatasInput" style="display:block; font-size:11px; font-weight:700; margin-bottom:4px;">Jam Pengingat Piket</label>
@@ -2427,16 +2408,6 @@
                     <input type="number" id="setTargetNominal" class="form-control" min="0" step="50000" value="2000000">
                 </div>
 
-                <div class="settings-card">
-                    <strong style="font-size:13px; display:block; margin-bottom:8px;">Pengaturan QRIS RT (#21)</strong>
-                    <label for="setQrisMerchant" style="display:block; font-size:11px; font-weight:700; margin-bottom:4px;">Nama Merchant QRIS</label>
-                    <input type="text" id="setQrisMerchant" class="form-control" placeholder="Kas Jimpitan RT 24" style="margin-bottom:8px;">
-                    <label for="setQrisWaBendahara" style="display:block; font-size:11px; font-weight:700; margin-bottom:4px;">No. WA Bendahara (konfirmasi bayar)</label>
-                    <input type="tel" id="setQrisWaBendahara" class="form-control" placeholder="628xxxxxxxxxx" style="margin-bottom:8px;">
-                    <label for="setQrisImageUrl" style="display:block; font-size:11px; font-weight:700; margin-bottom:4px;">URL Gambar QRIS atau Unggah Gambar</label>
-                    <input type="text" id="setQrisImageUrl" class="form-control" placeholder="https://... atau unggah dari galeri" style="margin-bottom:8px;">
-                    <input type="file" id="setQrisFileUpload" accept="image/*" class="form-control" onchange="handleQrisFileUpload(this)">
-                </div>
             </div>
 
             <button type="submit" id="btnSimpanPengaturan" class="btn-submit" style="width:100%; margin:12px 0 0;">Simpan Pengaturan</button>
@@ -2467,8 +2438,16 @@
         ];
         let houseMeta = {};
         let appTargetKas = { judul: 'Kas Acara RT 24', nominal: 2000000 };
-        let appQrisConfig = { merchantName: 'Kas Jimpitan RT 24', imageUrl: '', noWaBendahara: '' };
         let appJamBatasInput = '21:00';
+
+        // Sheets dapat mengubah "21:00" menjadi Date 1899-12-30; ambil jamnya saja.
+        function normalizeJamBatasInput(val) {
+            if (val === null || val === undefined || val === '') return '21:00';
+            const str = String(val).trim();
+            const m = str.match(/(?:^|\s)([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?(?:\s|$)/);
+            if (!m) return '21:00';
+            return ('0' + m[1]).slice(-2) + ':' + m[2];
+        }
         let memoriSudahInputHarian = {};
         let memoriLastRoundPerBlok = {};
         let memoriMonthlyTrend = [];
@@ -2482,7 +2461,6 @@
         let deferredPwaPrompt = null;
         let pendingSaveContext = null;
         let catatanTargetHouse = { blok: '', no: '' };
-        let qrisContext = { blok: '', noRumah: '', nominal: 15000, keterangan: '' };
         const OFFLINE_QUEUE_KEY = 'jimpitan_offline_queue';
         const THEME_STORAGE_KEY = 'jimpitan_theme';
         const REMEMBER_AUTH_KEY = 'jimpitan_auth_remember';
@@ -2560,15 +2538,8 @@
                     nominal: Number(cfg.targetKas.nominal) || 0
                 };
             }
-            if (cfg.qrisConfig && typeof cfg.qrisConfig === 'object') {
-                appQrisConfig = {
-                    merchantName: cfg.qrisConfig.merchantName || 'Kas Jimpitan RT 24',
-                    imageUrl: cfg.qrisConfig.imageUrl || '',
-                    noWaBendahara: cfg.qrisConfig.noWaBendahara || ''
-                };
-            }
             if (cfg.jamBatasInput) {
-                appJamBatasInput = String(cfg.jamBatasInput);
+                appJamBatasInput = normalizeJamBatasInput(cfg.jamBatasInput);
             }
             syncDynamicSelects();
         }
@@ -4097,7 +4068,6 @@
                         const actionHtml = (t.blok && t.noRumah)
                             ? '<div style="display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end;">' +
                               '<button type="button" class="btn-table-detail" style="background:#25D366; color:#FFF;" onclick="bukaModalReminderWa(\'' + safeBlok + '\', \'' + safeNo + '\', ' + (t.total || 0) + ', ' + (t.consecutiveDays || t.count || 1) + ', \'' + safeNama + '\', \'' + safeWa + '\')">WA</button>' +
-                              '<button type="button" class="btn-table-detail" onclick="bukaModalQrisTagihan(\'' + safeBlok + '\', \'' + safeNo + '\', ' + (t.total || 0) + ')">QRIS</button>' +
                               '<button type="button" class="btn-table-detail" onclick="bukaModalLunasi(\'' + safeBlok + '\', \'' + safeNo + '\', ' + (t.total || 0) + ')">Lunasi</button>' +
                               '</div>'
                             : '-';
@@ -4259,8 +4229,8 @@
         }
 
         function hapusPengeluaranRow(rowIndex) {
-            if (!confirm('Hapus catatan pengeluaran ini?')) return;
-            callGAS('hapusPengeluaran', { rowIndex: rowIndex }, function (res) {
+            if (!confirm('Hapus catatan pengeluaran ini? Data diarsipkan dan dapat dipulihkan Admin sebelum 90 hari.')) return;
+            callGAS('hapusPengeluaran', { rowIndex: rowIndex, adminPin: sessionStorage.getItem('jimpitan_admin_pin') || '' }, function (res) {
                 if (res && res.status === 'error') {
                     alert('Gagal: ' + res.message);
                     return;
@@ -4660,12 +4630,13 @@
             const hasBelum = belumArr.length > 0;
             const now = new Date();
             const hhmm = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
-            const pastDeadline = (hhmm >= (appJamBatasInput || '21:00'));
+            const jamBatas = normalizeJamBatasInput(appJamBatasInput);
+            const pastDeadline = (hhmm >= jamBatas);
 
             if (hasBelum && pastDeadline) {
-                subEl.innerText = '⏰ Sudah lewat ' + appJamBatasInput + ' — belum ada input dari: ' + belumArr.join(', ');
+                subEl.innerText = '⏰ Sudah lewat ' + jamBatas + ' WIB — belum ada input dari: ' + belumArr.join(', ');
             } else if (hasBelum) {
-                subEl.innerText = 'Pengingat aktif setelah pukul ' + (appJamBatasInput || '21:00') + ' bila belum input.';
+                subEl.innerText = 'Pengingat aktif setelah pukul ' + jamBatas + ' WIB bila belum input.';
             } else {
                 subEl.innerText = '✅ Keliling malam ini sudah tercatat.';
             }
@@ -4825,7 +4796,8 @@
                     getLaporanData: function () { callGAS('getLaporanData', null, onSuccess, onFailure); },
                     getTransparansiKas: function () { callGAS('getTransparansiKas', null, onSuccess, onFailure); },
                     batalkanSimpanTerakhir: function (d) { callGAS('batalkanSimpanTerakhir', d, onSuccess, onFailure); },
-                    resetSemuaData: function () { callGAS('resetSemuaData', null, onSuccess, onFailure); },
+                    resetSemuaData: function (d) { callGAS('resetSemuaData', d, onSuccess, onFailure); },
+                    pulihkanResetData: function (d) { callGAS('pulihkanResetData', d, onSuccess, onFailure); },
                     getRiwayatPetugas: function (p) { callGAS('getRiwayatPetugas', p, onSuccess, onFailure); },
                     updateTransaksi: function (d) { callGAS('updateTransaksi', d, onSuccess, onFailure); }
                 };
@@ -4841,13 +4813,6 @@
 
         // ===== LOGIN & ROLE ACCESS =====
         let selectedLoginRole = 'petugas';
-        const ADMIN_PIN = 'admin24';
-        const PETUGAS_PINS = {
-            'jk24': 'Petugas JK',
-            'lm24': 'Petugas LM',
-            'mn24': 'Petugas MN',
-            'no24': 'Petugas NO'
-        };
 
         function selectLoginRole(role) {
             selectedLoginRole = role;
@@ -4866,51 +4831,35 @@
             toggleBtn.innerText = isHidden ? 'Tutup' : 'Lihat';
         }
 
+        const AUTH_SESSION_MS = 7 * 24 * 60 * 60 * 1000; // masa login maksimal 1 minggu
+
         function persistAuthSession(role, petugasName, adminPin) {
+            const expiresAt = Date.now() + AUTH_SESSION_MS;
             sessionStorage.setItem('jimpitan_role', role);
+            sessionStorage.setItem('jimpitan_auth_expires_at', String(expiresAt));
             if (role === 'admin') {
-                sessionStorage.setItem('jimpitan_admin_pin', adminPin || ADMIN_PIN);
+                sessionStorage.setItem('jimpitan_admin_pin', adminPin || '');
                 sessionStorage.removeItem('jimpitan_petugas');
             } else {
                 sessionStorage.setItem('jimpitan_petugas', petugasName || '');
                 sessionStorage.removeItem('jimpitan_admin_pin');
             }
             const remEl = document.getElementById('loginRememberMe');
-            const shouldRemember = remEl ? remEl.checked : true;
+            const shouldRemember = remEl ? remEl.checked : false;
             try {
                 if (typeof localStorage !== 'undefined') {
                     if (shouldRemember) {
                         localStorage.setItem(REMEMBER_AUTH_KEY, JSON.stringify({
                             role: role,
                             petugasName: petugasName || '',
-                            adminPin: role === 'admin' ? (adminPin || ADMIN_PIN) : ''
+                            adminPin: role === 'admin' ? (adminPin || '') : '',
+                            expiresAt: expiresAt
                         }));
                     } else {
                         localStorage.removeItem(REMEMBER_AUTH_KEY);
                     }
                 }
             } catch (e) {}
-        }
-
-        function localFallbackLogin(pin, errEl) {
-            if (selectedLoginRole === 'admin') {
-                if (pin !== ADMIN_PIN) {
-                    errEl.innerText = 'PIN salah untuk Admin!';
-                    errEl.style.display = 'block';
-                    return;
-                }
-                persistAuthSession('admin', '', pin);
-                applyRoleUI('admin', '');
-            } else {
-                const namaPetugas = PETUGAS_PINS[pin];
-                if (!namaPetugas) {
-                    errEl.innerText = 'PIN Petugas tidak valid!';
-                    errEl.style.display = 'block';
-                    return;
-                }
-                persistAuthSession('petugas', namaPetugas, '');
-                applyRoleUI('petugas', namaPetugas);
-            }
         }
 
         function handleLogin() {
@@ -4926,7 +4875,8 @@
             }
 
             if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-                localFallbackLogin(pin, errEl);
+                errEl.innerText = 'Tidak ada koneksi internet. Login memerlukan koneksi ke server.';
+                errEl.style.display = 'block';
                 return;
             }
 
@@ -4945,18 +4895,17 @@
                     }
                     return;
                 }
-                if (res && res.message && (res.message.indexOf('tidak valid') !== -1 || res.message.indexOf('tidak dikenal') !== -1)) {
-                    // Server might not have verifyLogin deployed yet or PIN rejected
-                    if (res.message === 'Request tidak valid' || res.message === 'Action tidak dikenal') {
-                        localFallbackLogin(pin, errEl);
-                        return;
-                    }
+                if (res && (res.message === 'Request tidak valid' || res.message === 'Action tidak dikenal')) {
+                    errEl.innerText = 'Server belum diperbarui. Hubungi Admin untuk deploy ulang Apps Script.';
+                    errEl.style.display = 'block';
+                    return;
                 }
                 errEl.innerText = (res && res.message) ? res.message : 'PIN tidak valid!';
                 errEl.style.display = 'block';
             }, function () {
                 if (loginBtn) { loginBtn.disabled = false; loginBtn.innerText = 'Masuk →'; }
-                localFallbackLogin(pin, errEl);
+                errEl.innerText = 'Tidak dapat terhubung ke server. Coba lagi saat koneksi tersedia.';
+                errEl.style.display = 'block';
             });
         }
 
@@ -4965,6 +4914,7 @@
             sessionStorage.removeItem('jimpitan_role');
             sessionStorage.removeItem('jimpitan_petugas');
             sessionStorage.removeItem('jimpitan_admin_pin');
+            sessionStorage.removeItem('jimpitan_auth_expires_at');
             try {
                 if (typeof localStorage !== 'undefined') localStorage.removeItem(REMEMBER_AUTH_KEY);
             } catch (e) {}
@@ -5027,13 +4977,29 @@
         }
 
         function konfirmasiResetData() {
-            if (!confirm('PERINGATAN: Semua data transaksi, tagihan, dan bulanan akan dihapus permanen. Lanjutkan reset data?')) return;
-            callGAS('resetSemuaData', null, function (res) {
+            const adminPin = sessionStorage.getItem('jimpitan_admin_pin') || '';
+            if (!adminPin) { alert('Sesi Admin tidak ditemukan. Silakan login ulang.'); return; }
+            const ketik = prompt('PERINGATAN: Semua data transaksi, tagihan, dan bulanan akan diarsipkan lalu dikosongkan. Data dapat dipulihkan Admin sebelum 90 hari. Ketik RESET untuk melanjutkan:');
+            if (ketik !== 'RESET') return;
+            callGAS('resetSemuaData', { adminPin: adminPin, confirmText: ketik }, function (res) {
                 alert(res.message || 'Semua data berhasil direset.');
                 if (typeof loadDashboard === 'function') loadDashboard();
                 if (typeof loadLaporanData === 'function') loadLaporanData();
             }, function (err) {
                 alert('Gagal mereset data: ' + (err && err.message ? err.message : err));
+            });
+        }
+
+        function pulihkanResetData() {
+            const adminPin = sessionStorage.getItem('jimpitan_admin_pin') || '';
+            if (!adminPin) { alert('Sesi Admin tidak ditemukan. Silakan login ulang.'); return; }
+            if (!confirm('Pulihkan data dari reset terakhir yang belum lewat 90 hari? Data arsip akan ditambahkan kembali ke data aktif.')) return;
+            callGAS('pulihkanResetData', { adminPin: adminPin }, function (res) {
+                alert(res.message || 'Data berhasil dipulihkan.');
+                if (typeof loadDashboard === 'function') loadDashboard();
+                if (typeof loadLaporanData === 'function') loadLaporanData();
+            }, function (err) {
+                alert('Gagal memulihkan data: ' + (err && err.message ? err.message : err));
             });
         }
 
@@ -5106,7 +5072,7 @@
             });
         }
 
-        // ===== PENGINGAT HALUS WA (#13), GRUP RT, QRIS (#21), TRANSPARANSI KAS (#22) =====
+        // ===== PENGINGAT HALUS WA (#13), GRUP RT, TRANSPARANSI KAS (#22) =====
         function bukaModalReminderWa(blok, noRumah, total, consecDays, namaWarga, noWa) {
             if (sessionStorage.getItem('jimpitan_role') !== 'admin') {
                 alert('Penagihan tunggakan hanya dapat dilakukan oleh Admin.');
@@ -5152,7 +5118,7 @@
                 'Berikut daftar rumah yang tercatat belum terisi jimpitan harian:\n\n' +
                 lines.join('\n') + '\n\n' +
                 '💰 *Total Piutang RT:* Rp ' + totalSemua.toLocaleString('id-ID') + ' (' + list.length + ' rumah)\n\n' +
-                'Bagi warga yang tercantum, mohon kesediaannya untuk melunasi saat petugas keliling malam, transfer via QRIS RT 24, atau konfirmasi ke Admin/Bendahara.\n' +
+                'Bagi warga yang tercantum, mohon kesediaannya untuk melunasi saat petugas keliling malam atau konfirmasi ke Admin/Bendahara.\n' +
                 '🙏 Terima kasih atas kerja sama dan partisipasinya.';
 
             document.getElementById('reminderWaRecipient').innerText = 'Tujuan: Grup WhatsApp RT 24 (pilih Grup RT saat WhatsApp terbuka atau Salin Teks)';
@@ -5176,64 +5142,6 @@
         function kirimReminderWa() {
             const text = document.getElementById('reminderWaText').value;
             let no = document.getElementById('reminderWaNoInput').value.replace(/\D/g, '');
-            if (no.startsWith('0')) no = '62' + no.slice(1);
-            const url = no
-                ? ('https://wa.me/' + no + '?text=' + encodeURIComponent(text))
-                : ('https://api.whatsapp.com/send?text=' + encodeURIComponent(text));
-            window.open(url, '_blank');
-        }
-
-        function bukaModalQrisDariBulanan() {
-            const blok = document.getElementById('inptBlokBulanan') ? document.getElementById('inptBlokBulanan').value : '';
-            const bulan = document.getElementById('inptBulan') ? document.getElementById('inptBulan').value : '';
-            const nominal = parseInt(document.getElementById('inptNominal').value, 10) || 15000;
-            const noTxt = bulananSelectedNos.length > 0 ? bulananSelectedNos.join(', ') : '-';
-            openQrisModalWithContext({
-                blok: blok || '-',
-                noRumah: noTxt,
-                nominal: nominal,
-                keterangan: 'Jimpitan Bulanan (' + (bulan ? formatTanggalID(bulan) : '-') + ')'
-            });
-        }
-
-        function bukaModalQrisTagihan(blok, noRumah, nominal) {
-            openQrisModalWithContext({
-                blok: blok,
-                noRumah: noRumah,
-                nominal: Number(nominal || 0),
-                keterangan: 'Pelunasan Tunggakan Harian'
-            });
-        }
-
-        function openQrisModalWithContext(ctx) {
-            qrisContext = ctx || { blok: '-', noRumah: '-', nominal: 0, keterangan: 'Pembayaran Jimpitan' };
-            document.getElementById('qrisMerchantLabel').innerText = appQrisConfig.merchantName || 'Kas Jimpitan RT 24';
-            document.getElementById('qrisNominalText').innerText = 'Blok ' + qrisContext.blok + ' No. ' + qrisContext.noRumah +
-                ' • ' + qrisContext.keterangan + ' • Rp ' + Number(qrisContext.nominal || 0).toLocaleString('id-ID');
-            const imgEl = document.getElementById('qrisImagePreview');
-            const emptyEl = document.getElementById('qrisEmptyNote');
-            if (appQrisConfig.imageUrl) {
-                imgEl.src = appQrisConfig.imageUrl;
-                imgEl.style.display = 'block';
-                emptyEl.style.display = 'none';
-            } else {
-                imgEl.style.display = 'none';
-                emptyEl.style.display = 'block';
-            }
-            openAppDialog('modalQrisBayar');
-        }
-
-        function tutupModalQris() {
-            closeAppDialog('modalQrisBayar');
-        }
-
-        function kirimKonfirmasiQrisWa() {
-            const text = 'Halo Bendahara RT 24, saya sudah melakukan pembayaran via QRIS:\n' +
-                '• Rumah: Blok ' + qrisContext.blok + ' No. ' + qrisContext.noRumah + '\n' +
-                '• Keperluan: ' + qrisContext.keterangan + '\n' +
-                '• Nominal: Rp ' + Number(qrisContext.nominal || 0).toLocaleString('id-ID') + '\n' +
-                '(Terlampir bukti transfer QRIS). Terima kasih.';
-            let no = (appQrisConfig.noWaBendahara || '').replace(/\D/g, '');
             if (no.startsWith('0')) no = '62' + no.slice(1);
             const url = no
                 ? ('https://wa.me/' + no + '?text=' + encodeURIComponent(text))
@@ -5324,7 +5232,7 @@
                 html += '<div class="settings-card">' +
                     '<div class="settings-row-grid" style="margin-bottom:6px;">' +
                     '<input type="text" class="form-control" data-p-idx="' + idx + '" data-p-field="nama" value="' + escapeHtml(p.nama || '') + '" placeholder="Nama Petugas" style="padding:10px;" required>' +
-                    '<input type="text" class="form-control" data-p-idx="' + idx + '" data-p-field="pin" value="' + escapeHtml(p.pin || '') + '" placeholder="PIN" style="padding:10px;" required>' +
+                    '<input type="password" class="form-control" data-p-idx="' + idx + '" data-p-field="pin" value="" placeholder="PIN baru (kosong = tetap)" autocomplete="new-password" style="padding:10px;">' +
                     '</div>' +
                     '<div class="settings-row-grid">' +
                     '<input type="text" class="form-control" data-p-idx="' + idx + '" data-p-field="jadwalHari" value="' + escapeHtml(p.jadwalHari || '') + '" placeholder="Hari Piket (misal: Senin)" style="padding:10px;">' +
@@ -5494,38 +5402,12 @@
             container.innerHTML = html || '<div style="font-size:12px; color:var(--text-muted); padding:8px;">Tidak ada rumah cocok.</div>';
         }
 
-        function handleQrisFileUpload(inputEl) {
-            const file = inputEl && inputEl.files && inputEl.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function (ev) {
-                const img = new Image();
-                img.onload = function () {
-                    const maxDim = 360;
-                    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-                    const canvas = document.createElement('canvas');
-                    canvas.width = Math.round(img.width * scale);
-                    canvas.height = Math.round(img.height * scale);
-                    const ctx = canvas.getContext('2d');
-                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                    const compressed = canvas.toDataURL('image/jpeg', 0.72);
-                    const urlInput = document.getElementById('setQrisImageUrl');
-                    if (urlInput) urlInput.value = compressed;
-                };
-                img.src = ev.target.result;
-            };
-            reader.readAsDataURL(file);
-        }
-
         function bukaModalPengaturan() {
-            const adminPin = sessionStorage.getItem('jimpitan_admin_pin') || ADMIN_PIN;
-            document.getElementById('setAdminPin').value = adminPin;
-            document.getElementById('setJamBatasInput').value = appJamBatasInput || '21:00';
+            const adminPin = sessionStorage.getItem('jimpitan_admin_pin') || '';
+            document.getElementById('setAdminPin').value = '';
+            document.getElementById('setJamBatasInput').value = normalizeJamBatasInput(appJamBatasInput);
             document.getElementById('setTargetJudul').value = appTargetKas.judul || 'Kas Acara RT 24';
             document.getElementById('setTargetNominal').value = appTargetKas.nominal || 2000000;
-            document.getElementById('setQrisMerchant').value = appQrisConfig.merchantName || 'Kas Jimpitan RT 24';
-            document.getElementById('setQrisWaBendahara').value = appQrisConfig.noWaBendahara || '';
-            document.getElementById('setQrisImageUrl').value = appQrisConfig.imageUrl || '';
 
             settingsEditPetugas = appPetugasPublic.map(function (p) {
                 return { nama: p.nama, pin: '', jadwalHari: p.jadwalHari || '', blokTugas: p.blokTugas || '' };
@@ -5538,19 +5420,14 @@
 
             callGAS('getAdminSettings', { adminPin: adminPin }, function (res) {
                 if (res && res.status === 'success' && res.settings) {
-                    document.getElementById('setAdminPin').value = res.settings.adminPin || adminPin;
-                    document.getElementById('setJamBatasInput').value = res.settings.jamBatasInput || '21:00';
+                    document.getElementById('setAdminPin').value = '';
+                    document.getElementById('setJamBatasInput').value = normalizeJamBatasInput(res.settings.jamBatasInput);
                     if (res.settings.targetKas) {
                         document.getElementById('setTargetJudul').value = res.settings.targetKas.judul || 'Kas Acara RT 24';
                         document.getElementById('setTargetNominal').value = res.settings.targetKas.nominal || 0;
                     }
-                    if (res.settings.qrisConfig) {
-                        document.getElementById('setQrisMerchant').value = res.settings.qrisConfig.merchantName || 'Kas Jimpitan RT 24';
-                        document.getElementById('setQrisWaBendahara').value = res.settings.qrisConfig.noWaBendahara || '';
-                        document.getElementById('setQrisImageUrl').value = res.settings.qrisConfig.imageUrl || '';
-                    }
                     settingsEditPetugas = (res.settings.petugasList || []).map(function (p) {
-                        return { nama: p.nama || '', pin: p.pin || '', jadwalHari: p.jadwalHari || '', blokTugas: p.blokTugas || '' };
+                        return { nama: p.nama || '', pin: '', jadwalHari: p.jadwalHari || '', blokTugas: p.blokTugas || '' };
                     });
                     settingsHouseMetaCache = JSON.parse(JSON.stringify(res.settings.houseMeta || {}));
                     renderSettingsPetugasRows();
@@ -5571,22 +5448,17 @@
             syncHouseMetaFromDOM();
 
             const newAdminPin = document.getElementById('setAdminPin').value.trim();
-            const jamBatasInput = document.getElementById('setJamBatasInput').value || '21:00';
-            const currentAdminPin = sessionStorage.getItem('jimpitan_admin_pin') || ADMIN_PIN;
-            const validPetugas = settingsEditPetugas.filter(function (p) { return p.nama && p.pin; });
+            const jamBatasInput = normalizeJamBatasInput(document.getElementById('setJamBatasInput').value);
+            const currentAdminPin = sessionStorage.getItem('jimpitan_admin_pin') || '';
+            const validPetugas = settingsEditPetugas.filter(function (p) { return p.nama; });
             if (validPetugas.length === 0) {
-                alert('Pastikan minimal 1 petugas memiliki nama dan PIN.');
+                alert('Pastikan minimal 1 petugas memiliki nama. PIN kosong berarti PIN lama tetap dipakai.');
                 return;
             }
 
             const newTargetKas = {
                 judul: document.getElementById('setTargetJudul').value.trim() || 'Kas Acara RT 24',
                 nominal: parseInt(document.getElementById('setTargetNominal').value, 10) || 0
-            };
-            const newQrisConfig = {
-                merchantName: document.getElementById('setQrisMerchant').value.trim() || 'Kas Jimpitan RT 24',
-                noWaBendahara: document.getElementById('setQrisWaBendahara').value.trim(),
-                imageUrl: document.getElementById('setQrisImageUrl').value.trim()
             };
 
             const btn = document.getElementById('btnSimpanPengaturan');
@@ -5600,7 +5472,6 @@
                 houseConfig: settingsHouseCfgCache,
                 houseMeta: settingsHouseMetaCache,
                 targetKas: newTargetKas,
-                qrisConfig: newQrisConfig,
                 jamBatasInput: jamBatasInput
             }, function (res) {
                 btn.innerText = 'Simpan Pengaturan';
@@ -5609,7 +5480,7 @@
                     alert('Gagal: ' + res.message);
                     return;
                 }
-                sessionStorage.setItem('jimpitan_admin_pin', newAdminPin);
+                if (newAdminPin) sessionStorage.setItem('jimpitan_admin_pin', newAdminPin);
                 if (res && res.appConfig) applyAppConfig(res.appConfig);
                 renderHouseCards();
                 loadDashboard();
@@ -5901,16 +5772,26 @@
             syncThemeUI();
             let savedRole = sessionStorage.getItem('jimpitan_role');
             let savedPetugas = sessionStorage.getItem('jimpitan_petugas') || '';
+            const sessionExpiresAt = Number(sessionStorage.getItem('jimpitan_auth_expires_at') || 0);
+            if (savedRole && (!sessionExpiresAt || Date.now() > sessionExpiresAt)) {
+                savedRole = null;
+                savedPetugas = '';
+                sessionStorage.removeItem('jimpitan_role');
+                sessionStorage.removeItem('jimpitan_petugas');
+                sessionStorage.removeItem('jimpitan_admin_pin');
+                sessionStorage.removeItem('jimpitan_auth_expires_at');
+            }
             if (!savedRole) {
                 try {
                     if (typeof localStorage !== 'undefined') {
                         const remRaw = localStorage.getItem(REMEMBER_AUTH_KEY);
                         if (remRaw) {
                             const rem = JSON.parse(remRaw);
-                            if (rem && (rem.role === 'admin' || rem.role === 'petugas')) {
+                            if (rem && (rem.role === 'admin' || rem.role === 'petugas') && rem.expiresAt && Date.now() <= Number(rem.expiresAt)) {
                                 savedRole = rem.role;
                                 savedPetugas = rem.petugasName || '';
                                 sessionStorage.setItem('jimpitan_role', savedRole);
+                                sessionStorage.setItem('jimpitan_auth_expires_at', String(rem.expiresAt));
                                 if (savedRole === 'admin' && rem.adminPin) sessionStorage.setItem('jimpitan_admin_pin', rem.adminPin);
                                 if (savedPetugas) sessionStorage.setItem('jimpitan_petugas', savedPetugas);
                             }
