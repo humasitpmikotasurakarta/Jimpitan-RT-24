@@ -1396,7 +1396,7 @@
             .balance-card, .piutang-card, .today-banner, .jadwal-card, .analytics-card,
             .transaction-list, .table-wrapper, .house-grid, .house-group-title, .legend, .pill-tabs,
             .form-group, .actions, .secondary-actions-row, .section-header,
-            .section-title-padded, .offline-bar, .undo-banner, .lunas-chips-box,
+            .section-title-padded, .offline-bar, .undo-banner, .lunas-chips-box, .pro-box,
             .bulk-actions-bar { margin-inline: 32px; }
             .btn-submit { width: calc(100% - 64px); margin-inline: 32px; }
             #adminPendingSetoranBox, #boxPengumumanDashboard, #adminResetSection { margin-inline: 32px !important; }
@@ -1452,6 +1452,88 @@
             #formSetoran > .btn-submit { grid-column: 1 / -1; }
             .report-table { font-size: 13.5px; }
             .report-table td { white-space: normal; }
+        }
+
+        /* ===== Fitur profesional lanjutan: perhatian, anggaran, analitik, aset, kalender ===== */
+        .pro-box {
+            margin: 0 24px 16px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            padding: 16px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+        }
+        .pro-box.is-danger-box { border-color: var(--danger-border); background: var(--danger-bg); }
+        .pro-box-title {
+            font-size: 14px; font-weight: 800; color: var(--text-main);
+            display: flex; justify-content: space-between; align-items: center; gap: 8px;
+            margin-bottom: 10px; flex-wrap: wrap;
+        }
+        .pro-muted { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+        .pro-empty { font-size: 12px; color: var(--text-muted); padding: 10px 0; line-height: 1.5; }
+        .pro-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .pro-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+        .pro-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 0 12px; }
+        .pro-box .form-group { margin: 0 0 12px; }
+        .pro-box .btn-submit { width: 100%; margin: 8px 0 0; }
+        .pro-badge {
+            display: inline-block; padding: 2px 8px; border-radius: 999px;
+            font-size: 10px; font-weight: 800; white-space: nowrap;
+            background: var(--surface-subtle); color: var(--text-muted); border: 1px solid var(--border-color);
+        }
+        .pro-badge.is-danger { background: var(--danger-bg); color: var(--danger-text); border-color: var(--danger-border); }
+        .pro-badge.is-warn { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-border); }
+        .pro-badge.is-ok { background: var(--done-bg); color: var(--primary); border-color: var(--done-border); }
+        .pro-badge.is-info { background: #EFF6FF; color: #1D4ED8; border-color: #BFDBFE; }
+        .pro-attention-item {
+            display: flex; gap: 10px; align-items: flex-start;
+            padding: 10px 12px; border: 1px solid var(--border-color);
+            border-left: 4px solid var(--primary); border-radius: 12px; margin-bottom: 8px;
+            background: var(--surface-subtle);
+        }
+        .pro-attention-item.is-danger { border-left-color: var(--danger-text); }
+        .pro-attention-item.is-warn { border-left-color: #D97706; }
+        .pro-attention-item.is-info { border-left-color: #2563EB; }
+        .pro-attention-item.is-ok { border-left-color: #10B981; }
+        .pro-attention-main { flex: 1 1 auto; min-width: 0; }
+        .pro-attention-title { font-size: 13px; font-weight: 700; color: var(--text-main); }
+        .pro-attention-detail { font-size: 12px; color: var(--text-muted); line-height: 1.45; margin-top: 2px; }
+        .pro-bar-track { height: 8px; background: var(--surface-subtle); border: 1px solid var(--border-color); border-radius: 999px; overflow: hidden; min-width: 70px; }
+        .pro-bar-fill { height: 100%; background: var(--primary); border-radius: 999px; }
+        .pro-bar-fill.is-warn { background: #D97706; }
+        .pro-bar-fill.is-danger { background: var(--danger-text); }
+        .pro-table-wrap { overflow-x: auto; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 14px; margin-bottom: 12px; background: var(--card-bg); }
+        .pro-table-wrap table { min-width: 540px; }
+        .pro-table-wrap.is-compact table { min-width: 0; }
+        .pro-table-wrap .report-table td { white-space: normal; }
+        .pro-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 10px; margin-bottom: 12px; }
+        .pro-kpi { background: var(--surface-subtle); border: 1px solid var(--border-color); border-radius: 14px; padding: 12px; min-width: 0; }
+        .pro-kpi-label { font-size: 11px; font-weight: 700; color: var(--text-muted); }
+        .pro-kpi-value { font-size: 17px; font-weight: 800; color: var(--text-main); margin-top: 3px; overflow-wrap: anywhere; }
+        .pro-section-title { font-size: 13px; font-weight: 800; color: var(--text-main); margin: 14px 0 8px; }
+        .pro-cal-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+        .pro-cal-label { font-size: 15px; font-weight: 800; color: var(--text-main); text-align: center; flex: 1 1 auto; }
+        .pro-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+        .pro-cal-head { font-size: 10px; font-weight: 800; color: var(--text-muted); text-align: center; padding: 4px 0; text-transform: uppercase; }
+        .pro-cal-cell {
+            min-height: 66px; border: 1px solid var(--border-color); border-radius: 12px;
+            background: var(--surface-subtle); color: var(--text-main);
+            padding: 6px; text-align: left; cursor: pointer; font: inherit; min-width: 0;
+            display: flex; flex-direction: column; gap: 2px;
+        }
+        .pro-cal-cell.is-empty { background: transparent; border-color: transparent; cursor: default; }
+        .pro-cal-cell.is-today { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+        .pro-cal-cell.is-selected { background: var(--primary-light); border-color: var(--primary); }
+        .pro-cal-date { font-size: 13px; font-weight: 800; }
+        .pro-cal-cell.is-today .pro-cal-date { color: var(--primary); }
+        .pro-cal-name { font-size: 9px; line-height: 1.25; color: var(--text-muted); overflow-wrap: anywhere; }
+        .pro-cal-gang { font-size: 9px; font-weight: 800; color: var(--primary); }
+        #lapPillTabs .pill-tab { flex: 1 1 21%; min-width: 0; padding-inline: 6px; }
+        @media (min-width: 900px) {
+            #lapPillTabs .pill-tab { flex: 1 1 0; }
+            .pro-cal-cell { min-height: 96px; padding: 8px; }
+            .pro-cal-name, .pro-cal-gang { font-size: 10.5px; }
+            .pro-cal-grid { gap: 7px; }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -1592,6 +1674,10 @@
                     style="display:none; background:#25D366; color:#FFF; border:none; border-radius:999px; padding:7px 12px; font-size:11px; font-weight:700; cursor:pointer; flex-shrink:0;">💬
                     Ingatkan</button>
             </div>
+
+            <!-- PUSAT PERHATIAN & PERINGATAN ANGGARAN -->
+            <div id="boxPusatPerhatian" class="pro-box" style="display:none;" aria-live="polite"></div>
+            <div id="boxAnggaranOverDashboard" class="pro-box is-danger-box" style="display:none;" aria-live="polite"></div>
 
             <!-- ADMIN DASHBOARD CONTENT -->
             <div id="adminDashboardContent">
@@ -2065,18 +2151,21 @@
         <div id="LaporanView" class="view-section">
             <div class="page-title">Laporan & Rekap</div>
 
-            <div class="balance-card"
+            <div class="balance-card" id="lapTotalKosongCard"
                 style="background: linear-gradient(135deg, #EF4444, #991B1B); box-shadow: 0 10px 20px rgba(239, 68, 68, 0.2); margin-bottom: 20px;">
                 <p>Total Jimpitan Kosong (Tunggakan Rumah)</p>
                 <h1 id="repTotalKosong">Rp 0</h1>
             </div>
 
-            <div class="pill-tabs">
+            <div class="pill-tabs" id="lapPillTabs">
                 <button type="button" id="btnLapTagihan" class="pill-tab active" onclick="setLaporanMode('Tagihan')">Tunggakan</button>
                 <button type="button" id="btnLapHarian" class="pill-tab" onclick="setLaporanMode('Harian')">Harian</button>
                 <button type="button" id="btnLapBulanan" class="pill-tab" onclick="setLaporanMode('Bulanan')">Bulanan</button>
                 <button type="button" id="btnLapPengeluaran" class="pill-tab" onclick="setLaporanMode('Pengeluaran')">Kas Keluar</button>
                 <button type="button" id="btnLapAudit" class="pill-tab" onclick="setLaporanMode('Audit')">Audit</button>
+                <button type="button" id="btnLapAnalitik" class="pill-tab" onclick="setLaporanMode('Analitik')">Analitik</button>
+                <button type="button" id="btnLapAset" class="pill-tab" onclick="setLaporanMode('Aset')">Aset</button>
+                <button type="button" id="btnLapKalender" class="pill-tab" onclick="setLaporanMode('Kalender')">Kalender</button>
             </div>
 
             <div id="lapTagihan">
@@ -2138,6 +2227,17 @@
                         style="width:100%; padding:12px 14px; background:#25D366; color:#FFFFFF; border:none; border-radius:14px; font-weight:700; font-size:13px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
                         <span aria-hidden="true">📢</span> Kirim Ringkasan Bulanan ke Grup WA Warga
                     </button>
+                </div>
+                <div id="boxEksporRekapBulanan" class="pro-box" style="display:none;">
+                    <div class="pro-box-title"><span>📥 Ekspor Rekap Bulanan Lengkap (Excel)</span></div>
+                    <p class="pro-muted" style="margin-bottom:10px;">Satu file .xls berisi ringkasan, rekap per blok &amp; per rumah, tunggakan, anggaran vs realisasi, setoran, dan analitik (bila bulan berjalan).</p>
+                    <div class="pro-row">
+                        <div style="flex:1 1 180px;">
+                            <label for="inptEksporBulan" style="display:block; font-size:11px; font-weight:600; color:var(--text-muted); margin-bottom:4px;">Bulan Laporan</label>
+                            <select id="inptEksporBulan" class="form-control" style="padding:10px;"></select>
+                        </div>
+                        <button type="button" id="btnEksporRekapBulanan" class="bulk-btn" style="flex:1 1 180px; padding:12px;" onclick="exportRekapBulananLengkapExcel()">📥 Unduh Rekap Lengkap (.xls)</button>
+                    </div>
                 </div>
                 <div class="table-wrapper" tabindex="0" role="region" aria-label="Rekap laporan bulanan">
                     <table class="report-table">
@@ -2252,7 +2352,146 @@
                         </tbody>
                     </table>
                 </div>
+                <!-- ANGGARAN KAS KELUAR (ADMIN) -->
+                <div id="boxAnggaranAdmin" class="pro-box" style="display:none;">
+                    <div class="pro-box-title">
+                        <span>🎯 Anggaran Kas Keluar</span>
+                        <button type="button" class="see-all-link" onclick="loadAnggaran(true)">↻ Muat Ulang</button>
+                    </div>
+                    <div class="form-group">
+                        <label for="inptAnggaranBulan">Bulan Anggaran</label>
+                        <input type="month" id="inptAnggaranBulan" class="form-control" onchange="loadAnggaran(false)">
+                    </div>
+                    <div id="anggaranContent"><p class="pro-empty">Memuat anggaran…</p></div>
+                </div>
+
+                <!-- TUTUP BUKU PERIODE (ADMIN) -->
+                <div id="boxTutupBukuAdmin" class="pro-box" style="display:none;">
+                    <div class="pro-box-title">
+                        <span>🔒 Tutup Buku Periode</span>
+                        <button type="button" class="see-all-link" onclick="loadPeriodeTutup(true)">↻ Muat Ulang</button>
+                    </div>
+                    <p class="pro-muted" style="margin-bottom:10px;">Periode yang ditutup terkunci dari perubahan. Membuka kembali periode hanya untuk koreksi yang memang diperlukan.</p>
+                    <div class="form-group">
+                        <label for="inptPeriodeBulan">Periode (Bulan)</label>
+                        <input type="month" id="inptPeriodeBulan" class="form-control">
+                    </div>
+                    <div class="pro-row" style="margin-bottom:12px;">
+                        <button type="button" id="btnTutupPeriode" class="bulk-btn" style="padding:12px;" onclick="tutupPeriodeForm()">🔒 Tutup Periode</button>
+                        <button type="button" id="btnBukaPeriode" class="bulk-btn is-secondary" style="padding:12px;" onclick="bukaPeriodeForm()">🔓 Buka Periode</button>
+                    </div>
+                    <div id="periodeTutupContent"><p class="pro-empty">Memuat daftar periode…</p></div>
+                </div>
             </div>
+            <!-- ANALITIK KAS -->
+            <div id="lapAnalitik" style="display: none;">
+                <div class="section-header">
+                    <div class="section-title">Analitik Kas &amp; Kepatuhan</div>
+                    <button type="button" class="see-all-link" onclick="loadAnalitik(true)">↻ Muat Ulang</button>
+                </div>
+                <div id="analitikContent" class="pro-box"><p class="pro-empty">Memuat analitik…</p></div>
+            </div>
+
+            <!-- ASET RT -->
+            <div id="lapAset" style="display: none;">
+                <div class="section-header">
+                    <div class="section-title">Aset &amp; Inventaris RT 24</div>
+                    <button type="button" class="see-all-link" onclick="loadAset(true)">↻ Muat Ulang</button>
+                </div>
+                <div id="asetAdminPanel" style="display:none;">
+                    <form id="formAset" class="pro-box" onsubmit="submitAset(event)">
+                        <div class="pro-box-title"><span id="formAsetTitle">➕ Tambah Aset</span></div>
+                        <input type="hidden" id="inptAsetRowIndex">
+                        <div class="pro-form-grid">
+                            <div class="form-group">
+                                <label for="inptAsetNama">Nama Aset</label>
+                                <input type="text" id="inptAsetNama" class="form-control" placeholder="Contoh: Tenda lipat 3x3" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="inptAsetKategori">Kategori</label>
+                                <input type="text" id="inptAsetKategori" class="form-control" list="asetKategoriList" placeholder="Contoh: Perlengkapan" required>
+                                <datalist id="asetKategoriList">
+                                    <option value="Perlengkapan"></option>
+                                    <option value="Elektronik"></option>
+                                    <option value="Kebersihan"></option>
+                                    <option value="Keamanan"></option>
+                                    <option value="Lainnya"></option>
+                                </datalist>
+                            </div>
+                            <div class="form-group">
+                                <label for="inptAsetJumlah">Jumlah</label>
+                                <input type="number" id="inptAsetJumlah" class="form-control" min="1" step="1" value="1" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="inptAsetKondisi">Kondisi</label>
+                                <select id="inptAsetKondisi" class="form-control">
+                                    <option value="Baik">Baik</option>
+                                    <option value="Rusak Ringan">Rusak Ringan</option>
+                                    <option value="Rusak Berat">Rusak Berat</option>
+                                    <option value="Perlu Perbaikan">Perlu Perbaikan</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="inptAsetLokasi">Lokasi Simpan</label>
+                                <input type="text" id="inptAsetLokasi" class="form-control" placeholder="Contoh: Gudang RT / Pos ronda">
+                            </div>
+                            <div class="form-group">
+                                <label for="inptAsetCatatan">Catatan</label>
+                                <input type="text" id="inptAsetCatatan" class="form-control" placeholder="Catatan opsional">
+                            </div>
+                        </div>
+                        <button type="submit" id="btnSaveAset" class="btn-submit">Simpan Aset</button>
+                        <button type="button" id="btnBatalEditAset" class="bulk-btn is-secondary" style="display:none; width:100%; margin-top:8px; padding:12px;" onclick="batalEditAset()">Batal Edit</button>
+                    </form>
+                    <form id="formPeminjaman" class="pro-box" onsubmit="submitPeminjaman(event)">
+                        <div class="pro-box-title"><span>🤝 Catat Peminjaman Aset</span></div>
+                        <div class="pro-form-grid">
+                            <div class="form-group">
+                                <label for="inptPinjamAset">Aset Tersedia</label>
+                                <select id="inptPinjamAset" class="form-control" required></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="inptPinjamPeminjam">Nama Peminjam</label>
+                                <input type="text" id="inptPinjamPeminjam" class="form-control" placeholder="Nama warga / petugas" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="inptPinjamJumlah">Jumlah Dipinjam</label>
+                                <input type="number" id="inptPinjamJumlah" class="form-control" min="1" step="1" value="1" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="inptPinjamTanggal">Tanggal Pinjam</label>
+                                <input type="date" id="inptPinjamTanggal" class="form-control" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="inptPinjamRencana">Rencana Kembali</label>
+                                <input type="date" id="inptPinjamRencana" class="form-control">
+                            </div>
+                            <div class="form-group">
+                                <label for="inptPinjamCatatan">Catatan</label>
+                                <input type="text" id="inptPinjamCatatan" class="form-control" placeholder="Catatan opsional">
+                            </div>
+                        </div>
+                        <button type="submit" id="btnSavePeminjaman" class="btn-submit">Catat Peminjaman</button>
+                    </form>
+                </div>
+                <div id="asetContent" class="pro-box"><p class="pro-empty">Memuat daftar aset…</p></div>
+            </div>
+
+            <!-- KALENDER PIKET -->
+            <div id="lapKalender" style="display: none;">
+                <div class="section-title-padded">Kalender Piket Petugas</div>
+                <div class="pro-box">
+                    <div class="pro-cal-nav">
+                        <button type="button" class="bulk-btn is-secondary" style="flex:0 0 auto; padding:9px 14px;" onclick="navKalenderPiket(-1)" aria-label="Bulan sebelumnya">← Sebelumnya</button>
+                        <div class="pro-cal-label" id="kalenderLabel">-</div>
+                        <button type="button" class="bulk-btn is-secondary" style="flex:0 0 auto; padding:9px 14px;" onclick="navKalenderPiket(1)" aria-label="Bulan berikutnya">Berikutnya →</button>
+                        <button type="button" class="bulk-btn" style="flex:0 0 auto; padding:9px 14px;" onclick="kalenderPiketBulanIni()">Bulan Ini</button>
+                    </div>
+                    <div id="kalenderGrid"></div>
+                    <div id="kalenderDetail" style="margin-top:14px;"></div>
+                </div>
+            </div>
+
             <div id="adminResetSection" style="display:none; margin:0 24px 24px;">
                 <button onclick="bukaDialogResetData()"
                     style="width:100%; padding:14px; background:#FEF2F2; color:#DC2626; border:1.5px solid #FECACA; border-radius:999px; font-weight:700; font-size:14px; cursor:pointer;">
@@ -2301,7 +2540,7 @@
             <div class="sidebar-brand sidebar-shortcuts" aria-hidden="true">
                 <div><kbd>Ctrl K</kbd> Pencarian</div>
                 <div><kbd>Alt 1</kbd> Beranda · <kbd>Alt 2</kbd> Input</div>
-                <div><kbd>Alt 3</kbd> Laporan (Admin)</div>
+                <div><kbd>Alt 3</kbd> Laporan</div>
             </div>
         </div>
     </div>
@@ -3291,43 +3530,52 @@
         }
 
         function setLaporanMode(mode) {
-            const lapButtons = ['btnLapTagihan', 'btnLapHarian', 'btnLapBulanan', 'btnLapPengeluaran', 'btnLapAudit'];
-            lapButtons.forEach(function (id) {
-                const el = document.getElementById(id);
-                if (el) el.classList.remove('active');
+            const lapModes = {
+                Tagihan: ['btnLapTagihan', 'lapTagihan', true],
+                Harian: ['btnLapHarian', 'lapHarian', true],
+                Bulanan: ['btnLapBulanan', 'lapBulanan', true],
+                Pengeluaran: ['btnLapPengeluaran', 'lapPengeluaran', true],
+                Audit: ['btnLapAudit', 'lapAudit', true],
+                Analitik: ['btnLapAnalitik', 'lapAnalitik', false],
+                Aset: ['btnLapAset', 'lapAset', false],
+                Kalender: ['btnLapKalender', 'lapKalender', false]
+            };
+            if (!lapModes[mode]) mode = proIsAdmin() ? 'Tagihan' : 'Analitik';
+            if (lapModes[mode][2] && !proIsAdmin()) {
+                alert(mode === 'Audit'
+                    ? 'Audit Log hanya dapat diakses oleh Admin.'
+                    : 'Tab laporan ini hanya dapat diakses oleh Admin.');
+                mode = 'Analitik';
+            }
+            Object.keys(lapModes).forEach(function (key) {
+                const btn = document.getElementById(lapModes[key][0]);
+                if (btn) btn.classList.remove('active');
+                const panel = document.getElementById(lapModes[key][1]);
+                if (panel) panel.style.display = 'none';
             });
+            const activeBtn = document.getElementById(lapModes[mode][0]);
+            if (activeBtn) activeBtn.classList.add('active');
+            const activePanel = document.getElementById(lapModes[mode][1]);
+            if (activePanel) activePanel.style.display = 'block';
+            syncProRoleUI();
 
-            document.getElementById('lapTagihan').style.display = 'none';
-            document.getElementById('lapHarian').style.display = 'none';
-            document.getElementById('lapBulanan').style.display = 'none';
-            const lapPeng = document.getElementById('lapPengeluaran');
-            if (lapPeng) lapPeng.style.display = 'none';
-            const lapAudit = document.getElementById('lapAudit');
-            if (lapAudit) lapAudit.style.display = 'none';
-
-            if (mode === 'Tagihan') {
-                document.getElementById('btnLapTagihan').classList.add('active');
-                document.getElementById('lapTagihan').style.display = 'block';
-            } else if (mode === 'Harian') {
-                document.getElementById('btnLapHarian').classList.add('active');
-                document.getElementById('lapHarian').style.display = 'block';
-            } else if (mode === 'Bulanan') {
-                document.getElementById('btnLapBulanan').classList.add('active');
-                document.getElementById('lapBulanan').style.display = 'block';
-            } else if (mode === 'Pengeluaran' && lapPeng) {
-                document.getElementById('btnLapPengeluaran').classList.add('active');
-                lapPeng.style.display = 'block';
-            } else if (mode === 'Audit' && lapAudit) {
-                if (sessionStorage.getItem('jimpitan_role') !== 'admin') {
-                    alert('Audit Log hanya dapat diakses oleh Admin.');
-                    document.getElementById('btnLapTagihan').classList.add('active');
-                    document.getElementById('lapTagihan').style.display = 'block';
-                    return;
-                }
-                document.getElementById('btnLapAudit').classList.add('active');
-                lapAudit.style.display = 'block';
+            // Muat data tab secara malas: hanya saat tab dibuka pertama kali
+            // (atau dimuat ulang manual), bukan setiap render.
+            if (mode === 'Audit') {
                 syncDynamicSelects();
                 loadAuditLog();
+            } else if (mode === 'Analitik') {
+                loadAnalitik(false);
+            } else if (mode === 'Aset') {
+                loadAset(false);
+            } else if (mode === 'Kalender') {
+                renderKalenderPiket();
+            } else if (mode === 'Pengeluaran' && proIsAdmin()) {
+                initAnggaranPeriodeInputs();
+                loadAnggaran(false);
+                loadPeriodeTutup(false);
+            } else if (mode === 'Bulanan' && proIsAdmin()) {
+                syncEksporBulanOptions();
             }
         }
 
@@ -4603,9 +4851,10 @@
             });
         }
 
-        function switchTab(tabId, btn) {
-            if (tabId === 'LaporanView' && sessionStorage.getItem('jimpitan_role') !== 'admin') {
-                alert('Halaman Laporan & Penagihan Tunggakan hanya dapat diakses oleh Admin.');
+        function switchTab(tabId, btn, lapMode) {
+            // Petugas boleh membuka Laporan untuk tab Analitik, Aset (lihat
+            // saja), dan Kalender; tab khusus admin dijaga di setLaporanMode.
+            if (tabId === 'LaporanView' && !sessionStorage.getItem('jimpitan_role')) {
                 tabId = 'DashboardView';
                 btn = document.getElementById('navBeranda');
             }
@@ -4623,8 +4872,8 @@
             }
 
             if (tabId === 'LaporanView') {
-                setLaporanMode('Tagihan');
-                loadLaporanData();
+                setLaporanMode(lapMode || (proIsAdmin() ? 'Tagihan' : 'Analitik'));
+                if (proIsAdmin()) loadLaporanData();
             }
         }
 
@@ -4756,6 +5005,7 @@
                     });
                 }
                 document.getElementById('tblLaporanBulanan').innerHTML = htmlBulanan;
+                syncEksporBulanOptions();
 
                 const tblPeng = document.getElementById('tblPengeluaran');
                 if (tblPeng) {
@@ -4852,8 +5102,10 @@
                 document.getElementById('inptKeluarKet').value = '';
                 document.getElementById('inptKeluarNominal').value = '';
                 alert(res && res.message ? res.message : 'Pengeluaran berhasil dicatat.');
+                proState.anggaranLoadedBulan = '';
                 loadLaporanData();
                 loadDashboard();
+                loadAnggaran(true);
             }, function () {
                 btn.innerText = 'Catat Pengeluaran';
                 btn.disabled = false;
@@ -4868,8 +5120,10 @@
                     alert('Gagal: ' + res.message);
                     return;
                 }
+                proState.anggaranLoadedBulan = '';
                 loadLaporanData();
                 loadDashboard();
+                loadAnggaran(true);
             }, function () {
                 alert('Gagal menghapus pengeluaran.');
             });
@@ -5357,6 +5611,8 @@
                 renderPendingSetoranAdmin(res.pendingSetoranList || [], role);
                 renderPengumumanDashboard(res.pengumumanAktif || []);
                 updateDesktopKpi(res);
+                loadPusatPerhatian();
+                if (role === 'admin') loadAnggaranDashboard();
             }, function () {
                 const errHtml = "<p style='color:red; font-size:12px; padding: 12px;'>Gagal memuat data spreadsheet.</p>";
                 document.getElementById('dashTrx').innerHTML = errHtml;
@@ -5477,7 +5733,19 @@
                     simpanSetoran: function (d) { callGAS('simpanSetoran', d, onSuccess, onFailure); },
                     getSetoranList: function (d) { callGAS('getSetoranList', d, onSuccess, onFailure); },
                     konfirmasiSetoran: function (d) { callGAS('konfirmasiSetoran', d, onSuccess, onFailure); },
-                    getAuditLog: function (d) { callGAS('getAuditLog', d, onSuccess, onFailure); }
+                    getAuditLog: function (d) { callGAS('getAuditLog', d, onSuccess, onFailure); },
+                    getAnggaran: function (d) { callGAS('getAnggaran', d, onSuccess, onFailure); },
+                    simpanAnggaran: function (d) { callGAS('simpanAnggaran', d, onSuccess, onFailure); },
+                    getAnalitik: function (d) { callGAS('getAnalitik', d, onSuccess, onFailure); },
+                    getAsetList: function (d) { callGAS('getAsetList', d, onSuccess, onFailure); },
+                    simpanAset: function (d) { callGAS('simpanAset', d, onSuccess, onFailure); },
+                    nonaktifkanAset: function (d) { callGAS('nonaktifkanAset', d, onSuccess, onFailure); },
+                    simpanPeminjaman: function (d) { callGAS('simpanPeminjaman', d, onSuccess, onFailure); },
+                    kembalikanPeminjaman: function (d) { callGAS('kembalikanPeminjaman', d, onSuccess, onFailure); },
+                    getPeriodeTutup: function (d) { callGAS('getPeriodeTutup', d, onSuccess, onFailure); },
+                    tutupPeriode: function (d) { callGAS('tutupPeriode', d, onSuccess, onFailure); },
+                    bukaPeriode: function (d) { callGAS('bukaPeriode', d, onSuccess, onFailure); },
+                    getPusatPerhatian: function (d) { callGAS('getPusatPerhatian', d, onSuccess, onFailure); }
                 };
             };
             window.google = {
@@ -5590,6 +5858,7 @@
 
         function handleLogout() {
             memoriPetugasTodaySummary = null;
+            resetProState();
             sessionStorage.removeItem('jimpitan_role');
             sessionStorage.removeItem('jimpitan_petugas');
             sessionStorage.removeItem('jimpitan_admin_pin');
@@ -5634,6 +5903,8 @@
             const btnLapPeng = document.getElementById('btnLapPengeluaran');
             const btnTabBulanan = document.getElementById('btnBulanan');
             const btnTabIuran = document.getElementById('btnIuranLain');
+            resetProState();
+            syncProRoleUI(role);
 
             if (role === 'admin') {
                 document.getElementById('navBeranda').style.display = 'flex';
@@ -5653,7 +5924,7 @@
                 loadDashboard();
             } else {
                 document.getElementById('navBeranda').style.display = 'flex';
-                document.getElementById('navLaporan').style.display = 'none';
+                document.getElementById('navLaporan').style.display = 'flex';
                 document.getElementById('adminResetSection').style.display = 'none';
                 if (btnLapPeng) btnLapPeng.style.display = 'none';
                 if (btnAdminSet) btnAdminSet.style.display = 'none';
@@ -7170,6 +7441,1187 @@
 
 
 
+        // ===== FITUR PROFESIONAL LANJUTAN =====
+        // Pusat perhatian, anggaran, tutup buku, analitik, aset, kalender piket,
+        // dan ekspor rekap bulanan lengkap. Data tab dimuat malas (lazy) saat
+        // tab pertama dibuka, lalu memakai cache sampai dimuat ulang manual
+        // atau ada perubahan data dari form terkait.
+        let proState = null;
+        function freshProState() {
+            return {
+                perhatianLoading: false, perhatianItems: [],
+                anggaranDashLoading: false,
+                analitikLoaded: false, analitikLoading: false, analitikData: null,
+                asetLoaded: false, asetLoading: false, asetData: null,
+                anggaranLoadedBulan: '', anggaranLoading: false, anggaranData: null, anggaranPendingBulan: '',
+                periodeLoaded: false, periodeLoading: false, periodeData: null,
+                kalenderOffset: 0, kalenderSelected: '',
+                eksporLoading: false
+            };
+        }
+        proState = freshProState();
+
+        function resetProState() {
+            proState = freshProState();
+            ['boxPusatPerhatian', 'boxAnggaranOverDashboard'].forEach(function (id) {
+                const el = document.getElementById(id);
+                if (el) { el.style.display = 'none'; el.innerHTML = ''; }
+            });
+            const analitikEl = document.getElementById('analitikContent');
+            if (analitikEl) analitikEl.innerHTML = '<p class="pro-empty">Memuat analitik…</p>';
+            const asetEl = document.getElementById('asetContent');
+            if (asetEl) asetEl.innerHTML = '<p class="pro-empty">Memuat daftar aset…</p>';
+        }
+
+        function proRole() { return sessionStorage.getItem('jimpitan_role') || ''; }
+        function proIsAdmin() { return proRole() === 'admin'; }
+        function proNum(v) { const n = Number(v); return isNaN(n) ? 0 : n; }
+        function proRp(v) { return 'Rp ' + proNum(v).toLocaleString('id-ID'); }
+        function proBulanIni() { return getLocalDateStr().substring(0, 7); }
+        function proPctText(v) {
+            const n = proNum(v);
+            const r = Math.round(n * 10) / 10;
+            return (r % 1 === 0 ? String(Math.round(r)) : String(r).replace('.', ',')) + '%';
+        }
+        function proBarHtml(persen, isOver) {
+            const p = Math.max(0, Math.min(100, proNum(persen)));
+            const cls = isOver ? ' is-danger' : (p >= 80 ? ' is-warn' : '');
+            return '<div class="pro-bar-track" role="img" aria-label="' + escapeHtml(proPctText(persen)) + '">' +
+                '<div class="pro-bar-fill' + cls + '" style="width:' + p + '%;"></div></div>';
+        }
+        function proErrorHtml(pesan, retryOnclick) {
+            return '<p class="pro-empty">⚠️ ' + escapeHtml(pesan || 'Data belum dapat dimuat.') + '</p>' +
+                (retryOnclick ? '<button type="button" class="bulk-btn is-secondary" style="padding:10px 14px;" onclick="' + retryOnclick + '">Coba Lagi</button>' : '');
+        }
+
+        // Sembunyikan kontrol khusus admin untuk petugas. Tab Analitik, Aset,
+        // dan Kalender tetap dapat dibuka petugas (Aset hanya lihat).
+        function syncProRoleUI(roleArg) {
+            const isAdmin = (roleArg || proRole()) === 'admin';
+            ['btnLapTagihan', 'btnLapHarian', 'btnLapBulanan', 'btnLapPengeluaran', 'btnLapAudit'].forEach(function (id) {
+                const el = document.getElementById(id);
+                if (el) el.style.display = isAdmin ? '' : 'none';
+            });
+            ['btnLapAnalitik', 'btnLapAset', 'btnLapKalender'].forEach(function (id) {
+                const el = document.getElementById(id);
+                if (el) el.style.display = '';
+            });
+            const setDisp = function (id, show) {
+                const el = document.getElementById(id);
+                if (el) el.style.display = show ? 'block' : 'none';
+            };
+            setDisp('lapTotalKosongCard', isAdmin);
+            setDisp('boxAnggaranAdmin', isAdmin);
+            setDisp('boxTutupBukuAdmin', isAdmin);
+            setDisp('asetAdminPanel', isAdmin);
+            setDisp('boxEksporRekapBulanan', isAdmin);
+            if (!isAdmin) setDisp('boxAnggaranOverDashboard', false);
+        }
+
+        // ---------- Pusat Perhatian (dashboard, admin + petugas) ----------
+        function proLevelInfo(level) {
+            const s = String(level || '').toLowerCase();
+            if (/tinggi|kritis|danger|error|merah|urgent/.test(s)) return { cls: 'is-danger', icon: '🔴' };
+            if (/sedang|warn|kuning|perhatian|medium/.test(s)) return { cls: 'is-warn', icon: '🟡' };
+            if (/ok|sukses|hijau|aman|baik/.test(s)) return { cls: 'is-ok', icon: '🟢' };
+            return { cls: 'is-info', icon: '🔵' };
+        }
+
+        // Tujuan navigasi sederhana untuk nilai aksi yang dikenal.
+        // Mengembalikan null bila aksi tidak dikenal / tidak boleh untuk peran ini.
+        function proAksiTarget(aksi) {
+            const s = String(aksi || '').toLowerCase();
+            if (!s) return null;
+            const isAdmin = proIsAdmin();
+            if (s.indexOf('anggaran') !== -1) return isAdmin ? { label: 'Lihat Anggaran', tab: 'LaporanView', lap: 'Pengeluaran' } : null;
+            if (s.indexOf('aset') !== -1) return { label: 'Lihat Aset', tab: 'LaporanView', lap: 'Aset' };
+            if (s.indexOf('kalender') !== -1 || s.indexOf('jadwal') !== -1 || s.indexOf('piket') !== -1) return { label: 'Lihat Kalender', tab: 'LaporanView', lap: 'Kalender' };
+            if (s.indexOf('analitik') !== -1) return { label: 'Lihat Analitik', tab: 'LaporanView', lap: 'Analitik' };
+            if (s.indexOf('audit') !== -1) return isAdmin ? { label: 'Lihat Audit', tab: 'LaporanView', lap: 'Audit' } : null;
+            if (s.indexOf('setoran') !== -1 || s.indexOf('setor') !== -1) return { label: 'Lihat Setoran', tab: 'InputView', input: 'Setor' };
+            if (s.indexOf('tunggakan') !== -1 || s.indexOf('tagihan') !== -1) return isAdmin ? { label: 'Lihat Tunggakan', tab: 'LaporanView', lap: 'Tagihan' } : { label: 'Lihat Analitik', tab: 'LaporanView', lap: 'Analitik' };
+            if (s.indexOf('pengeluaran') !== -1 || s.indexOf('kas keluar') !== -1) return isAdmin ? { label: 'Lihat Kas Keluar', tab: 'LaporanView', lap: 'Pengeluaran' } : null;
+            if (s.indexOf('bulanan') !== -1) return isAdmin ? { label: 'Lihat Bulanan', tab: 'LaporanView', lap: 'Bulanan' } : null;
+            if (s.indexOf('input') !== -1 || s.indexOf('keliling') !== -1) return { label: 'Input Harian', tab: 'InputView', input: 'Harian' };
+            if (s.indexOf('laporan') !== -1 || s.indexOf('rekap') !== -1) return { label: 'Lihat Laporan', tab: 'LaporanView', lap: isAdmin ? 'Tagihan' : 'Analitik' };
+            if (s.indexOf('pengumuman') !== -1) return isAdmin ? { label: 'Pengumuman', pengumuman: true } : null;
+            return null;
+        }
+
+        function jalankanAksiPerhatian(idx) {
+            const item = (proState.perhatianItems || [])[idx];
+            if (!item) return;
+            const target = proAksiTarget(item.aksi);
+            if (!target) return;
+            if (target.pengumuman) { bukaModalPengumumanAdmin(); return; }
+            switchTab(target.tab, null, target.lap || null);
+            if (target.input) setInputMode(target.input);
+        }
+
+        function loadPusatPerhatian() {
+            if (!proRole() || proState.perhatianLoading) return;
+            proState.perhatianLoading = true;
+            callGAS('getPusatPerhatian', {}, function (res) {
+                proState.perhatianLoading = false;
+                renderPusatPerhatian(res);
+            }, function () {
+                proState.perhatianLoading = false;
+                const box = document.getElementById('boxPusatPerhatian');
+                if (box) { box.style.display = 'none'; box.innerHTML = ''; }
+            });
+        }
+
+        function renderPusatPerhatian(res) {
+            const box = document.getElementById('boxPusatPerhatian');
+            if (!box) return;
+            const items = (res && res.status !== 'error' && Array.isArray(res.items)) ? res.items : [];
+            proState.perhatianItems = items;
+            if (items.length === 0) {
+                box.style.display = 'none';
+                box.innerHTML = '';
+                return;
+            }
+            let html = '<div class="pro-box-title"><span>🔔 Pusat Perhatian</span>' +
+                '<span class="pro-badge is-warn">' + items.length + ' hal</span></div>';
+            items.forEach(function (item, idx) {
+                const info = proLevelInfo(item && item.level);
+                const target = proAksiTarget(item && item.aksi);
+                html += '<div class="pro-attention-item ' + info.cls + '">' +
+                    '<div aria-hidden="true">' + info.icon + '</div>' +
+                    '<div class="pro-attention-main">' +
+                    '<div class="pro-attention-title">' + escapeHtml((item && item.judul) || 'Perhatian') +
+                    (item && item.level ? ' <span class="pro-badge ' + info.cls + '">' + escapeHtml(item.level) + '</span>' : '') + '</div>' +
+                    (item && item.detail ? '<div class="pro-attention-detail">' + escapeHtml(item.detail) + '</div>' : '') +
+                    '</div>' +
+                    (target ? '<button type="button" class="btn-table-detail" style="flex-shrink:0;" onclick="jalankanAksiPerhatian(' + idx + ')">' + escapeHtml(target.label) + ' →</button>' : '') +
+                    '</div>';
+            });
+            box.innerHTML = html;
+            box.style.display = 'block';
+        }
+
+        // ---------- Anggaran ----------
+        function proAnggaranOverRows(res) {
+            const rows = (res && Array.isArray(res.rows)) ? res.rows : [];
+            return rows.filter(function (r) {
+                if (!r) return false;
+                if (r.over === true) return true;
+                return proNum(r.anggaran) > 0 && proNum(r.realisasi) > proNum(r.anggaran);
+            });
+        }
+
+        function loadAnggaranDashboard() {
+            if (!proIsAdmin() || proState.anggaranDashLoading) return;
+            proState.anggaranDashLoading = true;
+            const bulan = proBulanIni();
+            callGAS('getAnggaran', { bulan: bulan }, function (res) {
+                proState.anggaranDashLoading = false;
+                if (res && res.status !== 'error') {
+                    // Pakai ulang untuk tab Kas Keluar bulan yang sama.
+                    proState.anggaranData = res;
+                    proState.anggaranLoadedBulan = bulan;
+                }
+                renderAnggaranOverDashboard(res, bulan);
+            }, function () {
+                proState.anggaranDashLoading = false;
+                const box = document.getElementById('boxAnggaranOverDashboard');
+                if (box) { box.style.display = 'none'; box.innerHTML = ''; }
+            });
+        }
+
+        function renderAnggaranOverDashboard(res, bulan) {
+            const box = document.getElementById('boxAnggaranOverDashboard');
+            if (!box) return;
+            const overRows = proIsAdmin() ? proAnggaranOverRows(res) : [];
+            if (!res || res.status === 'error' || overRows.length === 0) {
+                box.style.display = 'none';
+                box.innerHTML = '';
+                return;
+            }
+            let html = '<div class="pro-box-title"><span>⚠️ Anggaran Melebihi Batas — ' +
+                escapeHtml(formatTanggalID((res && res.bulan) || bulan)) + '</span>' +
+                '<button type="button" class="btn-table-detail" onclick="switchTab(\'LaporanView\', null, \'Pengeluaran\')">Lihat Anggaran →</button></div>';
+            overRows.forEach(function (r) {
+                html += '<div class="pro-attention-item is-danger"><div aria-hidden="true">🔴</div>' +
+                    '<div class="pro-attention-main">' +
+                    '<div class="pro-attention-title">' + escapeHtml(r.kategori || '-') +
+                    ' <span class="pro-badge is-danger">Over ' + escapeHtml(proPctText(r.persen)) + '</span></div>' +
+                    '<div class="pro-attention-detail">Realisasi ' + proRp(r.realisasi) + ' dari anggaran ' + proRp(r.anggaran) +
+                    ' (sisa ' + proRp(r.sisa) + ')</div>' +
+                    '</div></div>';
+            });
+            box.innerHTML = html;
+            box.style.display = 'block';
+        }
+
+        function initAnggaranPeriodeInputs() {
+            ['inptAnggaranBulan', 'inptPeriodeBulan'].forEach(function (id) {
+                const el = document.getElementById(id);
+                if (el && !el.value) el.value = proBulanIni();
+            });
+        }
+
+        function loadAnggaran(force) {
+            if (!proIsAdmin()) return;
+            initAnggaranPeriodeInputs();
+            const input = document.getElementById('inptAnggaranBulan');
+            const bulan = (input && input.value) || proBulanIni();
+            if (!force && proState.anggaranLoadedBulan === bulan && proState.anggaranData) {
+                renderAnggaran(proState.anggaranData, bulan);
+                return;
+            }
+            if (proState.anggaranLoading) { proState.anggaranPendingBulan = bulan; return; }
+            proState.anggaranLoading = true;
+            const content = document.getElementById('anggaranContent');
+            if (content) content.innerHTML = '<p class="pro-empty">Memuat anggaran ' + escapeHtml(formatTanggalID(bulan)) + '…</p>';
+            callGAS('getAnggaran', { bulan: bulan }, function (res) {
+                proState.anggaranLoading = false;
+                if (res && res.status !== 'error') {
+                    proState.anggaranData = res;
+                    proState.anggaranLoadedBulan = bulan;
+                }
+                renderAnggaran(res, bulan);
+                const pending = proState.anggaranPendingBulan;
+                proState.anggaranPendingBulan = '';
+                const curInput = document.getElementById('inptAnggaranBulan');
+                if (pending && pending !== bulan && curInput && curInput.value === pending) loadAnggaran(false);
+            }, function () {
+                proState.anggaranLoading = false;
+                proState.anggaranPendingBulan = '';
+                if (content) content.innerHTML = proErrorHtml('Gagal memuat anggaran. Pastikan backend sudah diperbarui.', 'loadAnggaran(true)');
+            });
+        }
+
+        function renderAnggaran(res, bulan) {
+            const content = document.getElementById('anggaranContent');
+            if (!content) return;
+            if (!res || res.status === 'error') {
+                content.innerHTML = proErrorHtml((res && res.message) || 'Anggaran belum dapat dimuat.', 'loadAnggaran(true)');
+                return;
+            }
+            let rows = Array.isArray(res.rows) ? res.rows : [];
+            if (rows.length === 0) {
+                rows = ['Operasional', 'Ronda', 'Sosial', 'Kebersihan', 'Lainnya'].map(function (k) {
+                    return { kategori: k, anggaran: 0, realisasi: 0, sisa: 0, persen: 0, over: false };
+                });
+            }
+            let html = '<div class="pro-table-wrap"><table class="report-table"><thead><tr>' +
+                '<th>Kategori</th><th>Anggaran (Rp)</th><th>Realisasi</th><th>Sisa</th><th>Terpakai</th>' +
+                '</tr></thead><tbody>';
+            rows.forEach(function (r) {
+                const isOver = r.over === true || (proNum(r.anggaran) > 0 && proNum(r.realisasi) > proNum(r.anggaran));
+                html += '<tr>' +
+                    '<td style="font-weight:700;">' + escapeHtml(r.kategori || '-') +
+                    (isOver ? ' <span class="pro-badge is-danger">⚠️ Over</span>' : '') + '</td>' +
+                    '<td><input type="number" class="form-control pro-anggaran-input" style="padding:9px 10px; min-width:120px;" min="0" step="500" ' +
+                    'data-kategori="' + escapeHtml(r.kategori || '') + '" value="' + proNum(r.anggaran) + '" aria-label="Anggaran ' + escapeHtml(r.kategori || '') + '"></td>' +
+                    '<td style="font-weight:700;' + (isOver ? ' color:var(--danger-text);' : '') + '">' + proRp(r.realisasi) + '</td>' +
+                    '<td style="' + (proNum(r.sisa) < 0 ? 'color:var(--danger-text); font-weight:700;' : '') + '">' + proRp(r.sisa) + '</td>' +
+                    '<td style="min-width:110px;"><div style="font-size:11px; font-weight:700; margin-bottom:4px;">' + escapeHtml(proPctText(r.persen)) + '</div>' +
+                    proBarHtml(r.persen, isOver) + '</td>' +
+                    '</tr>';
+            });
+            html += '<tr><td style="font-weight:800;">Total</td>' +
+                '<td style="font-weight:800;">' + proRp(res.totalAnggaran) + '</td>' +
+                '<td style="font-weight:800;">' + proRp(res.totalRealisasi) + '</td>' +
+                '<td style="font-weight:800;">' + proRp(proNum(res.totalAnggaran) - proNum(res.totalRealisasi)) + '</td><td></td></tr>';
+            html += '</tbody></table></div>';
+            html += '<button type="button" id="btnSaveAnggaran" class="btn-submit" onclick="simpanAnggaranForm()">Simpan Anggaran ' +
+                escapeHtml(formatTanggalID(res.bulan || bulan)) + '</button>';
+            content.innerHTML = html;
+        }
+
+        function simpanAnggaranForm() {
+            if (!proIsAdmin()) { alert('Anggaran hanya dapat diubah oleh Admin.'); return; }
+            const input = document.getElementById('inptAnggaranBulan');
+            const bulan = (input && input.value) || proBulanIni();
+            const items = [];
+            let valid = true;
+            document.querySelectorAll('.pro-anggaran-input').forEach(function (el) {
+                const nominal = Number(el.value);
+                if (isNaN(nominal) || nominal < 0) valid = false;
+                items.push({ kategori: el.getAttribute('data-kategori') || '', nominal: isNaN(nominal) ? 0 : nominal });
+            });
+            if (!valid || items.length === 0) { alert('Nominal anggaran harus berupa angka 0 atau lebih.'); return; }
+            const btn = document.getElementById('btnSaveAnggaran');
+            if (btn) { btn.disabled = true; btn.innerText = 'Menyimpan…'; }
+            callGAS('simpanAnggaran', { bulan: bulan, items: items }, function (res) {
+                if (btn) { btn.disabled = false; }
+                if (!res || res.status === 'error') {
+                    alert('Gagal: ' + ((res && res.message) || 'Anggaran belum tersimpan.'));
+                    if (btn) btn.innerText = 'Simpan Anggaran ' + formatTanggalID(bulan);
+                    return;
+                }
+                alert(res.message || 'Anggaran berhasil disimpan.');
+                proState.anggaranLoadedBulan = '';
+                loadAnggaran(true);
+                loadAnggaranDashboard();
+                loadPusatPerhatian();
+            }, function () {
+                if (btn) { btn.disabled = false; btn.innerText = 'Simpan Anggaran ' + formatTanggalID(bulan); }
+                alert('Gagal menyimpan anggaran. Pastikan backend sudah diperbarui.');
+            });
+        }
+
+        // ---------- Tutup buku periode (admin) ----------
+        function loadPeriodeTutup(force) {
+            if (!proIsAdmin()) return;
+            initAnggaranPeriodeInputs();
+            if (!force && proState.periodeLoaded && proState.periodeData) {
+                renderPeriodeTutup(proState.periodeData);
+                return;
+            }
+            if (proState.periodeLoading) return;
+            proState.periodeLoading = true;
+            const content = document.getElementById('periodeTutupContent');
+            if (content && !proState.periodeData) content.innerHTML = '<p class="pro-empty">Memuat daftar periode…</p>';
+            callGAS('getPeriodeTutup', {}, function (res) {
+                proState.periodeLoading = false;
+                if (res && res.status !== 'error') {
+                    proState.periodeData = res;
+                    proState.periodeLoaded = true;
+                }
+                renderPeriodeTutup(res);
+            }, function () {
+                proState.periodeLoading = false;
+                if (content) content.innerHTML = proErrorHtml('Gagal memuat daftar periode tutup buku.', 'loadPeriodeTutup(true)');
+            });
+        }
+
+        function renderPeriodeTutup(res) {
+            const content = document.getElementById('periodeTutupContent');
+            if (!content) return;
+            if (!res || res.status === 'error') {
+                content.innerHTML = proErrorHtml((res && res.message) || 'Daftar periode belum dapat dimuat.', 'loadPeriodeTutup(true)');
+                return;
+            }
+            const rows = Array.isArray(res.rows) ? res.rows : [];
+            if (rows.length === 0) {
+                content.innerHTML = '<p class="pro-empty">Belum ada periode yang ditutup.</p>';
+                return;
+            }
+            let html = '<div class="pro-table-wrap is-compact"><table class="report-table"><thead><tr>' +
+                '<th>Periode</th><th>Status</th><th>Ditutup Oleh</th><th>Ditutup Pada</th></tr></thead><tbody>';
+            rows.forEach(function (r) {
+                const locked = r.locked === true || /tutup|kunci|locked|closed/i.test(String(r.status || ''));
+                html += '<tr><td style="font-weight:700;">' + escapeHtml(formatTanggalID(r.periode)) + '</td>' +
+                    '<td>' + (locked
+                        ? '<span class="pro-badge is-danger">🔒 Terkunci</span>'
+                        : '<span class="pro-badge is-ok">🔓 Terbuka</span>') +
+                    (r.status ? '<div style="font-size:10px; color:var(--text-muted); margin-top:2px;">' + escapeHtml(r.status) + '</div>' : '') + '</td>' +
+                    '<td>' + escapeHtml(r.ditutupOleh || '-') + '</td>' +
+                    '<td>' + escapeHtml(r.ditutupPada ? formatTanggalID(r.ditutupPada) : '-') + '</td></tr>';
+            });
+            html += '</tbody></table></div>';
+            content.innerHTML = html;
+        }
+
+        function proPeriodeTerpilih() {
+            const input = document.getElementById('inptPeriodeBulan');
+            return (input && input.value) || proBulanIni();
+        }
+
+        function tutupPeriodeForm() {
+            if (!proIsAdmin()) { alert('Tutup buku hanya dapat dilakukan oleh Admin.'); return; }
+            const periode = proPeriodeTerpilih();
+            const rows = (proState.periodeData && Array.isArray(proState.periodeData.rows)) ? proState.periodeData.rows : [];
+            const sudah = rows.find(function (r) {
+                return String(r.periode || '').substring(0, 7) === periode &&
+                    (r.locked === true || /tutup|kunci|locked|closed/i.test(String(r.status || '')));
+            });
+            if (sudah) { alert('Periode ' + formatTanggalID(periode) + ' sudah ditutup.'); return; }
+            const ketik = prompt('Menutup periode ' + formatTanggalID(periode) + ' akan mengunci perubahan pada periode tersebut.\nKetik TUTUP untuk melanjutkan:');
+            if (ketik === null || ketik.trim() !== 'TUTUP') { alert('Tutup periode dibatalkan.'); return; }
+            const btn = document.getElementById('btnTutupPeriode');
+            if (btn) btn.disabled = true;
+            callGAS('tutupPeriode', { periode: periode, confirmText: 'TUTUP' }, function (res) {
+                if (btn) btn.disabled = false;
+                if (!res || res.status === 'error') { alert('Gagal: ' + ((res && res.message) || 'Periode belum tertutup.')); return; }
+                alert(res.message || ('Periode ' + formatTanggalID(periode) + ' berhasil ditutup.'));
+                proState.periodeLoaded = false;
+                loadPeriodeTutup(true);
+                loadPusatPerhatian();
+            }, function () {
+                if (btn) btn.disabled = false;
+                alert('Gagal menutup periode. Pastikan backend sudah diperbarui.');
+            });
+        }
+
+        function bukaPeriodeForm() {
+            if (!proIsAdmin()) { alert('Membuka periode hanya dapat dilakukan oleh Admin.'); return; }
+            const periode = proPeriodeTerpilih();
+            const ketik = prompt('Membuka kembali periode ' + formatTanggalID(periode) + ' memungkinkan perubahan data pada periode tersebut.\nKetik BUKA untuk melanjutkan:');
+            if (ketik === null || ketik.trim() !== 'BUKA') { alert('Buka periode dibatalkan.'); return; }
+            const btn = document.getElementById('btnBukaPeriode');
+            if (btn) btn.disabled = true;
+            callGAS('bukaPeriode', { periode: periode, confirmText: 'BUKA' }, function (res) {
+                if (btn) btn.disabled = false;
+                if (!res || res.status === 'error') { alert('Gagal: ' + ((res && res.message) || 'Periode belum terbuka.')); return; }
+                alert(res.message || ('Periode ' + formatTanggalID(periode) + ' berhasil dibuka kembali.'));
+                proState.periodeLoaded = false;
+                loadPeriodeTutup(true);
+                loadPusatPerhatian();
+            }, function () {
+                if (btn) btn.disabled = false;
+                alert('Gagal membuka periode. Pastikan backend sudah diperbarui.');
+            });
+        }
+
+        // ---------- Analitik ----------
+        function loadAnalitik(force) {
+            if (!proRole()) return;
+            if (!force && proState.analitikLoaded && proState.analitikData) {
+                renderAnalitik(proState.analitikData);
+                return;
+            }
+            if (proState.analitikLoading) return;
+            proState.analitikLoading = true;
+            const content = document.getElementById('analitikContent');
+            if (content && !proState.analitikData) content.innerHTML = '<p class="pro-empty">Memuat analitik…</p>';
+            callGAS('getAnalitik', {}, function (res) {
+                proState.analitikLoading = false;
+                if (res && res.status !== 'error') {
+                    proState.analitikData = res;
+                    proState.analitikLoaded = true;
+                }
+                renderAnalitik(res);
+            }, function () {
+                proState.analitikLoading = false;
+                if (content) content.innerHTML = proErrorHtml('Gagal memuat analitik. Pastikan backend sudah diperbarui.', 'loadAnalitik(true)');
+            });
+        }
+
+        function proKepatuhanTableHtml(rows, kolomLabel, keyLabel) {
+            if (!Array.isArray(rows) || rows.length === 0) {
+                return '<p class="pro-empty">Belum ada data kepatuhan pada periode ini.</p>';
+            }
+            let html = '<div class="pro-table-wrap is-compact"><table class="report-table"><thead><tr>' +
+                '<th>' + escapeHtml(kolomLabel) + '</th><th>Bayar</th><th>Kosong</th><th>Kepatuhan</th></tr></thead><tbody>';
+            rows.forEach(function (r) {
+                const label = keyLabel === 'gang' ? ('Gang ' + (r.gang || '-')) : ('Blok ' + (r.blok || '-'));
+                html += '<tr><td style="font-weight:700;">' + escapeHtml(label) + '</td>' +
+                    '<td style="color:var(--primary); font-weight:700;">' + proNum(r.bayar) + '</td>' +
+                    '<td style="color:var(--danger-text); font-weight:700;">' + proNum(r.kosong) + '</td>' +
+                    '<td style="min-width:110px;"><div style="font-size:11px; font-weight:700; margin-bottom:4px;">' + escapeHtml(proPctText(r.persen)) + '</div>' +
+                    proBarHtml(r.persen, false) + '</td></tr>';
+            });
+            return html + '</tbody></table></div>';
+        }
+
+        function renderAnalitik(res) {
+            const content = document.getElementById('analitikContent');
+            if (!content) return;
+            if (!res || res.status === 'error') {
+                content.innerHTML = proErrorHtml((res && res.message) || 'Analitik belum dapat dimuat.', 'loadAnalitik(true)');
+                return;
+            }
+            const bulanLabel = formatTanggalID(res.bulan || proBulanIni());
+            let html = '<div class="pro-box-title"><span>📈 Analitik ' + escapeHtml(bulanLabel) + '</span>' +
+                '<span class="pro-badge is-warn">Total piutang ' + proRp(res.totalPiutang) + '</span></div>';
+
+            const prediksi = res.prediksi || null;
+            html += '<div class="pro-section-title">🔮 Prediksi Kas Akhir Bulan</div>';
+            if (prediksi && prediksi.adaData) {
+                html += '<div class="pro-kpi-grid">' +
+                    '<div class="pro-kpi"><div class="pro-kpi-label">Prediksi Akhir Bulan</div><div class="pro-kpi-value">' + proRp(prediksi.prediksiAkhirBulan) + '</div></div>' +
+                    '<div class="pro-kpi"><div class="pro-kpi-label">Saldo Saat Ini</div><div class="pro-kpi-value">' + proRp(prediksi.saldo) + '</div></div>' +
+                    '<div class="pro-kpi"><div class="pro-kpi-label">Rata-rata Pemasukan Harian</div><div class="pro-kpi-value">' + proRp(prediksi.rataHarian) + '</div></div>' +
+                    '<div class="pro-kpi"><div class="pro-kpi-label">Sisa Hari</div><div class="pro-kpi-value">' + proNum(prediksi.sisaHari) + ' hari</div></div>' +
+                    '</div>' +
+                    '<p class="pro-muted">Metode: ' + escapeHtml(prediksi.metode || 'Rata-rata pemasukan harian bulan berjalan x sisa hari + saldo') + '</p>';
+            } else {
+                html += '<p class="pro-empty">Belum ada data pemasukan bulan ini, sehingga prediksi kas akhir bulan belum dapat dihitung.</p>' +
+                    (prediksi && prediksi.metode ? '<p class="pro-muted">Metode: ' + escapeHtml(prediksi.metode) + '</p>' : '');
+            }
+
+            html += '<div class="pro-section-title">⏳ Umur Tunggakan</div>';
+            const buckets = Array.isArray(res.umurBucket) ? res.umurBucket : [];
+            if (buckets.length === 0) {
+                html += '<p class="pro-empty">Tidak ada tunggakan tercatat, atau data umur tunggakan belum tersedia.</p>';
+            } else {
+                html += '<div class="pro-table-wrap is-compact"><table class="report-table"><thead><tr>' +
+                    '<th>Kelompok Umur</th><th>Jumlah Rumah</th><th>Nominal</th></tr></thead><tbody>';
+                buckets.forEach(function (b) {
+                    html += '<tr><td style="font-weight:700;">' + escapeHtml(b.label || '-') + '</td>' +
+                        '<td>' + proNum(b.jumlahRumah) + ' rumah</td>' +
+                        '<td style="font-weight:700; color:var(--danger-text);">' + proRp(b.nominal) + '</td></tr>';
+                });
+                html += '</tbody></table></div>';
+            }
+
+            html += '<div class="pro-grid2"><div><div class="pro-section-title">🏘️ Kepatuhan per Gang</div>' +
+                proKepatuhanTableHtml(res.kepatuhanGang, 'Gang', 'gang') + '</div>' +
+                '<div><div class="pro-section-title">🧱 Kepatuhan per Blok</div>' +
+                proKepatuhanTableHtml(res.kepatuhanBlok, 'Blok', 'blok') + '</div></div>';
+
+            if (proIsAdmin()) {
+                html += '<div class="pro-section-title">🏠 Rumah Paling Sering Kosong</div>';
+                const sering = Array.isArray(res.rumahSeringKosong) ? res.rumahSeringKosong : [];
+                if (sering.length === 0) {
+                    html += '<p class="pro-empty">Tidak ada rumah yang sering kosong pada periode ini.</p>';
+                } else {
+                    html += '<div class="pro-table-wrap"><table class="report-table"><thead><tr>' +
+                        '<th>Rumah</th><th>Kosong</th><th>Nominal</th><th>Terakhir Kosong</th></tr></thead><tbody>';
+                    sering.forEach(function (r) {
+                        const label = r.label || ((r.blok || '-') + (r.noRumah || ''));
+                        html += '<tr><td style="font-weight:700;">' + escapeHtml(label) +
+                            (r.nama ? '<div style="font-size:11px; color:var(--text-muted); font-weight:500;">👤 ' + escapeHtml(r.nama) + '</div>' : '') + '</td>' +
+                            '<td><span class="pro-badge is-danger">' + proNum(r.kosongCount) + 'x kosong</span></td>' +
+                            '<td style="font-weight:700; color:var(--danger-text);">' + proRp(r.nominal) + '</td>' +
+                            '<td>' + escapeHtml(r.terakhirKosong ? formatTanggalID(r.terakhirKosong) : '-') + '</td></tr>';
+                    });
+                    html += '</tbody></table></div>';
+                }
+            }
+            content.innerHTML = html;
+        }
+
+        // ---------- Aset & peminjaman ----------
+        function loadAset(force) {
+            if (!proRole()) return;
+            if (!force && proState.asetLoaded && proState.asetData) {
+                renderAset(proState.asetData);
+                return;
+            }
+            if (proState.asetLoading) return;
+            proState.asetLoading = true;
+            const content = document.getElementById('asetContent');
+            if (content && !proState.asetData) content.innerHTML = '<p class="pro-empty">Memuat daftar aset…</p>';
+            callGAS('getAsetList', {}, function (res) {
+                proState.asetLoading = false;
+                if (res && res.status !== 'error') {
+                    proState.asetData = res;
+                    proState.asetLoaded = true;
+                }
+                renderAset(res);
+            }, function () {
+                proState.asetLoading = false;
+                if (content) content.innerHTML = proErrorHtml('Gagal memuat daftar aset. Pastikan backend sudah diperbarui.', 'loadAset(true)');
+            });
+        }
+
+        function proAsetNonaktif(row) {
+            return /nonaktif|tidak aktif|dihapus|arsip/i.test(String((row && row.status) || ''));
+        }
+
+        function renderAset(res) {
+            const content = document.getElementById('asetContent');
+            if (!content) return;
+            if (!res || res.status === 'error') {
+                content.innerHTML = proErrorHtml((res && res.message) || 'Daftar aset belum dapat dimuat.', 'loadAset(true)');
+                return;
+            }
+            const isAdmin = proIsAdmin();
+            const rows = Array.isArray(res.rows) ? res.rows : [];
+            const pinjaman = Array.isArray(res.pinjaman) ? res.pinjaman : [];
+
+            // Pilihan aset tersedia untuk form peminjaman (admin).
+            // Nilai option = indeks baris agar id asli dari server terkirim apa adanya.
+            const pinjamSel = document.getElementById('inptPinjamAset');
+            if (pinjamSel) {
+                const prevVal = pinjamSel.value;
+                let optHtml = '';
+                rows.forEach(function (r, idx) {
+                    if (proNum(r.tersedia) > 0 && !proAsetNonaktif(r)) {
+                        optHtml += '<option value="' + idx + '">' + escapeHtml(r.nama || '-') +
+                            ' (tersedia ' + proNum(r.tersedia) + ')</option>';
+                    }
+                });
+                pinjamSel.innerHTML = optHtml || '<option value="">-- Tidak ada aset tersedia --</option>';
+                if (prevVal && pinjamSel.querySelector('option[value="' + prevVal + '"]')) pinjamSel.value = prevVal;
+                const tglPinjam = document.getElementById('inptPinjamTanggal');
+                if (tglPinjam && !tglPinjam.value) tglPinjam.value = getLocalDateStr();
+            }
+
+            let html = '<div class="pro-box-title"><span>📦 Daftar Aset</span>' +
+                '<span class="pro-badge">' + rows.length + ' aset</span></div>';
+            if (rows.length === 0) {
+                html += '<p class="pro-empty">Belum ada aset tercatat.' + (isAdmin ? ' Tambahkan aset pertama melalui form di atas.' : '') + '</p>';
+            } else {
+                html += '<div class="pro-table-wrap"><table class="report-table"><thead><tr>' +
+                    '<th>Aset</th><th>Jumlah</th><th>Tersedia / Dipinjam</th><th>Kondisi</th><th>Lokasi</th><th>Status</th>' +
+                    (isAdmin ? '<th>Aksi</th>' : '') + '</tr></thead><tbody>';
+                rows.forEach(function (r, idx) {
+                    const nonaktif = proAsetNonaktif(r);
+                    const tersedia = proNum(r.tersedia);
+                    const statusBadge = nonaktif
+                        ? '<span class="pro-badge">Nonaktif</span>'
+                        : (tersedia > 0
+                            ? '<span class="pro-badge is-ok">Tersedia</span>'
+                            : '<span class="pro-badge is-warn">Semua Dipinjam</span>');
+                    html += '<tr><td style="font-weight:700;">' + escapeHtml(r.nama || '-') +
+                        '<div style="font-size:11px; color:var(--text-muted); font-weight:500;">' + escapeHtml(r.kategori || '-') +
+                        (r.catatan ? ' • 📝 ' + escapeHtml(r.catatan) : '') + '</div></td>' +
+                        '<td>' + proNum(r.jumlah) + '</td>' +
+                        '<td><strong style="color:var(--primary);">' + tersedia + ' tersedia</strong>' +
+                        '<div style="font-size:11px; color:var(--text-muted);">' + proNum(r.dipinjam) + ' dipinjam</div></td>' +
+                        '<td>' + escapeHtml(r.kondisi || '-') + '</td>' +
+                        '<td>' + escapeHtml(r.lokasi || '-') + '</td>' +
+                        '<td>' + statusBadge +
+                        (r.status ? '<div style="font-size:10px; color:var(--text-muted); margin-top:2px;">' + escapeHtml(r.status) + '</div>' : '') + '</td>' +
+                        (isAdmin
+                            ? '<td><div style="display:flex; gap:4px; flex-wrap:wrap;">' +
+                              '<button type="button" class="btn-table-detail" onclick="editAset(' + idx + ')">Edit</button>' +
+                              (nonaktif ? '' : '<button type="button" class="btn-table-detail" style="background:var(--danger-bg); color:var(--danger-text);" onclick="nonaktifkanAsetForm(' + idx + ')">Nonaktifkan</button>') +
+                              '</div></td>'
+                            : '') +
+                        '</tr>';
+                });
+                html += '</tbody></table></div>';
+            }
+
+            html += '<div class="pro-section-title">🤝 Riwayat Peminjaman</div>';
+            if (pinjaman.length === 0) {
+                html += '<p class="pro-empty">Belum ada riwayat peminjaman aset.</p>';
+            } else {
+                html += '<div class="pro-table-wrap"><table class="report-table"><thead><tr>' +
+                    '<th>Aset</th><th>Peminjam</th><th>Jumlah</th><th>Tanggal Pinjam</th><th>Rencana Kembali</th><th>Status</th>' +
+                    (isAdmin ? '<th>Aksi</th>' : '') + '</tr></thead><tbody>';
+                pinjaman.forEach(function (p, idx) {
+                    const sudahKembali = !!p.tanggalKembali || /kembali|selesai/i.test(String(p.status || ''));
+                    html += '<tr><td style="font-weight:700;">' + escapeHtml(p.namaAset || '-') +
+                        (p.catatan ? '<div style="font-size:11px; color:var(--text-muted); font-weight:500;">📝 ' + escapeHtml(p.catatan) + '</div>' : '') + '</td>' +
+                        '<td>' + escapeHtml(p.peminjam || '-') + '</td>' +
+                        '<td>' + proNum(p.jumlah) + '</td>' +
+                        '<td>' + escapeHtml(p.tanggalPinjam ? formatTanggalID(p.tanggalPinjam) : '-') + '</td>' +
+                        '<td>' + escapeHtml(p.tanggalKembaliRencana ? formatTanggalID(p.tanggalKembaliRencana) : '-') + '</td>' +
+                        '<td>' + (sudahKembali
+                            ? '<span class="pro-badge is-ok">Kembali' + (p.tanggalKembali ? ' ' + escapeHtml(formatTanggalID(p.tanggalKembali)) : '') + '</span>'
+                            : '<span class="pro-badge is-warn">Sedang Dipinjam</span>') +
+                        (p.status ? '<div style="font-size:10px; color:var(--text-muted); margin-top:2px;">' + escapeHtml(p.status) + '</div>' : '') + '</td>' +
+                        (isAdmin
+                            ? '<td>' + (sudahKembali ? '-' : '<button type="button" class="btn-table-detail" onclick="kembalikanPeminjamanForm(' + idx + ')">Kembalikan</button>') + '</td>'
+                            : '') +
+                        '</tr>';
+                });
+                html += '</tbody></table></div>';
+            }
+            if (!isAdmin) html += '<p class="pro-muted">Mode lihat saja: penambahan aset dan pencatatan peminjaman dilakukan oleh Admin.</p>';
+            content.innerHTML = html;
+        }
+
+        function editAset(idx) {
+            if (!proIsAdmin()) return;
+            const rows = (proState.asetData && Array.isArray(proState.asetData.rows)) ? proState.asetData.rows : [];
+            const r = rows[idx];
+            if (!r) return;
+            const setVal = function (id, v) { const el = document.getElementById(id); if (el) el.value = (v === null || v === undefined) ? '' : v; };
+            setVal('inptAsetRowIndex', r.rowIndex);
+            setVal('inptAsetNama', r.nama);
+            setVal('inptAsetKategori', r.kategori);
+            setVal('inptAsetJumlah', proNum(r.jumlah) || 1);
+            setVal('inptAsetKondisi', r.kondisi || 'Baik');
+            setVal('inptAsetLokasi', r.lokasi);
+            setVal('inptAsetCatatan', r.catatan);
+            const title = document.getElementById('formAsetTitle');
+            if (title) title.innerText = '✏️ Edit Aset';
+            const btn = document.getElementById('btnSaveAset');
+            if (btn) btn.innerText = 'Simpan Perubahan Aset';
+            const batal = document.getElementById('btnBatalEditAset');
+            if (batal) batal.style.display = 'block';
+            const form = document.getElementById('formAset');
+            if (form && form.scrollIntoView) form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function batalEditAset() {
+            const form = document.getElementById('formAset');
+            if (form) form.reset();
+            const rowEl = document.getElementById('inptAsetRowIndex');
+            if (rowEl) rowEl.value = '';
+            const jumlahEl = document.getElementById('inptAsetJumlah');
+            if (jumlahEl) jumlahEl.value = '1';
+            const title = document.getElementById('formAsetTitle');
+            if (title) title.innerText = '➕ Tambah Aset';
+            const btn = document.getElementById('btnSaveAset');
+            if (btn) btn.innerText = 'Simpan Aset';
+            const batal = document.getElementById('btnBatalEditAset');
+            if (batal) batal.style.display = 'none';
+        }
+
+        function submitAset(e) {
+            if (e) e.preventDefault();
+            if (!proIsAdmin()) { alert('Aset hanya dapat diubah oleh Admin.'); return; }
+            const getVal = function (id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+            const rowIndexRaw = getVal('inptAsetRowIndex');
+            const payload = {
+                nama: getVal('inptAsetNama'),
+                kategori: getVal('inptAsetKategori'),
+                jumlah: Number(getVal('inptAsetJumlah')) || 0,
+                kondisi: getVal('inptAsetKondisi'),
+                lokasi: getVal('inptAsetLokasi'),
+                catatan: getVal('inptAsetCatatan')
+            };
+            if (!payload.nama || !payload.kategori || payload.jumlah < 1) {
+                alert('Nama, kategori, dan jumlah aset (minimal 1) wajib diisi.');
+                return;
+            }
+            if (rowIndexRaw !== '') payload.rowIndex = isNaN(Number(rowIndexRaw)) ? rowIndexRaw : Number(rowIndexRaw);
+            const btn = document.getElementById('btnSaveAset');
+            const btnText = btn ? btn.innerText : 'Simpan Aset';
+            if (btn) { btn.disabled = true; btn.innerText = 'Menyimpan…'; }
+            callGAS('simpanAset', payload, function (res) {
+                if (btn) { btn.disabled = false; btn.innerText = btnText; }
+                if (!res || res.status === 'error') { alert('Gagal: ' + ((res && res.message) || 'Aset belum tersimpan.')); return; }
+                alert(res.message || 'Aset berhasil disimpan.');
+                batalEditAset();
+                proState.asetLoaded = false;
+                loadAset(true);
+            }, function () {
+                if (btn) { btn.disabled = false; btn.innerText = btnText; }
+                alert('Gagal menyimpan aset. Pastikan backend sudah diperbarui.');
+            });
+        }
+
+        function nonaktifkanAsetForm(idx) {
+            if (!proIsAdmin()) return;
+            const rows = (proState.asetData && Array.isArray(proState.asetData.rows)) ? proState.asetData.rows : [];
+            const r = rows[idx];
+            if (!r) return;
+            if (!confirm('Nonaktifkan aset "' + (r.nama || '-') + '"? Aset tidak lagi dapat dipinjam.')) return;
+            callGAS('nonaktifkanAset', { rowIndex: r.rowIndex }, function (res) {
+                if (!res || res.status === 'error') { alert('Gagal: ' + ((res && res.message) || 'Aset belum dinonaktifkan.')); return; }
+                alert(res.message || 'Aset berhasil dinonaktifkan.');
+                proState.asetLoaded = false;
+                loadAset(true);
+            }, function () {
+                alert('Gagal menonaktifkan aset. Pastikan backend sudah diperbarui.');
+            });
+        }
+
+        function submitPeminjaman(e) {
+            if (e) e.preventDefault();
+            if (!proIsAdmin()) { alert('Peminjaman aset hanya dapat dicatat oleh Admin.'); return; }
+            const getVal = function (id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+            const rows = (proState.asetData && Array.isArray(proState.asetData.rows)) ? proState.asetData.rows : [];
+            const selIdx = Number(getVal('inptPinjamAset'));
+            const aset = rows[selIdx];
+            if (!aset) { alert('Pilih aset yang tersedia terlebih dahulu.'); return; }
+            const payload = {
+                asetId: aset.id,
+                peminjam: getVal('inptPinjamPeminjam'),
+                jumlah: Number(getVal('inptPinjamJumlah')) || 0,
+                tanggalPinjam: getVal('inptPinjamTanggal'),
+                tanggalKembaliRencana: getVal('inptPinjamRencana'),
+                catatan: getVal('inptPinjamCatatan')
+            };
+            if (!payload.peminjam || payload.jumlah < 1 || !payload.tanggalPinjam) {
+                alert('Peminjam, jumlah (minimal 1), dan tanggal pinjam wajib diisi.');
+                return;
+            }
+            if (payload.jumlah > proNum(aset.tersedia)) {
+                alert('Jumlah dipinjam melebihi stok tersedia (' + proNum(aset.tersedia) + ').');
+                return;
+            }
+            const btn = document.getElementById('btnSavePeminjaman');
+            if (btn) { btn.disabled = true; btn.innerText = 'Menyimpan…'; }
+            callGAS('simpanPeminjaman', payload, function (res) {
+                if (btn) { btn.disabled = false; btn.innerText = 'Catat Peminjaman'; }
+                if (!res || res.status === 'error') { alert('Gagal: ' + ((res && res.message) || 'Peminjaman belum tersimpan.')); return; }
+                alert(res.message || 'Peminjaman berhasil dicatat.');
+                const form = document.getElementById('formPeminjaman');
+                if (form) form.reset();
+                const jml = document.getElementById('inptPinjamJumlah');
+                if (jml) jml.value = '1';
+                proState.asetLoaded = false;
+                loadAset(true);
+                loadPusatPerhatian();
+            }, function () {
+                if (btn) { btn.disabled = false; btn.innerText = 'Catat Peminjaman'; }
+                alert('Gagal mencatat peminjaman. Pastikan backend sudah diperbarui.');
+            });
+        }
+
+        function kembalikanPeminjamanForm(idx) {
+            if (!proIsAdmin()) return;
+            const pinjaman = (proState.asetData && Array.isArray(proState.asetData.pinjaman)) ? proState.asetData.pinjaman : [];
+            const p = pinjaman[idx];
+            if (!p) return;
+            if (!confirm('Catat pengembalian "' + (p.namaAset || '-') + '" oleh ' + (p.peminjam || '-') + ' hari ini?')) return;
+            callGAS('kembalikanPeminjaman', { rowIndex: p.rowIndex, tanggalKembali: getLocalDateStr() }, function (res) {
+                if (!res || res.status === 'error') { alert('Gagal: ' + ((res && res.message) || 'Pengembalian belum tercatat.')); return; }
+                alert(res.message || 'Pengembalian berhasil dicatat.');
+                proState.asetLoaded = false;
+                loadAset(true);
+                loadPusatPerhatian();
+            }, function () {
+                alert('Gagal mencatat pengembalian. Pastikan backend sudah diperbarui.');
+            });
+        }
+
+        // ---------- Kalender piket (murni frontend dari appPetugasPublic) ----------
+        const PRO_HARI_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+        function proPetugasPadaHari(namaHari) {
+            const target = String(namaHari || '').toLowerCase();
+            return (appPetugasPublic || []).filter(function (p) {
+                const tokens = String((p && p.jadwalHari) || '').toLowerCase().split(/[^a-z]+/).filter(Boolean);
+                return tokens.indexOf(target) !== -1;
+            });
+        }
+
+        function proGangPetugas(petugas) {
+            const bloks = parseBlokTugasList(petugas && petugas.blokTugas);
+            if (bloks.length === 0) return null;
+            return buildGang(bloks.join(''), bloks);
+        }
+
+        function navKalenderPiket(delta) {
+            proState.kalenderOffset += delta;
+            renderKalenderPiket();
+        }
+
+        function kalenderPiketBulanIni() {
+            proState.kalenderOffset = 0;
+            proState.kalenderSelected = getLocalDateStr();
+            renderKalenderPiket();
+        }
+
+        function pilihTanggalKalender(tglStr) {
+            proState.kalenderSelected = tglStr;
+            renderKalenderPiket();
+        }
+
+        function renderKalenderPiket() {
+            const grid = document.getElementById('kalenderGrid');
+            const label = document.getElementById('kalenderLabel');
+            const detail = document.getElementById('kalenderDetail');
+            if (!grid || !label || !detail) return;
+            const now = new Date();
+            const view = new Date(now.getFullYear(), now.getMonth() + proState.kalenderOffset, 1);
+            const year = view.getFullYear();
+            const month = view.getMonth();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const todayStr = getLocalDateStr();
+            label.innerText = view.toLocaleString('id-ID', { month: 'long', year: 'numeric' });
+
+            const selectedInView = proState.kalenderSelected &&
+                proState.kalenderSelected.substring(0, 7) === (year + '-' + ('0' + (month + 1)).slice(-2));
+            if (!selectedInView) {
+                proState.kalenderSelected = (proState.kalenderOffset === 0)
+                    ? todayStr
+                    : (year + '-' + ('0' + (month + 1)).slice(-2) + '-01');
+            }
+
+            let html = '<div class="pro-cal-grid" role="grid" aria-label="Kalender piket ' + escapeHtml(label.innerText) + '">';
+            ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'].forEach(function (h) {
+                html += '<div class="pro-cal-head">' + h.substring(0, 3) + '</div>';
+            });
+            const firstOffset = (view.getDay() + 6) % 7; // Senin sebagai kolom pertama
+            for (let i = 0; i < firstOffset; i++) html += '<div class="pro-cal-cell is-empty" aria-hidden="true"></div>';
+            for (let d = 1; d <= daysInMonth; d++) {
+                const tgl = new Date(year, month, d);
+                const tglStr = year + '-' + ('0' + (month + 1)).slice(-2) + '-' + ('0' + d).slice(-2);
+                const namaHari = PRO_HARI_ID[tgl.getDay()];
+                const petugasList = proPetugasPadaHari(namaHari);
+                const cls = 'pro-cal-cell' + (tglStr === todayStr ? ' is-today' : '') +
+                    (tglStr === proState.kalenderSelected ? ' is-selected' : '');
+                html += '<button type="button" class="' + cls + '" onclick="pilihTanggalKalender(\'' + tglStr + '\')" ' +
+                    'aria-label="' + escapeHtml(namaHari + ', ' + formatTanggalID(tglStr)) + '">' +
+                    '<span class="pro-cal-date">' + d + (tglStr === todayStr ? ' •' : '') + '</span>';
+                if (petugasList.length === 0) {
+                    html += '<span class="pro-cal-name">—</span>';
+                } else {
+                    petugasList.forEach(function (p) {
+                        const gang = proGangPetugas(p);
+                        html += '<span class="pro-cal-name">' + escapeHtml(p.nama || '-') + '</span>' +
+                            (gang ? '<span class="pro-cal-gang">Gang ' + escapeHtml(gang.code) + '</span>' : '');
+                    });
+                }
+                html += '</button>';
+            }
+            html += '</div>';
+            grid.innerHTML = html;
+
+            const selParts = proState.kalenderSelected.split('-');
+            const selDate = new Date(Number(selParts[0]), Number(selParts[1]) - 1, Number(selParts[2]));
+            const selHari = PRO_HARI_ID[selDate.getDay()];
+            const selPetugas = proPetugasPadaHari(selHari);
+            let dHtml = '<div class="pro-section-title" style="margin-top:0;">' +
+                escapeHtml(selHari + ', ' + formatTanggalID(proState.kalenderSelected)) +
+                (proState.kalenderSelected === todayStr ? ' <span class="pro-badge is-ok">Hari ini</span>' : '') + '</div>';
+            if (selPetugas.length === 0) {
+                dHtml += '<p class="pro-empty">Tidak ada petugas piket terjadwal pada hari ini.</p>';
+            } else {
+                selPetugas.forEach(function (p) {
+                    const gang = proGangPetugas(p);
+                    dHtml += '<div class="pro-attention-item is-ok"><div aria-hidden="true">👮</div>' +
+                        '<div class="pro-attention-main">' +
+                        '<div class="pro-attention-title">' + escapeHtml(p.nama || '-') + '</div>' +
+                        '<div class="pro-attention-detail">Jadwal: ' + escapeHtml(p.jadwalHari || '-') +
+                        (gang ? ' • ' + escapeHtml(gangLabel(gang)) : ' • Blok tugas: ' + escapeHtml(p.blokTugas || '-')) +
+                        '</div></div></div>';
+                });
+            }
+            detail.innerHTML = dHtml;
+        }
+
+        // ---------- Ekspor rekap bulanan lengkap (admin) ----------
+        function syncEksporBulanOptions() {
+            const sel = document.getElementById('inptEksporBulan');
+            if (!sel) return;
+            const prev = sel.value;
+            let keys = Object.keys(memoriGlobalBulanan || {}).sort().reverse();
+            if (keys.length === 0) keys = [proBulanIni()];
+            sel.innerHTML = keys.map(function (k) {
+                return '<option value="' + escapeHtml(k) + '">' + escapeHtml(formatTanggalID(k)) + '</option>';
+            }).join('');
+            sel.value = (prev && keys.indexOf(prev) !== -1) ? prev : (keys.indexOf(proBulanIni()) !== -1 ? proBulanIni() : keys[0]);
+        }
+
+        function proCallPromise(action, payload) {
+            return new Promise(function (resolve) {
+                callGAS(action, payload, function (res) {
+                    if (!res || res.status === 'error') {
+                        resolve({ ok: false, res: res || null, message: (res && res.message) || 'Data tidak tersedia dari server.' });
+                    } else {
+                        resolve({ ok: true, res: res, message: '' });
+                    }
+                }, function () {
+                    resolve({ ok: false, res: null, message: 'Gagal menghubungi server untuk bagian ini.' });
+                });
+            });
+        }
+
+        function proTanggalDiBulan(tanggal, bulan) {
+            const s = String(tanggal || '').trim();
+            if (!s) return false;
+            if (s.substring(0, 7) === bulan) return true;
+            const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+            if (m) return (m[3] + '-' + m[2]) === bulan;
+            return false;
+        }
+
+        function proBlokDariKunciRumah(key) {
+            const s = String(key || '').trim().toUpperCase();
+            let m = s.match(/BLOK\s*([A-Z])/);
+            if (m) return m[1];
+            m = s.match(/^([A-Z])\s*[- ]?\d/);
+            if (m) return m[1];
+            return s ? s.charAt(0) : '-';
+        }
+
+        function exportRekapBulananLengkapExcel() {
+            if (!proIsAdmin()) { alert('Ekspor rekap bulanan lengkap hanya dapat dilakukan oleh Admin.'); return; }
+            if (proState.eksporLoading) return;
+            syncEksporBulanOptions();
+            const sel = document.getElementById('inptEksporBulan');
+            const bulan = (sel && sel.value) || proBulanIni();
+            const isBulanBerjalan = bulan === proBulanIni();
+            proState.eksporLoading = true;
+            const btn = document.getElementById('btnEksporRekapBulanan');
+            if (btn) { btn.disabled = true; btn.innerText = 'Menyiapkan file…'; }
+
+            const perluLaporan = !memoriLaporanSnapshot || !memoriGlobalBulanan[bulan];
+            const janjiLaporan = perluLaporan
+                ? proCallPromise('getLaporanData', null).then(function (hasil) {
+                    if (hasil.ok) {
+                        memoriGlobalBulanan = hasil.res.rekapBulanan || {};
+                        memoriGlobalHarian = hasil.res.rekapHarian || {};
+                        memoriTunggakanList = hasil.res.tunggakanList || [];
+                        memoriLaporanSnapshot = hasil.res;
+                    }
+                    return hasil;
+                })
+                : Promise.resolve({ ok: true, res: memoriLaporanSnapshot, message: '' });
+
+            Promise.all([
+                janjiLaporan,
+                proCallPromise('getAnggaran', { bulan: bulan }),
+                proCallPromise('getSetoranList', { petugas: '' }),
+                isBulanBerjalan
+                    ? proCallPromise('getAnalitik', {})
+                    : Promise.resolve({ ok: false, res: null, message: 'Analitik hanya tersedia untuk bulan berjalan.' })
+            ]).then(function (semua) {
+                const hasilLaporan = semua[0];
+                const hasilAnggaran = semua[1];
+                const hasilSetoran = semua[2];
+                const hasilAnalitik = semua[3];
+                const snap = memoriLaporanSnapshot || {};
+                const bData = (memoriGlobalBulanan || {})[bulan] || null;
+                const rincianRumah = (bData && bData.rincianRumah) || {};
+                const matrix = (bData && bData.matrix) || {};
+
+                const esc = escapeHtml;
+                const td = function (v) { return '<td>' + esc(v === null || v === undefined ? '' : v) + '</td>'; };
+                const tdNum = function (v) { return '<td>' + proNum(v) + '</td>'; };
+                const bagian = function (judul, isiHtml) {
+                    return '<h2>' + esc(judul) + '</h2>' + isiHtml + '<br>';
+                };
+                const tabel = function (headers, rowsHtml) {
+                    return '<table border="1"><tr>' + headers.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join('') +
+                        '</tr>' + rowsHtml + '</table>';
+                };
+                const catatanKosong = function (pesan) {
+                    return tabel(['Catatan'], '<tr>' + td(pesan) + '</tr>');
+                };
+
+                let html = '<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8">' +
+                    '<title>Rekap Bulanan Lengkap RT 24</title></head><body>' +
+                    '<h1>Rekap Bulanan Lengkap Jimpitan RT 24 — ' + esc(formatTanggalID(bulan)) + '</h1>' +
+                    '<p>Diekspor pada ' + esc(formatTanggalID(getLocalDateStr())) + '</p><br>';
+
+                // 1) Ringkasan
+                if (bData || hasilLaporan.ok) {
+                    const masuk = proNum(bData && bData.total);
+                    const keluar = proNum(bData && bData.pengeluaran);
+                    html += bagian('1. Ringkasan Bulan ' + formatTanggalID(bulan), tabel(['Keterangan', 'Nominal / Jumlah'],
+                        '<tr>' + td('Periode') + td(formatTanggalID(bulan) + ' (' + bulan + ')') + '</tr>' +
+                        '<tr>' + td('Total Pemasukan') + tdNum(masuk) + '</tr>' +
+                        '<tr>' + td('Total Pengeluaran') + tdNum(keluar) + '</tr>' +
+                        '<tr>' + td('Bersih Bulan Ini') + tdNum(masuk - keluar) + '</tr>' +
+                        '<tr>' + td('Total Tunggakan Saat Ekspor') + tdNum(snap.totalKosongNominal) + '</tr>' +
+                        '<tr>' + td('Jumlah Rumah pada Rincian') + tdNum(Object.keys(rincianRumah).length) + '</tr>'));
+                } else {
+                    html += bagian('1. Ringkasan Bulan ' + formatTanggalID(bulan),
+                        catatanKosong('Data laporan tidak tersedia: ' + hasilLaporan.message));
+                }
+
+                // 2) Rekap per blok (dari rincian rumah, cadangan dari matrix)
+                const perBlok = {};
+                Object.keys(rincianRumah).forEach(function (key) {
+                    const blok = proBlokDariKunciRumah(key);
+                    if (!perBlok[blok]) perBlok[blok] = { total: 0, rumah: 0 };
+                    perBlok[blok].total += proNum(rincianRumah[key] && rincianRumah[key].total);
+                    perBlok[blok].rumah += 1;
+                });
+                if (Object.keys(perBlok).length === 0) {
+                    const parts = bulan.split('-');
+                    const daysInMonth = new Date(Number(parts[0]), Number(parts[1]), 0).getDate();
+                    Object.keys(matrix).forEach(function (blok) {
+                        if (!perBlok[blok]) perBlok[blok] = { total: 0, rumah: 0 };
+                        Object.keys(matrix[blok] || {}).forEach(function (no) {
+                            const cell = matrix[blok][no] || {};
+                            perBlok[blok].rumah += 1;
+                            if (cell.isLunas) {
+                                perBlok[blok].total += daysInMonth * 500;
+                            } else {
+                                for (let d = 1; d <= daysInMonth; d++) perBlok[blok].total += proNum(cell[d]);
+                            }
+                        });
+                    });
+                }
+                const blokKeys = Object.keys(perBlok).sort();
+                html += bagian('2. Rekap per Blok', blokKeys.length === 0
+                    ? catatanKosong('Belum ada rincian per rumah/blok untuk bulan ini.')
+                    : tabel(['Blok', 'Jumlah Rumah', 'Total Masuk'], blokKeys.map(function (blok) {
+                        return '<tr>' + td('Blok ' + blok) + tdNum(perBlok[blok].rumah) + tdNum(perBlok[blok].total) + '</tr>';
+                    }).join('')));
+
+                // 3) Rincian per rumah
+                const rumahKeys = Object.keys(rincianRumah).sort();
+                html += bagian('3. Rincian per Rumah', rumahKeys.length === 0
+                    ? catatanKosong('Belum ada rincian per rumah untuk bulan ini.')
+                    : tabel(['Rumah', 'Total Masuk'], rumahKeys.map(function (key) {
+                        return '<tr>' + td(key) + tdNum(rincianRumah[key] && rincianRumah[key].total) + '</tr>';
+                    }).join('')));
+
+                // 4) Tunggakan (kondisi saat ekspor)
+                const tunggakan = Array.isArray(memoriTunggakanList) ? memoriTunggakanList : [];
+                html += bagian('4. Tunggakan (Kondisi Saat Ekspor)', tunggakan.length === 0
+                    ? catatanKosong('Tidak ada tunggakan tercatat saat ekspor.')
+                    : tabel(['Rumah', 'Nama KK', 'Hari Kosong', 'Nominal'], tunggakan.map(function (t) {
+                        const label = t.label || ('Blok ' + (t.blok || '-') + ' No. ' + (t.noRumah || '-'));
+                        return '<tr>' + td(label) + td(t.nama || '-') +
+                            tdNum(t.consecutiveDays || t.count) + tdNum(t.total) + '</tr>';
+                    }).join('')));
+
+                // 5) Anggaran vs realisasi
+                if (hasilAnggaran.ok && Array.isArray(hasilAnggaran.res.rows) && hasilAnggaran.res.rows.length > 0) {
+                    const a = hasilAnggaran.res;
+                    html += bagian('5. Anggaran vs Realisasi ' + formatTanggalID(bulan),
+                        tabel(['Kategori', 'Anggaran', 'Realisasi', 'Sisa', 'Persen Terpakai', 'Over'],
+                            a.rows.map(function (r) {
+                                return '<tr>' + td(r.kategori) + tdNum(r.anggaran) + tdNum(r.realisasi) +
+                                    tdNum(r.sisa) + td(proPctText(r.persen)) + td(r.over ? 'Ya' : 'Tidak') + '</tr>';
+                            }).join('') +
+                            '<tr>' + td('Total') + tdNum(a.totalAnggaran) + tdNum(a.totalRealisasi) +
+                            tdNum(proNum(a.totalAnggaran) - proNum(a.totalRealisasi)) + td('') + td('') + '</tr>'));
+                } else {
+                    html += bagian('5. Anggaran vs Realisasi ' + formatTanggalID(bulan),
+                        catatanKosong(hasilAnggaran.ok ? 'Belum ada anggaran tercatat untuk bulan ini.' : ('Data anggaran tidak tersedia: ' + hasilAnggaran.message)));
+                }
+
+                // 6) Setoran bulan terpilih
+                if (hasilSetoran.ok) {
+                    const semuaSetoran = Array.isArray(hasilSetoran.res.rows) ? hasilSetoran.res.rows : [];
+                    const setoranBulan = semuaSetoran.filter(function (s) { return proTanggalDiBulan(s.tanggal, bulan); });
+                    const totalSetoran = setoranBulan.reduce(function (sum, s) { return sum + proNum(s.nominal); }, 0);
+                    html += bagian('6. Setoran Petugas ' + formatTanggalID(bulan), setoranBulan.length === 0
+                        ? catatanKosong('Tidak ada setoran tercatat pada bulan ini.')
+                        : tabel(['Tanggal', 'Petugas', 'Nominal', 'Status', 'Catatan'],
+                            setoranBulan.map(function (s) {
+                                return '<tr>' + td(formatTanggalID(s.tanggal)) + td(s.petugas) + tdNum(s.nominal) +
+                                    td(s.status) + td(s.catatan || '-') + '</tr>';
+                            }).join('') +
+                            '<tr>' + td('Total Setoran') + td('') + tdNum(totalSetoran) + td('') + td('') + '</tr>'));
+                } else {
+                    html += bagian('6. Setoran Petugas ' + formatTanggalID(bulan),
+                        catatanKosong('Data setoran tidak tersedia: ' + hasilSetoran.message));
+                }
+
+                // 7) Analitik (bulan berjalan)
+                if (hasilAnalitik.ok) {
+                    const an = hasilAnalitik.res;
+                    let isi = '';
+                    const prediksi = an.prediksi || {};
+                    isi += tabel(['Prediksi Kas Akhir Bulan', 'Nilai'],
+                        (prediksi.adaData
+                            ? '<tr>' + td('Saldo Saat Ini') + tdNum(prediksi.saldo) + '</tr>' +
+                              '<tr>' + td('Rata-rata Pemasukan Harian') + tdNum(prediksi.rataHarian) + '</tr>' +
+                              '<tr>' + td('Sisa Hari') + tdNum(prediksi.sisaHari) + '</tr>' +
+                              '<tr>' + td('Prediksi Akhir Bulan') + tdNum(prediksi.prediksiAkhirBulan) + '</tr>'
+                            : '<tr>' + td('Belum ada data pemasukan bulan ini untuk prediksi.') + td('') + '</tr>') +
+                        '<tr>' + td('Metode') + td(prediksi.metode || 'Rata-rata pemasukan harian bulan berjalan x sisa hari + saldo') + '</tr>' +
+                        '<tr>' + td('Total Piutang') + tdNum(an.totalPiutang) + '</tr>');
+                    const buckets = Array.isArray(an.umurBucket) ? an.umurBucket : [];
+                    isi += '<h3>Umur Tunggakan</h3>' + (buckets.length === 0
+                        ? catatanKosong('Tidak ada data umur tunggakan.')
+                        : tabel(['Kelompok Umur', 'Jumlah Rumah', 'Nominal'], buckets.map(function (b) {
+                            return '<tr>' + td(b.label) + tdNum(b.jumlahRumah) + tdNum(b.nominal) + '</tr>';
+                        }).join('')));
+                    const kepatuhanRows = function (rows, key) {
+                        return (Array.isArray(rows) ? rows : []).map(function (r) {
+                            return '<tr>' + td(key === 'gang' ? ('Gang ' + (r.gang || '-')) : ('Blok ' + (r.blok || '-'))) +
+                                tdNum(r.bayar) + tdNum(r.kosong) + td(proPctText(r.persen)) + '</tr>';
+                        }).join('');
+                    };
+                    isi += '<h3>Kepatuhan per Gang</h3>' + ((an.kepatuhanGang || []).length === 0
+                        ? catatanKosong('Belum ada data kepatuhan per gang.')
+                        : tabel(['Gang', 'Bayar', 'Kosong', 'Kepatuhan'], kepatuhanRows(an.kepatuhanGang, 'gang')));
+                    isi += '<h3>Kepatuhan per Blok</h3>' + ((an.kepatuhanBlok || []).length === 0
+                        ? catatanKosong('Belum ada data kepatuhan per blok.')
+                        : tabel(['Blok', 'Bayar', 'Kosong', 'Kepatuhan'], kepatuhanRows(an.kepatuhanBlok, 'blok')));
+                    const sering = Array.isArray(an.rumahSeringKosong) ? an.rumahSeringKosong : [];
+                    isi += '<h3>Rumah Paling Sering Kosong</h3>' + (sering.length === 0
+                        ? catatanKosong('Tidak ada rumah yang sering kosong.')
+                        : tabel(['Rumah', 'Nama KK', 'Kali Kosong', 'Nominal', 'Terakhir Kosong'], sering.map(function (r) {
+                            return '<tr>' + td(r.label || ((r.blok || '-') + (r.noRumah || ''))) + td(r.nama || '-') +
+                                tdNum(r.kosongCount) + tdNum(r.nominal) +
+                                td(r.terakhirKosong ? formatTanggalID(r.terakhirKosong) : '-') + '</tr>';
+                        }).join('')));
+                    html += bagian('7. Analitik Bulan Berjalan', isi);
+                } else {
+                    html += bagian('7. Analitik', catatanKosong(hasilAnalitik.message));
+                }
+
+                html += '</body></html>';
+                const blob = new Blob(['\uFEFF' + html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'Rekap_Bulanan_Lengkap_RT24_' + bulan + '.xls';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+            }).catch(function () {
+                alert('Ekspor gagal disiapkan. Coba lagi beberapa saat lagi.');
+            }).then(function () {
+                proState.eksporLoading = false;
+                if (btn) { btn.disabled = false; btn.innerText = '📥 Unduh Rekap Lengkap (.xls)'; }
+            });
+        }
+
         // ===== DESKTOP: KPI, PENCARIAN GLOBAL & SHORTCUT =====
         function updateDesktopKpi(res) {
             const setText = function (id, text) { const el = document.getElementById(id); if (el) el.innerText = text; };
@@ -7198,7 +8650,10 @@
                 { label: 'Setor Bukti', sub: 'Setoran petugas & foto bukti', keywords: 'setor setoran foto bukti konfirmasi', action: function () { switchTab('InputView'); setInputMode('Setor'); } },
                 { label: 'Riwayat Saya', sub: 'Riwayat input petugas', keywords: 'riwayat aktivitas input terakhir', action: function () { switchTab('InputView'); setInputMode('Riwayat'); } },
                 { label: 'Cek Status Rumah', sub: 'Tunggakan & lunas bulanan warga', keywords: 'cek warga rumah tunggakan lunas', action: function () { bukaModalCekWarga(); } },
-                { label: 'Transparansi Kas', sub: 'Ringkasan kas untuk warga', keywords: 'transparansi publik warga saldo', action: function () { bukaModalTransparansiKas(); } }
+                { label: 'Transparansi Kas', sub: 'Ringkasan kas untuk warga', keywords: 'transparansi publik warga saldo', action: function () { bukaModalTransparansiKas(); } },
+                { label: 'Analitik Kas', sub: 'Prediksi kas, kepatuhan gang & blok, umur tunggakan', keywords: 'analitik prediksi kepatuhan tunggakan statistik', action: function () { switchTab('LaporanView', null, 'Analitik'); } },
+                { label: 'Aset RT', sub: 'Inventaris & peminjaman aset RT 24', keywords: 'aset inventaris pinjam peminjaman barang', action: function () { switchTab('LaporanView', null, 'Aset'); } },
+                { label: 'Kalender Piket', sub: 'Jadwal piket petugas per tanggal', keywords: 'kalender piket jadwal petugas gang', action: function () { switchTab('LaporanView', null, 'Kalender'); } }
             ];
             if (role === 'admin') {
                 items.push(
@@ -7207,6 +8662,8 @@
                     { label: 'Laporan Tunggakan', sub: 'Penagihan & pelunasan', keywords: 'laporan tunggakan tagihan lunasi', action: function () { switchTab('LaporanView'); setLaporanMode('Tagihan'); } },
                     { label: 'Laporan & Rekap', sub: 'Rekap harian, bulanan, pengeluaran, audit', keywords: 'laporan rekap audit pengeluaran ekspor excel pdf', action: function () { switchTab('LaporanView'); } },
                     { label: 'Pengumuman RT', sub: 'Kelola pengumuman warga', keywords: 'pengumuman info warga', action: function () { bukaModalPengumumanAdmin(); } },
+                    { label: 'Anggaran & Tutup Buku', sub: 'Anggaran kas keluar per kategori & kunci periode', keywords: 'anggaran budget tutup buku periode kas keluar over', action: function () { switchTab('LaporanView', null, 'Pengeluaran'); } },
+                    { label: 'Ekspor Rekap Bulanan Lengkap', sub: 'File Excel ringkasan, blok, tunggakan, anggaran, setoran, analitik', keywords: 'ekspor excel rekap bulanan lengkap unduh xls', action: function () { switchTab('LaporanView', null, 'Bulanan'); } },
                     { label: 'Pengaturan RT', sub: 'Petugas, rumah, target kas', keywords: 'pengaturan setting petugas pin rumah target', action: function () { bukaModalPengaturan(); } }
                 );
             }
@@ -7327,7 +8784,7 @@
                 e.preventDefault();
                 if (e.key === '1') switchTab('DashboardView');
                 else if (e.key === '2') switchTab('InputView');
-                else if (sessionStorage.getItem('jimpitan_role') === 'admin') switchTab('LaporanView');
+                else switchTab('LaporanView');
             }
         });
 

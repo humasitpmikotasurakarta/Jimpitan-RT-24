@@ -356,4 +356,120 @@ check('reset mengarsipkan setoran dan pulihkan mengembalikannya; pengumuman/audi
 });
 
 
+check('anggaran: simpan, realisasi, over-budget, petugas ditolak', () => {
+  context.__ss = makeSpreadsheet(); resetRateLimit();
+  const adminToken = loginAdmin();
+  const petugasToken = loginPetugas();
+  assert.strictEqual(context.getAnggaran({}).code, 'AUTH_REQUIRED');
+  assert.strictEqual(context.getAnggaran({ authToken: petugasToken, bulan: '2026-12' }).code, 'AUTH_FORBIDDEN');
+  assert.strictEqual(context.simpanAnggaran({ authToken: petugasToken, bulan: '2026-12', items: [{ kategori: 'Operasional', nominal: 15000 }] }).code, 'AUTH_FORBIDDEN');
+  assert.strictEqual(context.simpanAnggaran({ authToken: adminToken, bulan: '2026-12', items: [{ kategori: 'TidakAda', nominal: 1 }] }).status, 'error');
+  const ok = context.simpanAnggaran({ authToken: adminToken, bulan: '2026-12', items: [
+    { kategori: 'Operasional', nominal: 15000 }, { kategori: 'Ronda', nominal: 50000 }
+  ] });
+  assert.strictEqual(ok.status, 'success');
+  const got = context.getAnggaran({ authToken: adminToken, bulan: '2026-12' });
+  const op = got.rows.find(r => r.kategori === 'Operasional');
+  assert.strictEqual(op.anggaran, 15000);
+  assert.strictEqual(op.realisasi, 20000);
+  assert.strictEqual(op.sisa, -5000);
+  assert.strictEqual(op.over, true);
+  assert.strictEqual(got.totalAnggaran, 65000);
+  // upsert tidak mendobel baris
+  context.simpanAnggaran({ authToken: adminToken, bulan: '2026-12', items: [{ kategori: 'Operasional', nominal: 25000 }] });
+  assert.strictEqual(context.getAnggaran({ authToken: adminToken, bulan: '2026-12' }).rows.find(r => r.kategori === 'Operasional').over, false);
+});
+
+check('aset: CRUD, pinjam stok, kembali idempotent, nonaktif soft-delete', () => {
+  context.__ss = makeSpreadsheet(); resetRateLimit();
+  const adminToken = loginAdmin();
+  const petugasToken = loginPetugas();
+  assert.strictEqual(context.getAsetList({}).code, 'AUTH_REQUIRED');
+  assert.strictEqual(context.simpanAset({ authToken: petugasToken, nama: 'Tenda', jumlah: 2 }).code, 'AUTH_FORBIDDEN');
+  const tambah = context.simpanAset({ authToken: adminToken, nama: 'Tenda', kategori: 'Acara', jumlah: 2, kondisi: 'Baik', lokasi: 'Balai RT', catatan: '' });
+  assert.strictEqual(tambah.status, 'success');
+  let list = context.getAsetList({ authToken: petugasToken });
+  assert.strictEqual(list.rows.length, 1);
+  assert.strictEqual(list.rows[0].tersedia, 2);
+  const aset = list.rows[0];
+  assert.strictEqual(context.simpanPeminjaman({ authToken: petugasToken, asetId: aset.id, peminjam: 'Budi', jumlah: 1, tanggalPinjam: '2026-12-23' }).code, 'AUTH_FORBIDDEN');
+  assert.strictEqual(context.simpanPeminjaman({ authToken: adminToken, asetId: aset.id, peminjam: 'Budi', jumlah: 3, tanggalPinjam: '2026-12-23' }).status, 'error');
+  assert.strictEqual(context.simpanPeminjaman({ authToken: adminToken, asetId: aset.id, peminjam: 'Budi', jumlah: 2, tanggalPinjam: '2026-12-23', tanggalKembaliRencana: '2026-12-25' }).status, 'success');
+  list = context.getAsetList({ authToken: adminToken });
+  assert.strictEqual(list.rows[0].tersedia, 0);
+  assert.strictEqual(list.rows[0].dipinjam, 2);
+  assert.strictEqual(context.nonaktifkanAset({ authToken: adminToken, rowIndex: aset.rowIndex }).status, 'error');
+  const pinjamRow = list.pinjaman[0].rowIndex;
+  assert.strictEqual(context.kembalikanPeminjaman({ authToken: adminToken, rowIndex: pinjamRow, tanggalKembali: '2026-12-24' }).status, 'success');
+  const again = context.kembalikanPeminjaman({ authToken: adminToken, rowIndex: pinjamRow, tanggalKembali: '2026-12-24' });
+  assert.strictEqual(again.alreadyReturned, true);
+  assert.strictEqual(context.getAsetList({ authToken: adminToken }).rows[0].tersedia, 2);
+  assert.strictEqual(context.nonaktifkanAset({ authToken: adminToken, rowIndex: aset.rowIndex }).status, 'success');
+  list = context.getAsetList({ authToken: petugasToken });
+  assert.strictEqual(list.rows[0].status, 'Nonaktif');
+  assert.strictEqual(list.pinjaman.length, 1);
+});
+
+check('tutup buku: mutasi periode terkunci ditolak server, buka kembali bisa', () => {
+  context.__ss = makeSpreadsheet(); resetRateLimit();
+  const adminToken = loginAdmin();
+  const petugasToken = loginPetugas();
+  assert.strictEqual(context.tutupPeriode({ authToken: petugasToken, periode: '2026-12', confirmText: 'TUTUP' }).code, 'AUTH_FORBIDDEN');
+  assert.strictEqual(context.tutupPeriode({ authToken: adminToken, periode: '2026-12', confirmText: 'salah' }).status, 'error');
+  assert.strictEqual(context.tutupPeriode({ authToken: adminToken, periode: '2026-12', confirmText: 'TUTUP' }).status, 'success');
+  const daftar = context.getPeriodeTutup({ authToken: petugasToken });
+  assert.strictEqual(daftar.rows[0].locked, true);
+  assert.strictEqual(context.simpanPengeluaran({ authToken: adminToken, tanggal: '2026-12-20', kategori: 'Ronda', keterangan: 'X', nominal: 1000 }).code, 'PERIODE_TERKUNCI');
+  const batch = [{ tipe: 'Harian', petugas: 'Petugas NO', blok: 'N', noRumah: '3', tanggal: '2026-12-20', nominal: 500, status: 'Bayar', jenisIuran: 'Jimpitan' }];
+  batch.authToken = adminToken;
+  assert.strictEqual(context.simpanJimpitan(batch).code, 'PERIODE_TERKUNCI');
+  assert.strictEqual(context.simpanSetoran({ authToken: adminToken, tanggal: '2026-12-20', petugas: 'Petugas NO', nominal: 5000 }).code, 'PERIODE_TERKUNCI');
+  assert.strictEqual(context.updateTransaksi({ authToken: adminToken, rowIndex: 2, status: 'Kosong', nominal: 0 }).code, 'PERIODE_TERKUNCI');
+  assert.strictEqual(context.hapusPengeluaran({ authToken: adminToken, rowIndex: 3 }).code, 'PERIODE_TERKUNCI');
+  // periode lain tetap bisa
+  assert.strictEqual(context.simpanPengeluaran({ authToken: adminToken, tanggal: '2027-01-05', kategori: 'Ronda', keterangan: 'Y', nominal: 1000 }).status, 'success');
+  assert.strictEqual(context.bukaPeriode({ authToken: adminToken, periode: '2026-12', confirmText: 'BUKA' }).status, 'success');
+  assert.strictEqual(context.simpanPengeluaran({ authToken: adminToken, tanggal: '2026-12-20', kategori: 'Ronda', keterangan: 'X', nominal: 1000 }).status, 'success');
+});
+
+check('analitik: bucket umur, kepatuhan gang, prediksi, petugas tanpa daftar rumah', () => {
+  context.__ss = makeSpreadsheet(); resetRateLimit();
+  const adminToken = loginAdmin();
+  const petugasToken = loginPetugas();
+  const fmt = (d) => d.toISOString().substring(0, 10);
+  const now = new Date();
+  const rows = context.__ss.sheets.Transaksi.rows;
+  // kosong 40 hari lalu (bucket 31-90) untuk N9 (gang NO), bayar bulan ini N10
+  const old = new Date(now.getTime() - 40 * 86400000);
+  rows.push([old, 'Petugas NO', 'N', '9', fmt(old), 0, 'Harian', 'Kosong', '', 'Jimpitan']);
+  rows.push([now, 'Petugas NO', 'N', '10', fmt(now), 500, 'Harian', 'Bayar', '', 'Jimpitan']);
+  rows.push([now, 'Petugas NO', 'N', '12', fmt(now), 0, 'Harian', 'Kosong', '', 'Jimpitan']);
+  const a = context.getAnalitik({ authToken: adminToken });
+  assert.strictEqual(a.status, 'success');
+  assert.strictEqual(a.umurBucket.length, 4);
+  assert.ok(a.umurBucket.find(b => b.label === '31-90 hari').jumlahRumah >= 1);
+  const gangNO = a.kepatuhanGang.find(g => g.gang === 'NO');
+  assert.ok(gangNO.bayar >= 1 && gangNO.kosong >= 1 && gangNO.persen !== null);
+  assert.strictEqual(typeof a.prediksi.prediksiAkhirBulan, 'number');
+  assert.ok(a.prediksi.metode.includes('Rata-rata'));
+  assert.ok(a.rumahSeringKosong.length >= 1);
+  const p = context.getAnalitik({ authToken: petugasToken });
+  assert.strictEqual(p.rumahSeringKosong.length, 0);
+  assert.strictEqual(context.getAnalitik({}).code, 'AUTH_REQUIRED');
+});
+
+check('pusat perhatian: admin dan petugas, tanpa token ditolak', () => {
+  context.__ss = makeSpreadsheet(); resetRateLimit();
+  const adminToken = loginAdmin();
+  const petugasToken = loginPetugas();
+  assert.strictEqual(context.getPusatPerhatian({}).code, 'AUTH_REQUIRED');
+  const admin = context.getPusatPerhatian({ authToken: adminToken });
+  assert.strictEqual(admin.status, 'success');
+  assert.ok(Array.isArray(admin.items));
+  const petugas = context.getPusatPerhatian({ authToken: petugasToken });
+  assert.strictEqual(petugas.status, 'success');
+  assert.ok(Array.isArray(petugas.items));
+});
+
+
 console.log('\n' + passed + ' tes lulus');
