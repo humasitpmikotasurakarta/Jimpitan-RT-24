@@ -1365,16 +1365,17 @@
         }
 
         @media (min-width: 900px) {
-            body { justify-content: center; }
+            html, body { overflow-x: clip; }
+            body { justify-content: stretch; background-color: var(--bg-color); }
             .app-container {
-                width: 100%; max-width: 1240px; padding-left: 232px; padding-bottom: 40px;
-                box-shadow: 0 0 0 1px var(--border-color), 0 18px 50px rgba(14,110,78,.08);
+                width: 100%; max-width: none; min-width: 0; margin: 0;
+                padding-left: 240px; padding-bottom: 40px; box-shadow: none;
             }
-            #loginScreen { margin-left: -232px; width: calc(100% + 232px); align-items: center; }
+            #loginScreen { margin-left: -240px; width: calc(100% + 240px); align-items: center; }
             #loginScreen > div { width: min(100%, 460px); }
             .bottom-nav {
-                top: 0; bottom: 0; left: max(0px, calc((100vw - 1240px) / 2));
-                width: 232px; max-width: 232px; flex-direction: column; justify-content: flex-start;
+                position: fixed; top: 0; bottom: 0; left: 0;
+                width: 240px; max-width: 240px; flex-direction: column; justify-content: flex-start;
                 align-items: stretch; gap: 6px; padding: 24px 16px;
                 border-top: none; border-right: 1px solid var(--border-color);
                 box-shadow: 8px 0 30px rgba(0,0,0,.04); z-index: 30;
@@ -1534,6 +1535,48 @@
             .pro-cal-cell { min-height: 96px; padding: 8px; }
             .pro-cal-name, .pro-cal-gang { font-size: 10.5px; }
             .pro-cal-grid { gap: 7px; }
+        }
+
+        /* Layar lebar 16:9: shell penuh, komponen tetap terbaca */
+        @media (min-width: 1440px) {
+            .header, .page-title { padding-inline: 36px; }
+            .balance-card, .piutang-card, .today-banner, .jadwal-card, .analytics-card,
+            .transaction-list, .table-wrapper, .house-grid, .house-group-title, .legend, .pill-tabs,
+            .form-group, .actions, .secondary-actions-row, .section-header,
+            .section-title-padded, .offline-bar, .undo-banner, .lunas-chips-box, .pro-box,
+            .bulk-actions-bar { margin-inline: 36px; }
+            .btn-submit { width: calc(100% - 72px); margin-inline: 36px; }
+            #adminPendingSetoranBox, #boxPengumumanDashboard, #adminResetSection { margin-inline: 36px !important; }
+            .desktop-kpi-strip { margin-inline: 36px; gap: 16px; }
+            #sharedKasAnalytics:not([style*="none"]) { padding-inline: 36px; gap: 16px; }
+            #adminDashboardContent, #petugasDashboardContent { grid-template-columns: minmax(0,1.35fr) minmax(0,.65fr); }
+            .house-grid { grid-template-columns: repeat(12, minmax(0,1fr)); }
+            .table-wrapper, .pro-table-wrap { width: auto; }
+            .report-table { width: 100%; }
+            .pro-grid2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+            .pro-cal-cell { min-height: 112px; }
+        }
+        @media (min-width: 1600px) {
+            .header, .page-title { padding-inline: 40px; }
+            .balance-card, .piutang-card, .today-banner, .jadwal-card, .analytics-card,
+            .transaction-list, .table-wrapper, .house-grid, .house-group-title, .legend, .pill-tabs,
+            .form-group, .actions, .secondary-actions-row, .section-header,
+            .section-title-padded, .offline-bar, .undo-banner, .lunas-chips-box, .pro-box,
+            .bulk-actions-bar { margin-inline: 40px; }
+            .btn-submit { width: calc(100% - 80px); margin-inline: 40px; }
+            #adminPendingSetoranBox, #boxPengumumanDashboard, #adminResetSection { margin-inline: 40px !important; }
+            .desktop-kpi-strip { margin-inline: 40px; gap: 18px; }
+            .desktop-kpi-card { padding: 18px; }
+            #sharedKasAnalytics:not([style*="none"]) { padding-inline: 40px; gap: 18px; }
+            .house-grid { grid-template-columns: repeat(13, minmax(0,1fr)); }
+            .pro-cal-cell { min-height: 124px; padding: 10px; }
+            .pro-cal-name, .pro-cal-gang { font-size: 11px; }
+            dialog.app-dialog { width: min(calc(100% - 80px), 720px); }
+            dialog#modalPengaturanAdmin, dialog#modalTransparansiKas { width: min(calc(100% - 80px), 920px); }
+        }
+        @media (min-width: 1920px) {
+            .house-grid { grid-template-columns: repeat(14, minmax(0,1fr)); }
+            .desktop-kpi-value { font-size: 22px; }
         }
 
         @media (prefers-reduced-motion: reduce) {
