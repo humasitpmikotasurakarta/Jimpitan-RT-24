@@ -798,6 +798,37 @@
             margin-bottom: 18px;
         }
 
+        .gang-group {
+            margin: 0 0 22px;
+            padding-top: 4px;
+        }
+
+        .gang-group-title {
+            margin: 10px 24px 4px;
+            padding: 10px 14px;
+            border-radius: 14px;
+            background: var(--primary-light);
+            border: 1px solid var(--primary-border);
+            color: var(--primary);
+            font-size: 14px;
+            font-weight: 800;
+            letter-spacing: 0.01em;
+        }
+
+        .gang-filter-note {
+            margin: 6px 24px 0;
+            font-size: 11px;
+            line-height: 1.5;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        #btnSaveHarian {
+            position: sticky;
+            bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+            z-index: 9;
+        }
+
         .house-card {
             background: var(--card-bg);
             border: 1.5px solid var(--border-color);
@@ -1399,6 +1430,8 @@
             .form-group, .actions, .secondary-actions-row, .section-header,
             .section-title-padded, .offline-bar, .undo-banner, .lunas-chips-box, .pro-box,
             .bulk-actions-bar { margin-inline: 32px; }
+            .gang-group-title, .gang-filter-note { margin-inline: 32px; }
+            #btnSaveHarian { bottom: 20px; }
             .btn-submit { width: calc(100% - 64px); margin-inline: 32px; }
             #adminPendingSetoranBox, #boxPengumumanDashboard, #adminResetSection { margin-inline: 32px !important; }
             .global-search-btn { padding-inline: 14px; }
@@ -1545,6 +1578,7 @@
             .form-group, .actions, .secondary-actions-row, .section-header,
             .section-title-padded, .offline-bar, .undo-banner, .lunas-chips-box, .pro-box,
             .bulk-actions-bar { margin-inline: 36px; }
+            .gang-group-title, .gang-filter-note { margin-inline: 36px; }
             .btn-submit { width: calc(100% - 72px); margin-inline: 36px; }
             #adminPendingSetoranBox, #boxPengumumanDashboard, #adminResetSection { margin-inline: 36px !important; }
             .desktop-kpi-strip { margin-inline: 36px; gap: 16px; }
@@ -1563,6 +1597,7 @@
             .form-group, .actions, .secondary-actions-row, .section-header,
             .section-title-padded, .offline-bar, .undo-banner, .lunas-chips-box, .pro-box,
             .bulk-actions-bar { margin-inline: 40px; }
+            .gang-group-title, .gang-filter-note { margin-inline: 40px; }
             .btn-submit { width: calc(100% - 80px); margin-inline: 40px; }
             #adminPendingSetoranBox, #boxPengumumanDashboard, #adminResetSection { margin-inline: 40px !important; }
             .desktop-kpi-strip { margin-inline: 40px; gap: 18px; }
@@ -1941,14 +1976,15 @@
                     <input type="date" id="inptTanggal" class="form-control" onchange="onTanggalKelilingChange()">
                 </div>
                 <div class="form-group">
-                    <label for="inptBlokHarian">Pilih Gang</label>
+                    <label for="inptBlokHarian">Tampilan Gang</label>
                     <select id="inptBlokHarian" class="form-control" onchange="renderHouseCards()">
-                        <option value="">-- Pilih Gang --</option>
+                        <option value="ALL" selected>Semua Gang (JK, LM, MN, NO)</option>
                         <option value="JK">Gang JK (J1–J13 &amp; K1–K8)</option>
                         <option value="LM">Gang LM (L1–L16 &amp; M1–M12)</option>
                         <option value="MN">Gang MN (M13–M23 &amp; N1–N8)</option>
                         <option value="NO">Gang NO (N9–N15 &amp; O1–O13)</option>
                     </select>
+                    <p class="gang-filter-note" style="margin-inline:0;">Filter tampilan saja — tombol Simpan menyimpan semua pilihan dari semua gang sekaligus.</p>
                 </div>
                 <div class="legend" id="legendHarian" style="display: none;">
                     <div>
@@ -1974,9 +2010,9 @@
                         placeholder="🔍 Cari J1, nomor rumah, atau nama KK..." oninput="filterRumahHarian()">
                 </search>
                 <div id="harianBulkActions" class="bulk-actions-bar">
-                    <button type="button" class="bulk-btn" onclick="tandaiSemuaBayar()">✅ Semua Bayar</button>
-                    <button type="button" class="bulk-btn" onclick="isiSepertiKelilingTerakhir()">📋 Keliling Terakhir</button>
-                    <button type="button" class="bulk-btn is-secondary" onclick="resetHarianPilihan()">↺ Reset</button>
+                    <button type="button" class="bulk-btn" id="btnBulkSemuaBayar" onclick="tandaiSemuaBayar()">✅ Semua Bayar</button>
+                    <button type="button" class="bulk-btn" id="btnBulkKelilingTerakhir" onclick="isiSepertiKelilingTerakhir()">📋 Keliling Terakhir</button>
+                    <button type="button" class="bulk-btn is-secondary" id="btnBulkResetHarian" onclick="resetHarianPilihan()">↺ Reset</button>
                 </div>
                 <div class="house-groups" id="houseGrid"></div>
                 <div id="catatanKelilingWrap" class="form-group" style="display:none; margin-top:6px;">
@@ -1984,7 +2020,7 @@
                     <input type="text" id="inptCatatanKeliling" class="form-control"
                         placeholder="Contoh: rumah kos titip tetangga (tekan lama kotak rumah utk catatan khusus)">
                 </div>
-                <button class="btn-submit" onclick="submitHarian()" id="btnSaveHarian">Simpan (<span
+                <button class="btn-submit" onclick="submitHarian()" id="btnSaveHarian">Simpan Semua Gang (<span
                         id="countHarian">0</span> Rumah)</button>
             </div>
 
@@ -3282,6 +3318,44 @@
             return entries;
         }
 
+        const ALL_GANG_CODE = 'ALL';
+
+        function isAllGangView() {
+            const el = document.getElementById('inptBlokHarian');
+            return !el || !el.value || el.value === ALL_GANG_CODE;
+        }
+
+        function getVisibleGangs() {
+            const gangs = getGangList();
+            if (isAllGangView()) return gangs;
+            const gang = getSelectedGang();
+            return gang ? [gang] : gangs;
+        }
+
+        function visibleGangScopeLabel() {
+            return isAllGangView() ? 'Semua Gang' : gangLabel(getSelectedGang());
+        }
+
+        // Semua pilihan dari keempat gang, apa pun filter tampilan aktif.
+        // Rentang gang tidak tumpang tindih, dedupe blok+nomor untuk jaga-jaga.
+        function selectedEntriesAllGangs() {
+            const seen = {};
+            const entries = [];
+            getGangList().forEach(function (gang) {
+                selectedEntriesInGang(gang).forEach(function (entry) {
+                    const key = entry.blok + '_' + entry.no;
+                    if (seen[key]) return;
+                    seen[key] = true;
+                    entries.push({ blok: entry.blok, no: entry.no, status: entry.status, gangCode: gang.code });
+                });
+            });
+            return entries;
+        }
+
+        function gangForHouse(blok, noKey) {
+            return getGangList().find(function (g) { return isHouseInGang(g, blok, noKey); }) || null;
+        }
+
         function parseBlokTugasList(val) {
             const out = [];
             String(val || '').toUpperCase().split(/[^A-Z]+/).forEach(function (token) {
@@ -3325,7 +3399,7 @@
         function getSelectedGang() {
             const el = document.getElementById('inptBlokHarian');
             const code = el ? el.value : '';
-            if (!code) return null;
+            if (!code || code === ALL_GANG_CODE) return null;
             return getGangList().find(function (g) { return g.code === code; }) || null;
         }
 
@@ -3344,12 +3418,13 @@
             const el = document.getElementById('inptBlokHarian');
             if (!el) return;
             const prev = el.value;
-            let html = '<option value="">-- Pilih Gang --</option>';
+            let html = '<option value="' + ALL_GANG_CODE + '">Semua Gang (JK, LM, MN, NO)</option>';
             getGangList().forEach(function (g) {
                 html += '<option value="' + escapeHtml(g.code) + '">' + escapeHtml(gangLabel(g)) + '</option>';
             });
             el.innerHTML = html;
-            if (prev) el.value = prev;
+            const valid = prev === ALL_GANG_CODE || getGangList().some(function (g) { return g.code === prev; });
+            el.value = valid ? prev : ALL_GANG_CODE;
         }
 
         function syncDynamicSelects() {
@@ -3545,6 +3620,11 @@
             if (mode === 'Harian') {
                 document.getElementById('btnHarian').classList.add('active');
                 document.getElementById('formHarian').style.display = 'block';
+                const gangSel = document.getElementById('inptBlokHarian');
+                if (gangSel && !gangSel.value) gangSel.value = ALL_GANG_CODE;
+                const tglHarianEl = document.getElementById('inptTanggal');
+                if (tglHarianEl && !tglHarianEl.value) tglHarianEl.value = getLocalDateStr();
+                renderHouseCards();
             } else if (mode === 'Bulanan') {
                 document.getElementById('btnBulanan').classList.add('active');
                 document.getElementById('formBulanan').style.display = 'block';
@@ -3952,9 +4032,8 @@
 
 
         function tandaiSemuaBayar() {
-            const gang = getSelectedGang();
-            if (!gang) return;
             let countMarked = 0;
+            getVisibleGangs().forEach(function (gang) {
             gang.ranges.forEach(function (range) {
                 const blok = range.blok;
                 const cfg = houseConfig[blok];
@@ -3981,16 +4060,17 @@
                     }
                 }
             });
+            });
             playTapTone();
             renderHouseCards();
-            if (countMarked === 0) alert('Tidak ada rumah aktif yang bisa ditandai di ' + gangLabel(gang) + '.');
+            if (countMarked === 0) alert('Tidak ada rumah aktif yang bisa ditandai di ' + visibleGangScopeLabel() + '.');
         }
 
 
         function resetHarianPilihan() {
-            const gang = getSelectedGang();
-            if (gang) {
-                // Hanya rumah dalam rentang gang aktif; pilihan gang lain tetap.
+            // Mengikuti tampilan: Semua Gang = semua gang; filter satu gang
+            // hanya gang itu, pilihan gang lain tidak ikut terhapus.
+            getVisibleGangs().forEach(function (gang) {
                 gang.ranges.forEach(function (range) {
                     const blok = range.blok;
                     Object.keys(houseStatus[blok] || {}).forEach(function (no) {
@@ -4000,10 +4080,7 @@
                         if (isHouseInGang(gang, blok, no)) delete houseNotes[blok][no];
                     });
                 });
-            } else {
-                houseStatus = {};
-                houseNotes = {};
-            }
+            });
             const qEl = document.getElementById('searchHouseHarian');
             if (qEl) qEl.value = '';
             renderHouseCards();
@@ -4011,10 +4088,9 @@
 
 
         function isiSepertiKelilingTerakhir() {
-            const gang = getSelectedGang();
-            if (!gang) return;
             let applied = 0;
             let anyRound = false;
+            getVisibleGangs().forEach(function (gang) {
             gang.ranges.forEach(function (range) {
                 const blok = range.blok;
                 const cfg = houseConfig[blok];
@@ -4042,18 +4118,19 @@
                     i = gab ? (Math.max.apply(null, gab.ids) + 1) : (i + 1);
                 }
             });
+            });
             if (!anyRound) {
-                alert('Belum ada data keliling sebelumnya untuk ' + gangLabel(gang) + '.');
+                alert('Belum ada data keliling sebelumnya untuk ' + visibleGangScopeLabel() + '.');
                 return;
             }
             playTapTone();
             renderHouseCards();
-            if (applied === 0) alert('Tidak ada rumah aktif dari keliling terakhir yang cocok untuk ' + gangLabel(gang) + '.');
+            if (applied === 0) alert('Tidak ada rumah aktif dari keliling terakhir yang cocok untuk ' + visibleGangScopeLabel() + '.');
         }
 
 
         function renderHouseCards() {
-            const gang = getSelectedGang();
+            const visibleGangs = getVisibleGangs();
             const tglEl = document.getElementById("inptTanggal");
             const tglHarian = tglEl ? tglEl.value : "";
             const grid = document.getElementById("houseGrid");
@@ -4064,37 +4141,29 @@
             const catatanWrap = document.getElementById("catatanKelilingWrap");
 
             grid.innerHTML = "";
-            if (gang) {
+            visibleGangs.forEach(function (gang) {
                 gang.bloks.forEach(function (blok) {
                     if (!houseStatus[blok]) houseStatus[blok] = {};
                 });
-            }
+            });
             updateCounter();
 
             const existingMap = (tglHarian && memoriSudahInputHarian[tglHarian]) ? memoriSudahInputHarian[tglHarian] : {};
             const totalRecordedOnDate = Object.keys(existingMap).length;
 
-            if (!gang) {
-                legend.style.display = "none";
-                if (bulkEl) bulkEl.style.display = "none";
-                if (searchWrap) searchWrap.style.display = "none";
-                if (catatanWrap) catatanWrap.style.display = "none";
-                if (noticeEl) {
-                    if (totalRecordedOnDate > 0) {
-                        noticeEl.innerText = "⚠️ Tanggal " + formatTanggalID(tglHarian) + " sudah pernah diisi (" + totalRecordedOnDate + " rumah tercatat). Pilih gang untuk meninjau atau memperbarui.";
-                        noticeEl.style.display = "block";
-                    } else {
-                        noticeEl.style.display = "none";
-                    }
-                }
-                return;
-            }
             legend.style.display = "flex";
             if (bulkEl) bulkEl.style.display = "flex";
             if (searchWrap) searchWrap.style.display = "block";
             if (catatanWrap) catatanWrap.style.display = "block";
 
-            let existingCountInGang = 0;
+            // Label bulk memperjelas cakupan tampilan aktif.
+            const scopeSuffix = isAllGangView() ? ' (Semua Gang)' : (' (' + (getSelectedGang() || {}).code + ')');
+            const bulkBayarBtn = document.getElementById('btnBulkSemuaBayar');
+            if (bulkBayarBtn) bulkBayarBtn.innerText = '✅ Semua Bayar' + scopeSuffix;
+            const bulkKelilingBtn = document.getElementById('btnBulkKelilingTerakhir');
+            if (bulkKelilingBtn) bulkKelilingBtn.innerText = '📋 Keliling Terakhir' + scopeSuffix;
+            const bulkResetBtn = document.getElementById('btnBulkResetHarian');
+            if (bulkResetBtn) bulkResetBtn.innerText = '↺ Reset' + scopeSuffix;
 
             function buildCardContent(card, blok, noLabel, meta) {
                 // Label blok+nomor (mis. J1, K1) agar dua blok dalam satu gang tidak tertukar.
@@ -4109,6 +4178,15 @@
                 card.dataset.no = String(noLabel);
                 card.dataset.search = (fullLabel + ' ' + blok + '-' + noLabel + ' ' + blok + ' ' + noLabel + ' ' + kkText).toLowerCase();
             }
+
+            visibleGangs.forEach(function (gang) {
+            const gangSection = document.createElement("section");
+            gangSection.className = "gang-group";
+            const gangTitle = document.createElement("h2");
+            gangTitle.className = "gang-group-title";
+            gangTitle.innerText = gangLabel(gang);
+            gangSection.appendChild(gangTitle);
+            grid.appendChild(gangSection);
 
             gang.ranges.forEach(function (range) {
                 const blok = range.blok;
@@ -4125,12 +4203,11 @@
                 const blokGrid = document.createElement("div");
                 blokGrid.className = "house-grid";
                 group.appendChild(blokGrid);
-                grid.appendChild(group);
+                gangSection.appendChild(group);
 
                 function applyExistingAndNoteBadge(card, nomorKey) {
                     const exStatus = existingMap[(blok + "_" + nomorKey).toUpperCase()];
                     if (exStatus) {
-                        existingCountInGang++;
                         card.classList.add("has-existing");
                         if (exStatus === "Kosong") card.classList.add("has-existing-kosong");
                         card.title = "Sudah tercatat (" + exStatus + ") pada tanggal ini";
@@ -4202,12 +4279,18 @@
                 }
             });
 
+            });
+
             if (noticeEl) {
-                if (existingCountInGang > 0) {
-                    noticeEl.innerText = "⚠️ Tanggal " + formatTanggalID(tglHarian) + " di " + gangLabel(gang) + " sudah pernah diisi (" + existingCountInGang + " rumah bertanda ✓). Menyimpan ulang akan memperbarui data.";
-                    noticeEl.style.display = "block";
-                } else if (totalRecordedOnDate > 0) {
-                    noticeEl.innerText = "⚠️ Tanggal " + formatTanggalID(tglHarian) + " sudah memiliki input (" + Math.max(0, totalRecordedOnDate - existingCountInGang) + " rumah di gang/blok lain).";
+                if (totalRecordedOnDate > 0) {
+                    const rincianGang = getGangList().map(function (g) {
+                        const c = Object.keys(existingMap).filter(function (key) {
+                            const parts = key.split('_');
+                            return isHouseInGang(g, parts[0], parts.slice(1).join('_'));
+                        }).length;
+                        return c > 0 ? (g.code + ' ' + c) : '';
+                    }).filter(Boolean).join(' • ');
+                    noticeEl.innerText = "⚠️ Tanggal " + formatTanggalID(tglHarian) + " sudah pernah diisi (" + totalRecordedOnDate + " rumah tercatat" + (rincianGang ? ': ' + rincianGang : '') + "). Menyimpan ulang akan memperbarui data.";
                     noticeEl.style.display = "block";
                 } else {
                     noticeEl.style.display = "none";
@@ -4239,10 +4322,9 @@
         }
 
         function updateCounter() {
-            const gang = getSelectedGang();
-            const totalGang = gang ? selectedEntriesInGang(gang).length : 0;
+            // Counter = total pilihan semua gang, bukan hanya filter tampilan.
             const countEl = document.getElementById("countHarian");
-            if (countEl) countEl.innerText = totalGang;
+            if (countEl) countEl.innerText = selectedEntriesAllGangs().length;
         }
 
         function buildWaReportText(summaryData) {
@@ -4455,17 +4537,12 @@
                 return;
             }
 
-            const gang = getSelectedGang();
-            if (!gang) {
-                alert("Harap pilih gang terlebih dahulu.");
-                return;
-            }
-
             const globalCatatanEl = document.getElementById('inptCatatanKeliling');
             const globalCatatan = globalCatatanEl ? globalCatatanEl.value.trim() : '';
 
             let batchData = [];
             let perBlokSummary = {};
+            let perGangSummary = {};
             let summaryData = {
                 tanggal: tanggal,
                 petugas: presidentialPetugas,
@@ -4475,23 +4552,27 @@
                 listKosong: []
             };
 
-            selectedEntriesInGang(gang).forEach(function (entry) {
+            selectedEntriesAllGangs().forEach(function (entry) {
                 const b = entry.blok;
                 const no = entry.no;
                 {
                     let status = entry.status;
                     let isBayar = (status === 'bayar');
                     if (!perBlokSummary[b]) perBlokSummary[b] = { bayar: 0, kosong: 0, nominal: 0 };
+                    if (!perGangSummary[entry.gangCode]) perGangSummary[entry.gangCode] = { bayar: 0, kosong: 0, nominal: 0 };
 
                     if (isBayar) {
                         summaryData.terisi++;
                         summaryData.totalNominal += 500;
                         perBlokSummary[b].bayar++;
                         perBlokSummary[b].nominal += 500;
+                        perGangSummary[entry.gangCode].bayar++;
+                        perGangSummary[entry.gangCode].nominal += 500;
                     } else {
                         summaryData.kosong++;
                         summaryData.listKosong.push(b + "-" + no);
                         perBlokSummary[b].kosong++;
+                        perGangSummary[entry.gangCode].kosong++;
                     }
 
                     const specificNote = (houseNotes[b] && houseNotes[b][String(no)]) ? houseNotes[b][String(no)] : globalCatatan;
@@ -4505,11 +4586,11 @@
             });
 
             if (batchData.length === 0) {
-                alert("Silakan ketuk minimal 1 nomor rumah di " + gangLabel(gang) + " yang Anda datangi.");
+                alert("Silakan ketuk minimal 1 nomor rumah yang Anda datangi.");
                 return;
             }
 
-            pendingSaveContext = { batchData: batchData, summaryData: summaryData, perBlokSummary: perBlokSummary, gangCode: gang.code };
+            pendingSaveContext = { batchData: batchData, summaryData: summaryData, perBlokSummary: perBlokSummary, perGangSummary: perGangSummary, gangCode: ALL_GANG_CODE };
 
             const openKonfirmasiDialog = function () {
                 const box = document.getElementById('konfirmasiSimpanSummary');
@@ -4517,11 +4598,19 @@
                     let html = '<div class="settings-card">' +
                         '<div><strong>Tanggal:</strong> ' + escapeHtml(formatTanggalID(tanggal)) + '</div>' +
                         '<div><strong>Petugas:</strong> ' + escapeHtml(presidentialPetugas) + '</div>' +
-                        '<div><strong>Gang:</strong> ' + escapeHtml(gangLabel(gang)) + '</div>' +
+                        '<div><strong>Cakupan:</strong> Semua Gang (JK, LM, MN, NO)</div>' +
                         (sessionStorage.getItem('jimpitan_role') === 'admin'
                             ? '<div style="color:var(--text-muted); font-size:12px;">Diinput oleh Admin atas nama petugas di atas, terhitung sebagai setoran petugas tersebut.</div>'
                             : '') +
                         '</div>';
+                    getGangList().forEach(function (g) {
+                        const gs = perGangSummary[g.code];
+                        if (!gs) return;
+                        html += '<div style="display:flex; justify-content:space-between; padding:6px 4px; border-bottom:1px solid var(--border-color); background:var(--surface-subtle);">' +
+                            '<span><strong>' + escapeHtml(gangLabel(g)) + '</strong> (✅ ' + gs.bayar + ' • ❌ ' + gs.kosong + ')</span>' +
+                            '<strong style="color:var(--primary);">Rp ' + gs.nominal.toLocaleString('id-ID') + '</strong>' +
+                            '</div>';
+                    });
                     Object.keys(perBlokSummary).sort().forEach(function (b) {
                         const s = perBlokSummary[b];
                         html += '<div style="display:flex; justify-content:space-between; padding:6px 4px; border-bottom:1px solid var(--border-color);">' +
@@ -4530,7 +4619,7 @@
                             '</div>';
                     });
                     html += '<div style="display:flex; justify-content:space-between; padding:10px 4px 0; font-size:15px;">' +
-                        '<strong>Total Setoran</strong>' +
+                        '<strong>Total ' + batchData.length + ' Rumah (✅ ' + summaryData.terisi + ' • ❌ ' + summaryData.kosong + ')</strong>' +
                         '<strong style="color:var(--primary);">Rp ' + summaryData.totalNominal.toLocaleString('id-ID') + '</strong>' +
                         '</div>';
                     box.innerHTML = html;
@@ -4541,13 +4630,13 @@
             const existingMap = memoriSudahInputHarian[tanggal] || {};
             const existingCount = Object.keys(existingMap).filter(function (key) {
                 const parts = key.split('_');
-                return isHouseInGang(gang, parts[0], parts.slice(1).join('_'));
+                return !!gangForHouse(parts[0], parts.slice(1).join('_'));
             }).length;
             if (existingCount > 0) {
                 pendingHarianAction = openKonfirmasiDialog;
                 const descEl = document.getElementById('confirmTanggalDesc');
                 if (descEl) {
-                    descEl.innerText = 'Tanggal ' + formatTanggalID(tanggal) + ' di ' + gangLabel(gang) + ' sudah pernah diisi sebelumnya (' + existingCount + ' rumah tercatat). Lanjutkan menyimpan dan memperbarui data?';
+                    descEl.innerText = 'Tanggal ' + formatTanggalID(tanggal) + ' sudah pernah diisi sebelumnya (' + existingCount + ' rumah tercatat di semua gang). Lanjutkan menyimpan dan memperbarui data?';
                 }
                 openAppDialog('modalConfirmTanggal');
                 return;
@@ -4567,17 +4656,17 @@
             const confirmBtn = document.getElementById('btnKonfirmasiYaSimpan');
 
             const resetHarianForm = function () {
-                document.getElementById('inptBlokHarian').value = "";
+                document.getElementById('inptBlokHarian').value = ALL_GANG_CODE;
                 const catatanEl = document.getElementById('inptCatatanKeliling');
                 if (catatanEl) catatanEl.value = "";
-                // Hanya hapus pilihan yang baru tersimpan; pilihan gang lain tetap.
+                // Semua pilihan tersimpan dibersihkan (batch mencakup semua gang).
                 batchData.forEach(function (item) {
                     if (houseStatus[item.blok]) delete houseStatus[item.blok][String(item.noRumah)];
                     if (houseNotes[item.blok]) delete houseNotes[item.blok][String(item.noRumah)];
                 });
                 renderHouseCards();
                 if (btn) {
-                    btn.innerHTML = 'Simpan (<span id="countHarian">0</span> Rumah)';
+                    btn.innerHTML = 'Simpan Semua Gang (<span id="countHarian">0</span> Rumah)';
                     btn.disabled = false;
                 }
                 if (confirmBtn) {
@@ -4602,7 +4691,7 @@
             callGAS('simpanJimpitan', batchData, function (res) {
                 if (res && res.status === 'error') {
                     alert("Error: " + res.message);
-                    if (btn) { btn.innerHTML = 'Simpan (<span id="countHarian">' + batchData.length + '</span> Rumah)'; btn.disabled = false; }
+                    if (btn) { btn.innerHTML = 'Simpan Semua Gang (<span id="countHarian">' + batchData.length + '</span> Rumah)'; btn.disabled = false; }
                     if (confirmBtn) { confirmBtn.innerText = 'Ya, Simpan'; confirmBtn.disabled = false; }
                     return;
                 }
@@ -5926,10 +6015,14 @@
         }
 
         function resetInputSelections() {
-            ['inptPetugas', 'inptBlokHarian', 'inptBlokBulanan', 'inptBlokIuranLain', 'inptSetorPetugas', 'filterSetorPetugas'].forEach(function (id) {
+            ['inptPetugas', 'inptBlokBulanan', 'inptBlokIuranLain', 'inptSetorPetugas', 'filterSetorPetugas'].forEach(function (id) {
                 const el = document.getElementById(id);
                 if (el) el.value = '';
             });
+            const gangResetEl = document.getElementById('inptBlokHarian');
+            if (gangResetEl) gangResetEl.value = ALL_GANG_CODE;
+            const tglResetEl = document.getElementById('inptTanggal');
+            if (tglResetEl) tglResetEl.value = getLocalDateStr();
             houseStatus = {};
             houseNotes = {};
             bulananSelectedNos = [];
