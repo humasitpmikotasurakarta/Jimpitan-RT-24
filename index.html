@@ -6832,12 +6832,16 @@
                 const safeCatatan = (r.catatan || '').replace(/'/g, "\\'");
                 const subNote = (r.catatan ? ('<div style="font-size:10px; color:var(--text-muted);">📝 ' + escapeHtml(r.catatan) + '</div>') : '') +
                     (r.jenisIuran && r.jenisIuran !== 'Jimpitan' ? ('<div style="font-size:10px; color:var(--primary);">📦 ' + escapeHtml(r.jenisIuran) + '</div>') : '');
+                const roleRiwayat = sessionStorage.getItem('jimpitan_role');
+                const namaPetugasRiwayat = sessionStorage.getItem('jimpitan_petugas') || '';
+                const bolehEditRiwayat = roleRiwayat === 'admin' ||
+                    (roleRiwayat === 'petugas' && r.tipe === 'Harian' && r.petugas === namaPetugasRiwayat);
                 html += '<tr>' +
                     '<td>' + escapeHtml(tglLabel) + '</td>' +
                     '<td style="white-space:normal;">' + escapeHtml(rumah) + subNote + '</td>' +
                     '<td>' + escapeHtml(r.status) + '</td>' +
                     '<td>Rp ' + Number(r.nominal).toLocaleString('id-ID') + '</td>' +
-                    '<td>' + ((r.status === 'Bayar' && Number(r.nominal) > 0) ? '<button type="button" class="btn-table-detail" onclick="bukaKuitansiDariRiwayat(' + r.rowIndex + ')">🧾</button> ' : '') + '<button type="button" class="btn-table-detail" onclick="bukaEditTrx(' + r.rowIndex + ', \'' + safeRumah + '\', \'' + escapeHtml(r.tanggal) + '\', \'' + safeStatus + '\', ' + r.nominal + ', \'' + safeCatatan + '\')">Edit</button></td>' +
+                    '<td>' + ((r.status === 'Bayar' && Number(r.nominal) > 0) ? '<button type="button" class="btn-table-detail" onclick="bukaKuitansiDariRiwayat(' + r.rowIndex + ')">🧾</button> ' : '') + (bolehEditRiwayat ? '<button type="button" class="btn-table-detail" onclick="bukaEditTrx(' + r.rowIndex + ', \'' + safeRumah + '\', \'' + escapeHtml(r.tanggal) + '\', \'' + safeStatus + '\', ' + r.nominal + ', \'' + safeCatatan + '\')">Edit</button>' : '-') + '</td>' +
                     '</tr>';
             });
             tbody.innerHTML = html;

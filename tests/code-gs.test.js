@@ -225,7 +225,73 @@ check('endpoint data wajib token; petugas tidak bisa endpoint Admin', () => {
   assert.strictEqual(typeof context.getDashboardData('Petugas NO', petugasToken).totalSaldo, 'number');
   assert.strictEqual(context.lunasiTagihan({ authToken: petugasToken, blok: 'N', noRumah: '2', jumlahBayar: 500 }).code, 'AUTH_FORBIDDEN');
   assert.strictEqual(context.simpanPengeluaran({ authToken: petugasToken, tanggal: '2026-12-23', keterangan: 'X', nominal: 1000 }).code, 'AUTH_FORBIDDEN');
-  assert.strictEqual(context.updateTransaksi({ authToken: petugasToken, rowIndex: 2, status: 'Kosong', nominal: 0 }).code, 'AUTH_FORBIDDEN');
+  assert.strictEqual(context.updateTransaksi({ authToken: petugasToken, rowIndex: 3, status: 'Keluar', nominal: 20000 }).code, 'AUTH_FORBIDDEN');
+});
+
+check('edit riwayat: petugas hanya baris Harian miliknya, Admin tetap bisa semua', () => {
+  context.__ss = makeSpreadsheet(); resetRateLimit();
+  const petugasToken = loginPetugas();
+  const adminToken = loginAdmin();
+  const rows = context.__ss.sheets.Transaksi.rows;
+  rows.push(
+    [new Date('2026-12-23T12:00:00Z'), 'Petugas LM', 'L', '1', '2026-12-23', 500, 'Harian', 'Bayar', 'milik LM', 'Jimpitan'],
+    [new Date('2026-12-23T12:00:00Z'), 'Admin', 'N', '2', '2026-12-23', 500, 'Pelunasan', 'Lunas', '', 'Jimpitan'],
+    [new Date('2026-12-23T12:00:00Z'), 'Petugas NO', 'N', '3', '2026-12-23', 15000, 'Bulanan', 'Bayar', '', 'Jimpitan']
+  );
+
+  const kosong = context.updateTransaksi({
+    authToken: petugasToken, rowIndex: 2, status: 'Kosong', nominal: 999, catatan: '  rumah kosong  '
+  });
+  assert.strictEqual(kosong.status, 'success');
+  assert.strictEqual(rows[1][5], 0);
+  assert.strictEqual(rows[1][7], 'Kosong');
+  assert.strictEqual(rows[1][8], 'rumah kosong');
+  let tagihanN1 = context.__ss.sheets.Tagihan.rows.filter(r => r[0] === 'N' && String(r[1]) === '1');
+  assert.strictEqual(tagihanN1.length, 1);
+  assert.strictEqual(tagihanN1[0][4], 'Unpaid');
+
+  const bayarLagi = context.updateTransaksi({
+    authToken: petugasToken, rowIndex: 2, status: 'Bayar', nominal: 500, catatan: 'sudah bayar'
+  });
+  assert.strictEqual(bayarLagi.status, 'success');
+  assert.strictEqual(rows[1][5], 500);
+  assert.strictEqual(rows[1][7], 'Bayar');
+  assert.strictEqual(rows[1][8], 'sudah bayar');
+  tagihanN1 = context.__ss.sheets.Tagihan.rows.filter(r => r[0] === 'N' && String(r[1]) === '1');
+  assert.strictEqual(tagihanN1[0][4], 'Paid');
+
+  const sebelumDitolak = JSON.stringify(rows);
+  [3, 4, 5, 6].forEach(rowIndex => {
+    const ditolak = context.updateTransaksi({
+      authToken: petugasToken, rowIndex, status: 'Kosong', nominal: 0, catatan: 'coba ubah'
+    });
+    assert.strictEqual(ditolak.code, 'AUTH_FORBIDDEN');
+    assert.ok(ditolak.message.includes('atas namanya sendiri'));
+  });
+  assert.strictEqual(JSON.stringify(rows), sebelumDitolak);
+
+  assert.strictEqual(context.updateTransaksi({
+    authToken: petugasToken, rowIndex: 2, status: 'Lunas', nominal: 500
+  }).status, 'error');
+  assert.strictEqual(context.updateTransaksi({
+    authToken: petugasToken, rowIndex: 2, status: 'Bayar', nominal: -1
+  }).status, 'error');
+  assert.strictEqual(JSON.stringify(rows), sebelumDitolak);
+
+  assert.strictEqual(context.updateTransaksi({
+    authToken: adminToken, rowIndex: 4, status: 'Kosong', nominal: 999, catatan: 'koreksi Admin'
+  }).status, 'success');
+  assert.strictEqual(rows[3][5], 0);
+  assert.strictEqual(rows[3][7], 'Kosong');
+  assert.strictEqual(context.updateTransaksi({
+    authToken: adminToken, rowIndex: 5, status: 'Lunas', nominal: 500
+  }).status, 'success');
+  assert.strictEqual(rows[4][7], 'Lunas');
+
+  const auditEditPetugas = context.__ss.sheets.AuditLog.rows.find(r =>
+    r[1] === 'petugas' && r[2] === 'Petugas NO' && r[3] === 'update_transaksi' &&
+    r[4].includes('"pemilikBaris":"Petugas NO"'));
+  assert.ok(auditEditPetugas);
 });
 
 check('simpan petugas tercatat atas nama sendiri; Admin boleh atas nama petugas', () => {
@@ -425,6 +491,7 @@ check('tutup buku: mutasi periode terkunci ditolak server, buka kembali bisa', (
   assert.strictEqual(context.simpanJimpitan(batch).code, 'PERIODE_TERKUNCI');
   assert.strictEqual(context.simpanSetoran({ authToken: adminToken, tanggal: '2026-12-20', petugas: 'Petugas NO', nominal: 5000 }).code, 'PERIODE_TERKUNCI');
   assert.strictEqual(context.updateTransaksi({ authToken: adminToken, rowIndex: 2, status: 'Kosong', nominal: 0 }).code, 'PERIODE_TERKUNCI');
+  assert.strictEqual(context.updateTransaksi({ authToken: petugasToken, rowIndex: 2, status: 'Kosong', nominal: 0 }).code, 'PERIODE_TERKUNCI');
   assert.strictEqual(context.hapusPengeluaran({ authToken: adminToken, rowIndex: 3 }).code, 'PERIODE_TERKUNCI');
   // periode lain tetap bisa
   assert.strictEqual(context.simpanPengeluaran({ authToken: adminToken, tanggal: '2027-01-05', kategori: 'Ronda', keterangan: 'Y', nominal: 1000 }).status, 'success');
