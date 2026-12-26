@@ -1904,8 +1904,9 @@ function getRiwayatPetugas(namaPetugas, filterTanggal, limitParam, offsetParam, 
   return sliced;
 }
 
+// EDIT_RIWAYAT_PETUGAS_V1: petugas boleh mengoreksi riwayat Harian miliknya sendiri.
 function updateTransaksi(data) {
-  const authCheck = requireAuth(data, ["admin"]);
+  const authCheck = requireAuth(data, ["admin", "petugas"]);
   if (authCheck.error) return authCheck.error;
   const auth = authCheck.auth;
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -1913,39 +1914,81 @@ function updateTransaksi(data) {
   const sheetTagihan = getSheetSafe(ss, "Tagihan");
   const settings = getPengaturanData(ss);
   const houseConfig = settings.houseConfig || DEFAULT_HOUSE_CONFIG;
-  const rowIndex = Number(data.rowIndex);
-  if (!rowIndex || rowIndex < 2 || rowIndex > sheet.getLastRow()) {
+  const rowIndex = Number(data && data.rowIndex);
+  if (!Number.isInteger(rowIndex) || rowIndex < 2) {
     return { status: "error", message: "Baris data tidak ditemukan." };
   }
-  const existingRow = sheet.getRange(rowIndex, 1, 1, 8).getValues()[0];
-  const oldStatus = (existingRow[7] || "").toString().trim();
-  const newStatus = data.status || "Bayar";
-  const tipeRow = (existingRow[6] || "").toString().trim();
-  const blok = (existingRow[2] || "").toString().trim().toUpperCase();
-  const rNo = normalizeNoRumah(existingRow[3], blok, houseConfig);
-  const lockedErrUpdate = tolakMutasiPeriodeTerkunci(ss, existingRow[4]);
-  if (lockedErrUpdate) return lockedErrUpdate;
 
-  // Also repair NoRumah cell format if it had been corrupted to a Date
-  if (existingRow[3] instanceof Date || Object.prototype.toString.call(existingRow[3]) === "[object Date]") {
-    sheet.getRange(rowIndex, 4).setValue(formatNoRumahForSheet(rNo));
-  }
-  sheet.getRange(rowIndex, 6).setValue(Number(data.nominal) || 0);
-  sheet.getRange(rowIndex, 8).setValue(newStatus);
-  if (data.catatan !== undefined) {
-    sheet.getRange(rowIndex, 9).setValue((data.catatan || "").toString().trim());
-  }
+  // Kunci selama baca-cek-tulis agar kepemilikan baris tidak berubah di tengah proses.
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    if (rowIndex > sheet.getLastRow()) {
+      return { status: "error", message: "Baris data tidak ditemukan." };
+    }
+    const existingRow = sheet.getRange(rowIndex, 1, 1, 9).getValues()[0];
+    const pemilikBaris = (existingRow[1] || "").toString().trim();
+    const tipeRow = (existingRow[6] || "").toString().trim();
+    const oldStatus = (existingRow[7] || "").toString().trim();
+    const blok = (existingRow[2] || "").toString().trim().toUpperCase();
+    const rNo = normalizeNoRumah(existingRow[3], blok, houseConfig);
 
-  if (tipeRow === "Harian") {
-    const tglStr = normalizeTanggalStr(existingRow[4], existingRow[0]);
-    syncTagihanForHarianChange(sheetTagihan, blok, rNo, tglStr, oldStatus, newStatus, houseConfig);
+    if (auth.role === "petugas" && (tipeRow !== "Harian" || pemilikBaris !== auth.petugas)) {
+      return {
+        status: "error",
+        code: "AUTH_FORBIDDEN",
+        message: "Akses ditolak: petugas hanya dapat mengedit riwayat Harian atas namanya sendiri."
+      };
+    }
+
+    const lockedErrUpdate = tolakMutasiPeriodeTerkunci(ss, existingRow[4]);
+    if (lockedErrUpdate) return lockedErrUpdate;
+
+    const newStatus = (data.status === undefined || data.status === null || data.status === "")
+      ? oldStatus
+      : data.status.toString().trim();
+    const statusDiizinkan = auth.role === "petugas"
+      ? ["Bayar", "Kosong"]
+      : ["Bayar", "Kosong", "Lunas", "Keluar"];
+    if (statusDiizinkan.indexOf(newStatus) === -1) {
+      return { status: "error", message: "Status transaksi tidak valid." };
+    }
+
+    const nominalMentah = (data.nominal === undefined || data.nominal === null || data.nominal === "")
+      ? existingRow[5]
+      : data.nominal;
+    let nominalBaru = Number(nominalMentah);
+    if (!Number.isFinite(nominalBaru) || nominalBaru < 0) {
+      return { status: "error", message: "Nominal transaksi harus berupa angka 0 atau lebih." };
+    }
+    if (newStatus === "Kosong") nominalBaru = 0;
+
+    // Also repair NoRumah cell format if it had been corrupted to a Date
+    if (existingRow[3] instanceof Date || Object.prototype.toString.call(existingRow[3]) === "[object Date]") {
+      sheet.getRange(rowIndex, 4).setValue(formatNoRumahForSheet(rNo));
+    }
+    sheet.getRange(rowIndex, 6).setValue(nominalBaru);
+    sheet.getRange(rowIndex, 8).setValue(newStatus);
+    if (data.catatan !== undefined) {
+      sheet.getRange(rowIndex, 9).setValue((data.catatan || "").toString().trim());
+    }
+
+    if (tipeRow === "Harian") {
+      const tglStr = normalizeTanggalStr(existingRow[4], existingRow[0]);
+      syncTagihanForHarianChange(sheetTagihan, blok, rNo, tglStr, oldStatus, newStatus, houseConfig);
+    }
+    writeAuditLog(auth, "update_transaksi", {
+      rowIndex: rowIndex, blok: blok, noRumah: rNo, tipe: tipeRow,
+      aktorRole: auth.role,
+      aktorNama: auth.petugas || (auth.role === "admin" ? "Admin" : "-"),
+      pemilikBaris: pemilikBaris,
+      statusLama: oldStatus, statusBaru: newStatus,
+      nominalLama: existingRow[5], nominalBaru: nominalBaru
+    });
+    return { status: "success", message: "Data berhasil diperbarui." };
+  } finally {
+    lock.releaseLock();
   }
-  writeAuditLog(auth, "update_transaksi", {
-    rowIndex: rowIndex, blok: blok, noRumah: rNo,
-    statusLama: oldStatus, statusBaru: newStatus,
-    nominalLama: existingRow[5], nominalBaru: Number(data.nominal) || 0
-  });
-  return { status: "success", message: "Data berhasil diperbarui." };
 }
 
 // ===== PENGUMUMAN, SETORAN, AUDIT LOG (integrasi fitur) =====
